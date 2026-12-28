@@ -20,10 +20,12 @@
     },
     {
       "compatibilite": "chrome-renforce",
-      "description": "Gestionnaire de fichiers avec accès aux dossiers sous Chrome.",
-      "id": "fichiers",
-      "nom": "Fichiers",
-      "statut": "prevue"
+      "description": "Vrais dossiers sous Chrome, espace interne ailleurs, corbeille prudente.",
+      "id": "gestionnaire-fichiers",
+      "nom": "Gestionnaire de fichiers",
+      "statut": "disponible",
+      "lien": "apps/gestionnaire-fichiers/",
+      "icone": "apps/gestionnaire-fichiers/assets/logo-gestionnaire-fichiers.png"
     },
     {
       "compatibilite": "chrome-renforce",

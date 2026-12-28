@@ -1,6 +1,7 @@
 // Calculatrice Pwavron bêta : interface et options, code original.
 // Moteurs tiers épinglés et hébergés localement, voir packages/calcul/.
 
+import { enregistrerServiceWorker } from "../../packages/core/service-worker.js";
 import { VERSION, libelleCanal } from "../../packages/core/index.js";
 import { creerStockage } from "../../packages/storage/index.js";
 import {
@@ -218,14 +219,6 @@ champ.addEventListener("keydown", (evenement) => {
 
 appliquerReglages();
 
-if ("serviceWorker" in navigator) {
-  // Mise à jour franche : nouveau service worker = rechargement unique,
-  // pour ne jamais mélanger un index récent avec un ancien app.js en cache
-  // (cause des boutons Historique/Réglages morts du 2026-12-28).
-  const avaitControleur = Boolean(navigator.serviceWorker.controller);
-  let recharge = false;
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (avaitControleur && !recharge) { recharge = true; location.reload(); }
-  });
-  navigator.serviceWorker.register("service-worker.js", { updateViaCache: "none" }).catch(() => {});
-}
+// Mise à jour franche et vérifiée à l'ouverture et au retour au
+// premier plan : voir packages/core/service-worker.js.
+enregistrerServiceWorker();

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b12">
+  <meta name="description" content="Gestionnaire de fichiers Pwavron bêta : vrais dossiers sous Chrome, espace interne ailleurs. Sans serveur, hors connexion.">
+  <title>Gestionnaire de fichiers — Pwavron Bêta</title>
+  <link rel="icon" type="image/png" href="assets/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css?v=0.4.0-beta.1">
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="ligne-titre">
+        <a class="retour" href="../../" aria-label="Retour au portail">← Portail</a>
+        <img class="logo-app" src="assets/logo-gestionnaire-fichiers.png" alt="Logo Gestionnaire de fichiers, poivron vert reconnaissable, tige verte, dossier jaune et orbite cyan-violet">
+        <div class="titre">
+          <h1>Fichiers <span class="badge">Bêta</span></h1>
+          <p class="version" id="version"></p>
+        </div>
+      </div>
+      <p class="capacite" id="capacite"></p>
+      <div class="barre-sources">
+        <button type="button" id="choisir-dossier">Choisir un dossier</button>
+        <button type="button" id="rouvrir-dossier" hidden>Rouvrir le dossier mémorisé</button>
+        <button type="button" id="espace-interne">Espace interne</button>
+        <button type="button" id="corbeille">Corbeille</button>
+      </div>
+    </header>
+
+    <main>
+      <nav class="ariane" id="ariane" aria-label="Chemin du dossier"></nav>
+      <div class="barre-outils">
+        <button type="button" id="nouveau-dossier">Nouveau dossier</button>
+        <button type="button" id="nouveau-fichier">Nouveau fichier</button>
+        <button type="button" id="importer">Importer</button>
+        <button type="button" id="importer-dossier">Importer un dossier</button>
+        <button type="button" id="coller" disabled>Coller</button>
+      </div>
+      <div class="barre-affichage">
+        <input id="recherche" type="search" placeholder="Rechercher dans ce dossier" aria-label="Rechercher dans ce dossier">
+        <select id="tri" aria-label="Trier par">
+          <option value="nom">Nom</option>
+          <option value="date">Date</option>
+          <option value="taille">Taille</option>
+          <option value="type">Type</option>
+        </select>
+        <button type="button" id="vue" aria-pressed="false">Grille</button>
+        <label class="case"><span>Cachés</span><input type="checkbox" id="caches"></label>
+      </div>
+      <div class="barre-selection" id="barre-selection" hidden>
+        <span id="selection-info"></span>
+        <button type="button" id="sel-copier">Copier</button>
+        <button type="button" id="sel-couper">Couper</button>
+        <button type="button" id="sel-exporter">Exporter</button>
+        <button type="button" id="sel-supprimer" class="danger">Supprimer</button>
+        <button type="button" id="sel-annuler">Annuler</button>
+      </div>
+      <p class="message" id="message" role="status"></p>
+      <section class="liste" id="liste" aria-label="Contenu du dossier"></section>
+      <p class="vide" id="vide" hidden></p>
+    </main>
+
+    <footer>
+      <p>Attention : Code généré par IA · sans pub, sans compte, sans serveur</p>
+      <details class="credits">
+        <summary>Crédits et licences</summary>
+        <p>Module fichiers et interface Pwavron : code original, AGPL-3.0-or-later, aucune dépendance. browser-fs-access (Apache-2.0) a été audité puis écarté : il masque les handles de dossier nécessaires ici. Les suppressions déplacent vers une corbeille « .pwavron-corbeille » dans le dossier ouvert, rien n'est détruit sans confirmation explicite depuis la corbeille.</p>
+      </details>
+    </footer>
+  </div>
+
+  <dialog id="dialogue">
+    <form method="dialog" id="dialogue-form">
+      <h2 id="dialogue-titre"></h2>
+      <div id="dialogue-corps"></div>
+      <label id="dialogue-champ-label" hidden><span id="dialogue-champ-nom"></span>
+        <input id="dialogue-champ" type="text">
+      </label>
+      <div class="dialogue-boutons">
+        <button type="submit" value="annuler" formnovalidate id="dialogue-annuler">Annuler</button>
+        <button type="submit" value="ok" id="dialogue-ok">Valider</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="app.js?v=0.4.0-beta.1"></script>
+</body>
+</html>

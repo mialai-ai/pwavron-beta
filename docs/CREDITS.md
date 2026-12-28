@@ -53,3 +53,14 @@ SHA-512 publiées par le registre npm pour ces versions exactes.
 Intégrité de Pitchy et fft.js vérifiée à l'intégration le 2026-12-28
 contre les empreintes SHA-512 publiées par le registre npm pour ces
 versions exactes.
+
+## Gestionnaire de fichiers
+
+- **browser-fs-access 0.39.0** — audité le 2026-12-28 comme piste
+  principale (Apache-2.0, GoogleChromeLabs, ouverture et enregistrement
+  de fichiers avec replis), mais non repris : il renvoie des listes de
+  `File` et masque les handles de dossier dont le module partagé a besoin
+  pour parcourir, écrire, renommer, copier, supprimer et mémoriser un
+  dossier. Aucun code ni asset de browser-fs-access n'est utilisé ; le
+  module `packages/files` enveloppe directement l'API native de Chrome,
+  avec espace interne OPFS et import/export en replis.

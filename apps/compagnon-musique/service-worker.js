@@ -2,18 +2,19 @@
 // Pitchy est mis en cache à sa première utilisation par l'accordeur.
 // Code original, aucune dépendance.
 
-const CACHE = "pwavron-beta-compagnon-musique-v3";
+const CACHE = "pwavron-beta-compagnon-musique-v4";
 const PREFIXE_CACHE = "pwavron-beta-compagnon-musique-";
 const COQUILLE = [
   ".",
   "index.html",
-  "styles.css?v=0.3.2-beta.1",
-  "app.js?v=0.3.2-beta.1",
+  "styles.css?v=0.4.0-beta.1",
+  "app.js?v=0.4.0-beta.1",
   "manifest.webmanifest",
   "assets/logo-compagnon-musique.png",
   "assets/icon-192.png",
   "assets/icon-512.png",
   "../../packages/core/index.js",
+  "../../packages/core/service-worker.js",
   "../../packages/storage/index.js",
   "../../packages/musique/index.js",
 ];
@@ -25,7 +26,8 @@ const COQUILLE = [
 //   fraîche quand le réseau répond, et le cache quand il échoue ou dépasse
 //   le délai maximal. Le cache est mis à jour en arrière-plan.
 // - Cache d'abord pour les assets immuables : URL versionnée (?v=...),
-//   gros moteurs épinglés dans vendor/, images. Leur contenu ne change
+//   gros moteurs épinglés dans vendor/. Les images au nom stable
+//   (logos) passent en réseau d'abord : elles peuvent changer à URL égale. Leur contenu ne change
 //   jamais à URL égale, le réseau ne sert que si le cache est absent.
 // - Chaque application ne lit et ne supprime que son propre cache, jamais
 //   celui d'une autre application sur la même origine.
@@ -35,7 +37,6 @@ const DELAI_RESEAU_MS = 2500;
 function estImmuable(url) {
   return url.searchParams.has("v")
     || /\/vendor\/[^/]*-\d+\.\d+\.\d+\./.test(url.pathname)
-    || url.pathname.endsWith(".png");
 }
 
 async function cacheDabord(evenement, cache) {
@@ -50,7 +51,10 @@ async function cacheDabord(evenement, cache) {
 
 async function reseauDabord(evenement, cache) {
   const enCache = await cache.match(evenement.request);
-  const reseau = fetch(evenement.request).then(async (reponse) => {
+  // cache: "no-cache" force la revalidation HTTP : GitHub Pages sert
+  // max-age=600, un fetch par défaut pourrait rendre l'ancienne version
+  // sans jamais demander au serveur (retour « toujours la 3.1 »).
+  const reseau = fetch(evenement.request, { cache: "no-cache" }).then(async (reponse) => {
     if (reponse.ok) await cache.put(evenement.request, reponse.clone());
     return reponse;
   });
@@ -79,7 +83,8 @@ async function reseauDabord(evenement, cache) {
 
 self.addEventListener("install", (evenement) => {
   evenement.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(COQUILLE)).then(() => self.skipWaiting())
+    caches.open(CACHE).then((cache) => cache.addAll(
+      COQUILLE.map((url) => new Request(url, { cache: "no-cache" })))).then(() => self.skipWaiting())
   );
 });
 

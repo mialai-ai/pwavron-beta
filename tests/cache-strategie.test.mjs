@@ -117,7 +117,7 @@ test("réseau lent au-delà du délai : cache servi, mise à jour en arrière-pl
 
 test("asset immuable versionné : cache d'abord, réseau non sollicité", async () => {
   let appelsReseau = 0;
-  const url = `${BASE}apps/calculatrice/app.js?v=0.3.2-beta.1`;
+  const url = `${BASE}apps/calculatrice/app.js?v=0.4.0-beta.1`;
   const { gestionnaires } = await chargerServiceWorker("apps/calculatrice/service-worker.js", {
     cacheInitial: { [url]: "code-versionne" },
     reseau: async () => { appelsReseau += 1; return new Response("reseau"); },
@@ -151,14 +151,19 @@ test("navigation hors connexion : repli sur la coquille", async () => {
   assert.equal(await (await evenement.reponse).text(), "coquille");
 });
 
-test("enregistrement anti-mélange dans le portail et la calculatrice", async () => {
-  const [portail, calculatrice] = await Promise.all([
+test("enregistrement anti-mélange partagé par toutes les applications", async () => {
+  const [portail, calculatrice, musique, fichiers, helper] = await Promise.all([
     lire("app.js"),
     lire("apps/calculatrice/app.js"),
+    lire("apps/compagnon-musique/app.js"),
+    lire("apps/gestionnaire-fichiers/app.js"),
+    lire("packages/core/service-worker.js"),
   ]);
-  for (const app of [portail, calculatrice]) {
-    assert.match(app, /updateViaCache: "none"/);
-    assert.match(app, /controllerchange/);
-    assert.match(app, /avaitControleur && !recharge/);
+  for (const app of [portail, calculatrice, musique, fichiers]) {
+    assert.match(app, /enregistrerServiceWorker\(\)/);
   }
+  assert.match(helper, /updateViaCache: "none"/);
+  assert.match(helper, /controllerchange/);
+  assert.match(helper, /avaitControleur && !recharge/);
+  assert.match(helper, /enregistrement\.update\(\)/);
 });

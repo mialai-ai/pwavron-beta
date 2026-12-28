@@ -1,3 +1,4 @@
+import { enregistrerServiceWorker } from "../../packages/core/service-worker.js";
 import { VERSION, libelleCanal } from "../../packages/core/index.js";
 import { creerStockage } from "../../packages/storage/index.js";
 import {
@@ -300,10 +301,6 @@ $("preset").value = reglages.preset;
 $("reference").value = reglages.reference;
 montrerOnglet(onglets.includes(reglages.onglet) ? reglages.onglet : "metronome");
 
-if ("serviceWorker" in navigator) {
-  let recharge = false;
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (recharge) return; recharge = true; location.reload();
-  });
-  navigator.serviceWorker.register("service-worker.js", { updateViaCache: "none" }).catch(() => {});
-}
+// Mise à jour franche et vérifiée à l'ouverture et au retour au
+// premier plan : voir packages/core/service-worker.js.
+enregistrerServiceWorker();

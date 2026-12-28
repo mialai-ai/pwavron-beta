@@ -15,6 +15,7 @@ packages/calcul/                 Intégration des moteurs de calcul tiers éping
 packages/musique/                Logique musicale et détection de hauteur épinglée
 apps/calculatrice/               Première application : Calculatrice
 apps/compagnon-musique/          Deuxième application : métronome, accordeur, diapason piano
+apps/gestionnaire-fichiers/      Troisième application : gestionnaire de fichiers
 tools/build.mjs                  Construction du site statique
 tests/                           Tests de structure
 docs/                            Règles du projet et architecture
@@ -23,7 +24,7 @@ docs/                            Règles du projet et architecture
 ## Paquets partagés
 
 - `core` : canal, version, espace de noms des données, préférences communes.
-- `files` : API d'accès aux dossiers de Chrome quand elle existe, replis par sélection de fichiers ailleurs. Utilisé par Fichiers, Musique, Galerie, Code, Documents et Convertisseur.
+- `files` : module fichiers et dossiers partagé, détaillé ci-dessous. Utilisé par le Gestionnaire de fichiers, et prévu pour Musique, Galerie, Code, Documents et Convertisseur.
 - `storage` : lecture et écriture locales, cloisonnées par canal et par application.
 - `modules` : registre des gros moteurs optionnels, avec poids et licence, téléchargés une fois et partagés entre applications.
 - `musique` : logique maison notes/fréquences/cents/presets/tap tempo, détection de hauteur par Pitchy 4.1.0 et fft.js 4.0.4 (MIT), hébergés dans `packages/musique/vendor/`, chargés à la première utilisation du micro. Intonome audité puis écarté comme trop disproportionné à intégrer, aucun code repris. Crédits : `docs/CREDITS.md`.
@@ -44,6 +45,7 @@ Par type de fichier :
 - **Page, coquille et fichiers non versionnés** (HTML, `packages/`, manifeste) : réseau d'abord, cache en secours. Si le réseau répond, on sert la version fraîche et on met le cache à jour. S'il échoue, ou s'il dépasse un délai maximal de **2,5 secondes**, on sert le cache sans attendre davantage, et le réseau continue en arrière-plan pour mettre le cache à jour. Le délai évite l'attente indéfinie sur un réseau lent, tout en laissant sa chance à une connexion mobile normale ; sans rien en cache, on attend le réseau jusqu'au bout. Une réponse d'erreur du serveur avec un cache disponible sert aussi le cache.
 - **Catalogue** (`apps/catalogue.json`) : réseau d'abord avec le même délai, plutôt que stale-while-revalidate. Il est petit, et servir une liste d'applications périmée serait plus gênant qu'attendre le réseau ; le cache ne sert qu'en secours.
 - **Assets immuables** : cache d'abord, réseau seulement si absent. Cela concerne les URL versionnées (`app.js?v=<version>`), les gros moteurs épinglés dans `vendor/` dont le nom contient la version, et les images. Leur contenu ne change jamais à URL égale : retélécharger serait du gaspillage, surtout pour les moteurs de plusieurs centaines de kilo-octets.
+- **Revalidation HTTP forcée** : GitHub Pages sert `Cache-Control: max-age=600`. Un `fetch()` par défaut peut donc être servi par le cache HTTP du navigateur sans jamais demander au serveur, et « réseau d'abord » affichait encore l'ancienne version, retour de Miai « ça affiche toujours la 3.1 » le 2026-12-28, la version affichée venant de `packages/core/index.js` non versionné. Tous les service workers forcent donc `cache: "no-cache"` sur le réseau d'abord et sur le précache d'installation : revalidation systématique, réponse 304 si rien n'a changé, contenu frais sinon. Les images au nom stable, logos compris, ne sont plus traitées comme immuables. L'enregistrement partagé `packages/core/service-worker.js` demande en plus une vérification de mise à jour à l'ouverture et à chaque retour au premier plan, avec rechargement unique quand un nouveau service worker prend la main.
 - **Hors connexion complet** : après une première visite, la coquille précachée et les assets déjà utilisés suffisent à tout faire fonctionner depuis le cache, navigations comprises, avec repli sur la coquille de l'application.
 - **Mise à jour sans mélange** : les assets de la coquille sont versionnés dans leur URL, le service worker est enregistré avec `updateViaCache: "none"`, et quand un nouveau service worker prend la main, la page se recharge une seule fois. L'utilisateur ne voit jamais un index récent avec un ancien code, ni l'inverse. Les noms de cache changent à chaque version et les anciens caches de la même application sont supprimés à l'activation.
 
@@ -53,4 +55,47 @@ Règle commune, après le débordement horizontal constaté sur téléphone le 2
 
 ## Logos par application
 
-Chaque application a son **logo distinct**, déclinaison de la famille poivron Pwavron : même orbite cyan-violet et satellite, mais couleur et symbole propres à l'application, lisibles en petite taille. Le logo général orange reste celui du portail et de la suite. Le logo propre est utilisé comme favicon, icônes PWA 192 et 512, en-tête de l'application et carte du catalogue (champ `icone` de `apps/catalogue.json`). Exemples : la Calculatrice, poivron rouge reconnaissable à tige verte avec écran « 42 × π » et symboles de calcul ; le Compagnon de musique, poivron jaune reconnaissable à tige verte avec orbite en portée de partition et notes de musique. Les applications à venir reçoivent leur logo quand elles sont construites, pas avant. Chaque logo doit être de qualité professionnelle, vérifié visuellement en grande taille et en miniature 48 px : poivron immédiatement reconnaissable, aucun dessin approximatif.
+Chaque application a son **logo distinct**, déclinaison de la famille poivron Pwavron : même orbite cyan-violet et satellite, mais couleur et symbole propres à l'application, lisibles en petite taille. Le logo général orange reste celui du portail et de la suite. Le logo propre est utilisé comme favicon, icônes PWA 192 et 512, en-tête de l'application et carte du catalogue (champ `icone` de `apps/catalogue.json`). Exemples : la Calculatrice, poivron rouge reconnaissable à tige verte avec écran « 42 × π » et symboles de calcul ; le Compagnon de musique, poivron jaune reconnaissable à tige verte avec orbite en portée de partition et notes de musique ; le Gestionnaire de fichiers, poivron vert reconnaissable à tige verte avec dossier jaune et document. Les applications à venir reçoivent leur logo quand elles sont construites, pas avant. Chaque logo doit être de qualité professionnelle, vérifié visuellement en grande taille et en miniature 48 px : poivron immédiatement reconnaissable, aucun dessin approximatif.
+
+## Module fichiers et dossiers (`packages/files`)
+
+Socle partagé par toutes les applications qui touchent aux fichiers. Code
+original, aucune dépendance : browser-fs-access (Apache-2.0) a été audité
+le 2026-12-28 puis écarté, car il ne couvre que l'ouverture et
+l'enregistrement de fichiers et masque les handles de dossier nécessaires
+au parcours, à l'écriture, au renommage, à la copie et à la mémorisation.
+
+Interface principale :
+
+- `capacitesFichiers()` : détection honnête, dossier direct Chrome, espace
+  interne OPFS, partage de fichiers, mémorisation IndexedDB.
+- `choisirDossier()` : sélecteur de dossier Chrome en lecture-écriture,
+  `null` si annulé, erreur française sinon.
+- `DossierPwavron` : dossier manipulable, vrai dossier ou espace interne,
+  même interface : `lister`, `sousDossier`, `creerDossier`, `ecrireFichier`,
+  `creerFichierVide`, `lireFichier`, `renommer`, `copierVers`,
+  `deplacerVers`, `supprimer`. Copie récursive, écrasement seulement avec
+  accord explicite, copie d'un dossier dans lui-même refusée, noms validés.
+- `mettreALaCorbeille(racine, segments)` : déplace vers
+  `.pwavron-corbeille` dans le dossier racine ouvert ; la suppression ne
+  détruit rien, la suppression définitive n'a lieu que depuis la corbeille
+  après confirmation. Aucune suppression en masse silencieuse.
+- `memoriserDossier` / `relireDossierMemorise` : handle stocké en
+  IndexedDB, réautorisation sur geste après redémarrage, protection du
+  navigateur annoncée telle quelle.
+- Replis : `ouvrirEspaceInterne()` (OPFS, privé, hors connexion),
+  `choisirFichiers()` et `importerDans()` (sélection de fichiers ou de
+  dossier en lecture, copiés dans le dossier courant, noms suffixés plutôt
+  qu'écrasés), `exporterFichier()` (téléchargement), `partagerFichier()`.
+- `enregistrerOuvreur(categorie, fn)` / `ouvreurPour(nom)` : point
+  d'extension pour ouvrir un fichier dans une future application Pwavron.
+  Sans ouvreur enregistré, l'interface affiche les informations et le dit
+  honnêtement, elle n'invente pas de lecteur.
+- Erreurs normalisées en français, dossiers sensibles ou système bloqués
+  par Chrome expliqués.
+
+Capacités par navigateur : vrais dossiers sous Chrome bureau et Chrome
+Android récent (`showDirectoryPicker`) ; ailleurs, espace interne et
+import/export, sans faux semblant. Une autre application l'utilisera ainsi :
+détecter les capacités, proposer le dossier mémorisé ou le choix d'un
+dossier, puis travailler sur `DossierPwavron` sans connaître la source.
