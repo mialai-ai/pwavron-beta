@@ -34,13 +34,12 @@ const TOUCHES_SCIENTIFIQUES = [
   ["sin", "sin("], ["cos", "cos("], ["tan", "tan("], ["π", "π"], ["e", "e"],
   ["asin", "asin("], ["acos", "acos("], ["atan", "atan("], ["x²", "^2"], ["xʸ", "^"],
   ["ln", "ln("], ["log", "log("], ["√", "sqrt("], ["x!", "!"], ["%", "%"],
-  ["exp", "exp("], ["|x|", "abs("], ["⌫", "retour", "operateur"],
+  ["exp", "exp("], ["|x|", "abs("],
 ];
 
 const ACTIONS_FORMELLES = [
   ["x", () => inserer("x")],
   ["=", () => inserer("=")],
-  ["⌫", retour],
   ["Simplifier", () => calculerFormel("Simplifier", simplifier)],
   ["Développer", () => calculerFormel("Développer", developper)],
   ["Dériver", () => calculerFormel("Dériver", (n, e) => deriver(n, e, { angle: reglages.angle }))],
@@ -90,9 +89,9 @@ function ajouterHistorique(entree) {
 }
 
 function afficherHistorique() {
-  const bloc = document.getElementById("historique-bloc");
   const liste = document.getElementById("historique");
-  bloc.hidden = !reglages.historique;
+  document.getElementById("bouton-historique").hidden = !reglages.historique;
+  if (!reglages.historique) fermerPanneau("historique-bloc");
   liste.replaceChildren();
   for (const entree of historique) {
     const item = document.createElement("li");
@@ -101,6 +100,7 @@ function afficherHistorique() {
     bouton.textContent = entree;
     bouton.addEventListener("click", () => {
       champ.value = entree.split(" = ")[0].replace(/^(Simplifier|Développer|Dériver|Résoudre) /, "");
+      fermerPanneau("historique-bloc");
       champ.focus();
     });
     item.append(bouton);
@@ -139,9 +139,39 @@ async function calculerFormel(libelle, operation) {
 function appliquerReglages() {
   document.getElementById("pave-scientifique").hidden = !reglages.scientifique;
   document.getElementById("pave-formel").hidden = !reglages.formel;
+  document.getElementById("reglage-angle").hidden = !(reglages.scientifique || reglages.formel);
   afficherHistorique();
   stockage.ecrire("reglages", reglages);
 }
+
+function ouvrirPanneau(id, boutonId) {
+  for (const autre of ["panneau-reglages", "historique-bloc"]) {
+    if (autre !== id) fermerPanneau(autre);
+  }
+  document.getElementById(id).hidden = false;
+  document.getElementById(boutonId).setAttribute("aria-expanded", "true");
+}
+
+function fermerPanneau(id) {
+  document.getElementById(id).hidden = true;
+  const boutonId = id === "panneau-reglages" ? "bouton-reglages" : "bouton-historique";
+  document.getElementById(boutonId).setAttribute("aria-expanded", "false");
+}
+
+document.getElementById("bouton-reglages").addEventListener("click", () => {
+  const panneau = document.getElementById("panneau-reglages");
+  if (panneau.hidden) ouvrirPanneau("panneau-reglages", "bouton-reglages");
+  else fermerPanneau("panneau-reglages");
+});
+document.getElementById("bouton-historique").addEventListener("click", () => {
+  const panneau = document.getElementById("historique-bloc");
+  if (panneau.hidden) ouvrirPanneau("historique-bloc", "bouton-historique");
+  else fermerPanneau("historique-bloc");
+});
+for (const bouton of document.querySelectorAll("[data-fermer]")) {
+  bouton.addEventListener("click", () => fermerPanneau(bouton.dataset.fermer));
+}
+document.getElementById("retour-arriere").addEventListener("click", () => { retour(); champ.focus(); });
 
 creerPave(document.getElementById("pave"), TOUCHES);
 creerPave(document.getElementById("pave-scientifique"), TOUCHES_SCIENTIFIQUES);

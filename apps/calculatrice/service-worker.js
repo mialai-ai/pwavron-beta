@@ -2,7 +2,7 @@
 // connexion ; le moteur formel est mis en cache à sa première utilisation.
 // Code original, aucune dépendance.
 
-const CACHE = "pwavron-beta-calculatrice-v1";
+const CACHE = "pwavron-beta-calculatrice-v2";
 const COQUILLE = [
   ".",
   "index.html",
@@ -36,16 +36,23 @@ self.addEventListener("activate", (evenement) => {
 self.addEventListener("fetch", (evenement) => {
   const url = new URL(evenement.request.url);
   if (evenement.request.method !== "GET" || url.origin !== self.location.origin) return;
-  evenement.respondWith(
-    caches.match(evenement.request).then((enCache) => {
+  // Ne jamais lire le cache d'une autre application : sur une même origine,
+  // caches.match global servait l'ancien socle du portail (version périmée).
+  const lourd = url.pathname.includes("/vendor/") || url.pathname.endsWith(".png");
+  evenement.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    if (lourd) {
+      const enCache = await cache.match(evenement.request);
       if (enCache) return enCache;
-      return fetch(evenement.request).then((reponse) => {
-        if (reponse.ok && url.pathname.includes("nerdamer")) {
-          const copie = reponse.clone();
-          caches.open(CACHE).then((cache) => cache.put(evenement.request, copie));
-        }
-        return reponse;
-      });
-    })
-  );
+    }
+    try {
+      const reponse = await fetch(evenement.request);
+      if (reponse.ok) cache.put(evenement.request, reponse.clone());
+      return reponse;
+    } catch {
+      const enCache = await cache.match(evenement.request);
+      if (enCache) return enCache;
+      throw new Error("Hors connexion et absent du cache");
+    }
+  })());
 });

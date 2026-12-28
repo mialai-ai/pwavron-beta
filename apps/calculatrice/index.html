@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b0b12">
   <meta name="description" content="Calculatrice Pwavron bêta : simple, scientifique et formelle selon les options. Sans serveur, hors connexion.">
   <title>Calculatrice — Pwavron Bêta</title>
@@ -11,44 +11,52 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header>
-    <a class="retour" href="../../">← Portail</a>
-    <h1>Calculatrice <span class="badge">Bêta</span></h1>
-    <p class="version" id="version"></p>
-  </header>
-
-  <main>
-    <section class="ecran" aria-label="Expression et résultat">
-      <label class="sr" for="expression">Expression</label>
-      <input id="expression" type="text" inputmode="text" autocomplete="off"
-             autocapitalize="off" spellcheck="false" placeholder="0">
-      <p class="resultat" id="resultat" aria-live="polite"></p>
-    </section>
-
-    <section class="options" aria-label="Options">
-      <label><input type="checkbox" id="opt-scientifique"> Scientifique</label>
-      <label><input type="checkbox" id="opt-formel"> Formel (x)</label>
-      <label><input type="checkbox" id="opt-historique"> Historique</label>
-      <label class="angle">Angles
-        <select id="opt-angle">
-          <option value="deg">Degrés</option>
-          <option value="rad">Radians</option>
-        </select>
-      </label>
-    </section>
-
-    <section id="pave-scientifique" class="pave pave-fonctions" aria-label="Fonctions scientifiques" hidden></section>
-    <section id="pave-formel" class="pave pave-formel" aria-label="Calcul formel" hidden></section>
-    <section id="pave" class="pave" aria-label="Pavé numérique"></section>
-
-    <section id="historique-bloc" aria-labelledby="titre-historique" hidden>
-      <div class="historique-entete">
-        <h2 id="titre-historique">Historique</h2>
-        <button type="button" id="effacer-historique">Effacer</button>
+  <div class="app">
+    <header>
+      <a class="retour" href="../../" aria-label="Retour au portail">←</a>
+      <div class="titre">
+        <h1>Calculatrice <span class="badge">Bêta</span></h1>
+        <p class="version" id="version"></p>
       </div>
-      <ul id="historique"></ul>
-    </section>
+      <button type="button" class="bouton-barre" id="bouton-historique" aria-expanded="false">Historique</button>
+      <button type="button" class="bouton-barre" id="bouton-reglages" aria-expanded="false">Réglages</button>
+    </header>
 
+    <main>
+      <section class="ecran" aria-label="Expression et résultat">
+        <div class="ligne-expression">
+          <label class="sr" for="expression">Expression</label>
+          <input id="expression" type="text" inputmode="none" autocomplete="off"
+                 autocapitalize="off" spellcheck="false" placeholder="0">
+          <button type="button" id="retour-arriere" aria-label="Effacer le dernier caractère">⌫</button>
+        </div>
+        <p class="resultat" id="resultat" aria-live="polite"></p>
+      </section>
+
+      <section id="pave-scientifique" class="bandeau" aria-label="Fonctions scientifiques" hidden></section>
+      <section id="pave-formel" class="bandeau bandeau-formel" aria-label="Calcul formel" hidden></section>
+      <section id="pave" class="pave" aria-label="Pavé numérique"></section>
+    </main>
+
+    <footer>
+      <p>Attention : Code généré par IA · sans pub, sans compte, sans serveur</p>
+    </footer>
+  </div>
+
+  <section id="panneau-reglages" class="panneau" aria-label="Réglages" hidden>
+    <div class="panneau-entete">
+      <h2>Réglages</h2>
+      <button type="button" data-fermer="panneau-reglages">Fermer</button>
+    </div>
+    <label class="reglage"><span>Scientifique</span><input type="checkbox" id="opt-scientifique"></label>
+    <label class="reglage"><span>Formel (x)</span><input type="checkbox" id="opt-formel"></label>
+    <label class="reglage"><span>Historique</span><input type="checkbox" id="opt-historique"></label>
+    <label class="reglage" id="reglage-angle" hidden><span>Angles</span>
+      <select id="opt-angle">
+        <option value="deg">Degrés</option>
+        <option value="rad">Radians</option>
+      </select>
+    </label>
     <details class="credits">
       <summary>Crédits et licences</summary>
       <p>
@@ -60,12 +68,18 @@
         Interface et intégration Pwavron : AGPL-3.0-or-later.
       </p>
     </details>
-  </main>
+  </section>
 
-  <footer>
-    <p>Attention : Code généré par IA.</p>
-    <p>Sans publicité, sans compte, sans serveur : tout est calculé sur cet appareil.</p>
-  </footer>
+  <section id="historique-bloc" class="panneau" aria-labelledby="titre-historique" hidden>
+    <div class="panneau-entete">
+      <h2 id="titre-historique">Historique</h2>
+      <div>
+        <button type="button" id="effacer-historique">Effacer</button>
+        <button type="button" data-fermer="historique-bloc">Fermer</button>
+      </div>
+    </div>
+    <ul id="historique"></ul>
+  </section>
 
   <script type="module" src="app.js"></script>
 </body>
