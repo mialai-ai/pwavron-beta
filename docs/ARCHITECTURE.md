@@ -32,6 +32,14 @@ docs/                            Règles du projet et architecture
 - Production : seulement des versions étiquetées et validées en bêta.
 - Les données, caches et installations des deux canaux sont cloisonnés.
 
-## Hors connexion
+## Hors connexion et stratégie de cache
 
-Le portail enregistre un service worker qui met en cache la coquille de l'application. Chaque future application aura son périmètre, son manifeste et sa stratégie de cache propres.
+Règle commune à toutes les applications, demandée par Miai le 2026-12-28 : **charger depuis le serveur, et en cas d'échec chercher dans le cache**. Chaque application a son périmètre, son manifeste et son cache cloisonné ; un service worker ne lit et ne supprime jamais le cache d'une autre application, même sur la même origine.
+
+Par type de fichier :
+
+- **Page, coquille et fichiers non versionnés** (HTML, `packages/`, manifeste) : réseau d'abord, cache en secours. Si le réseau répond, on sert la version fraîche et on met le cache à jour. S'il échoue, ou s'il dépasse un délai maximal de **2,5 secondes**, on sert le cache sans attendre davantage, et le réseau continue en arrière-plan pour mettre le cache à jour. Le délai évite l'attente indéfinie sur un réseau lent, tout en laissant sa chance à une connexion mobile normale ; sans rien en cache, on attend le réseau jusqu'au bout. Une réponse d'erreur du serveur avec un cache disponible sert aussi le cache.
+- **Catalogue** (`apps/catalogue.json`) : réseau d'abord avec le même délai, plutôt que stale-while-revalidate. Il est petit, et servir une liste d'applications périmée serait plus gênant qu'attendre le réseau ; le cache ne sert qu'en secours.
+- **Assets immuables** : cache d'abord, réseau seulement si absent. Cela concerne les URL versionnées (`app.js?v=<version>`), les gros moteurs épinglés dans `vendor/` dont le nom contient la version, et les images. Leur contenu ne change jamais à URL égale : retélécharger serait du gaspillage, surtout pour les moteurs de plusieurs centaines de kilo-octets.
+- **Hors connexion complet** : après une première visite, la coquille précachée et les assets déjà utilisés suffisent à tout faire fonctionner depuis le cache, navigations comprises, avec repli sur la coquille de l'application.
+- **Mise à jour sans mélange** : les assets de la coquille sont versionnés dans leur URL, le service worker est enregistré avec `updateViaCache: "none"`, et quand un nouveau service worker prend la main, la page se recharge une seule fois. L'utilisateur ne voit jamais un index récent avec un ancien code, ni l'inverse. Les noms de cache changent à chaque version et les anciens caches de la même application sont supprimés à l'activation.

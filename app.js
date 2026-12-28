@@ -52,5 +52,12 @@ afficherCatalogue();
 afficherCapacites();
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("service-worker.js").catch(() => {});
+  // Mise à jour franche : nouveau service worker = rechargement unique,
+  // pour ne jamais mélanger une page récente avec un ancien code en cache.
+  const avaitControleur = Boolean(navigator.serviceWorker.controller);
+  let recharge = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (avaitControleur && !recharge) { recharge = true; location.reload(); }
+  });
+  navigator.serviceWorker.register("service-worker.js", { updateViaCache: "none" }).catch(() => {});
 }

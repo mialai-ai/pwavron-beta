@@ -48,12 +48,14 @@ test("les caches des applications sont cloisonnés", async () => {
     lire("apps/calculatrice/service-worker.js"),
   ]);
   // Le portail ne supprime plus les caches des applications.
-  assert.match(portail, /startsWith\("pwavron-beta-portail-"\)/);
+  assert.match(portail, /PREFIXE_CACHE = "pwavron-beta-portail-"/);
+  assert.match(calculatrice, /PREFIXE_CACHE = "pwavron-beta-calculatrice-"/);
+  assert.match(portail, /startsWith\(PREFIXE_CACHE\)/);
   // Aucun caches.match global : chaque service worker lit son propre cache.
   assert.doesNotMatch(portail, /caches\.match\(/);
   assert.doesNotMatch(calculatrice, /caches\.match\(/);
-  assert.match(calculatrice, /pwavron-beta-calculatrice-v3/);
-  assert.match(portail, /pwavron-beta-portail-v4/);
+  assert.match(calculatrice, /pwavron-beta-calculatrice-v4/);
+  assert.match(portail, /pwavron-beta-portail-v5/);
 });
 
 test("les interrupteurs de niveau sont visibles sans panneau", async () => {
