@@ -2,13 +2,15 @@
 
 Pwavron est une suite d'applications web progressives (PWA) open source, pensées pour fonctionner sans serveur, hors connexion, sur PC et sur téléphone.
 
+Le but n'est pas de réinventer la roue, mais de proposer une suite d'outils fonctionnels, sans publicité, sans compte et sans serveur, avec des données locales. Pwavron assemble des briques open source éprouvées en une suite cohérente ; sa valeur ajoutée est l'intégration, la personnalisation, le hors-ligne, les options et la cohérence entre applications.
+
 Ce dépôt est le canal **bêta** : c'est ici que la structure et les applications sont préparées et testées. La version normale ne sera publiée qu'après validation.
 
 Site bêta : https://mialai-ai.github.io/pwavron-beta/
 
 ## État actuel
 
-Structure initiale seulement : portail catalogue, socle commun et paquets partagés. Aucune application n'est encore fonctionnelle, et aucun code de projet tiers n'est réutilisé à ce stade.
+Portail catalogue, socle commun et première application : la **Calculatrice**, simple en apparence, scientifique et formelle selon les options. Elle réutilise math.js et Nerdamer, épinglés et hébergés localement ; voir [docs/CREDITS.md](docs/CREDITS.md).
 
 ## Principes
 

@@ -81,3 +81,6 @@ main, footer { max-width: 960px; margin: 0 auto; }
 }
 
 footer { margin-top: 40px; color: var(--texte-doux); font-size: 0.9rem; }
+
+.carte h3 a { color: var(--accent); text-decoration: none; }
+.carte h3 a:hover { text-decoration: underline; }

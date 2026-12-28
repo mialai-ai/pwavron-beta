@@ -1,7 +1,7 @@
 // Service worker du portail bêta : coquille hors connexion.
 // Code original, aucune dépendance.
 
-const CACHE = "pwavron-beta-portail-v1";
+const CACHE = "pwavron-beta-portail-v2";
 const COQUILLE = [
   ".",
   "index.html",

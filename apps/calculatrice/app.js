@@ -1,0 +1,173 @@
+// Calculatrice Pwavron bêta : interface et options, code original.
+// Moteurs tiers épinglés et hébergés localement, voir packages/calcul/.
+
+import { VERSION, libelleCanal } from "../../packages/core/index.js";
+import { creerStockage } from "../../packages/storage/index.js";
+import {
+  chargerMoteur, deriver, developper, evaluer, resoudre, simplifier,
+} from "../../packages/calcul/index.js";
+
+const stockage = creerStockage("calculatrice");
+const reglages = {
+  scientifique: false,
+  formel: false,
+  historique: true,
+  angle: "deg",
+  ...stockage.lire("reglages", {}),
+};
+let historique = stockage.lire("historique", []);
+
+const champ = document.getElementById("expression");
+const resultat = document.getElementById("resultat");
+document.getElementById("version").textContent =
+  `Canal ${libelleCanal()} · version ${VERSION}`;
+
+const TOUCHES = [
+  ["C", "effacer", "operateur"], ["(", "("], [")", ")"], ["÷", "÷", "operateur"],
+  ["7", "7"], ["8", "8"], ["9", "9"], ["×", "×", "operateur"],
+  ["4", "4"], ["5", "5"], ["6", "6"], ["−", "-", "operateur"],
+  ["1", "1"], ["2", "2"], ["3", "3"], ["+", "+", "operateur"],
+  ["±", "negatif"], ["0", "0"], [",", ","], ["=", "egal", "egal"],
+];
+
+const TOUCHES_SCIENTIFIQUES = [
+  ["sin", "sin("], ["cos", "cos("], ["tan", "tan("], ["π", "π"], ["e", "e"],
+  ["asin", "asin("], ["acos", "acos("], ["atan", "atan("], ["x²", "^2"], ["xʸ", "^"],
+  ["ln", "ln("], ["log", "log("], ["√", "sqrt("], ["x!", "!"], ["%", "%"],
+  ["exp", "exp("], ["|x|", "abs("], ["⌫", "retour", "operateur"],
+];
+
+const ACTIONS_FORMELLES = [
+  ["x", () => inserer("x")],
+  ["=", () => inserer("=")],
+  ["⌫", retour],
+  ["Simplifier", () => calculerFormel("Simplifier", simplifier)],
+  ["Développer", () => calculerFormel("Développer", developper)],
+  ["Dériver", () => calculerFormel("Dériver", (n, e) => deriver(n, e, { angle: reglages.angle }))],
+  ["Résoudre", () => calculerFormel("Résoudre", resoudre)],
+];
+
+function creerPave(element, touches) {
+  for (const [libelle, action, classe] of touches) {
+    const bouton = document.createElement("button");
+    bouton.type = "button";
+    bouton.textContent = libelle;
+    if (classe) bouton.className = classe;
+    bouton.addEventListener("click", () => {
+      if (typeof action === "function") action();
+      else if (action === "effacer") { champ.value = ""; afficher(""); }
+      else if (action === "egal") calculer();
+      else if (action === "retour") retour();
+      else if (action === "negatif") champ.value = champ.value.startsWith("-") ? champ.value.slice(1) : `-${champ.value}`;
+      else inserer(action);
+      champ.focus();
+    });
+    element.append(bouton);
+  }
+}
+
+function inserer(texte) {
+  const debut = champ.selectionStart ?? champ.value.length;
+  const fin = champ.selectionEnd ?? champ.value.length;
+  champ.setRangeText(texte, debut, fin, "end");
+}
+
+function retour() {
+  const debut = champ.selectionStart ?? champ.value.length;
+  if (debut > 0) champ.setRangeText("", debut - 1, champ.selectionEnd ?? debut, "end");
+}
+
+function afficher(texte, erreur = false) {
+  resultat.textContent = texte;
+  resultat.classList.toggle("erreur", erreur);
+}
+
+function ajouterHistorique(entree) {
+  if (!reglages.historique) return;
+  historique = [entree, ...historique].slice(0, 50);
+  stockage.ecrire("historique", historique);
+  afficherHistorique();
+}
+
+function afficherHistorique() {
+  const bloc = document.getElementById("historique-bloc");
+  const liste = document.getElementById("historique");
+  bloc.hidden = !reglages.historique;
+  liste.replaceChildren();
+  for (const entree of historique) {
+    const item = document.createElement("li");
+    const bouton = document.createElement("button");
+    bouton.type = "button";
+    bouton.textContent = entree;
+    bouton.addEventListener("click", () => {
+      champ.value = entree.split(" = ")[0].replace(/^(Simplifier|Développer|Dériver|Résoudre) /, "");
+      champ.focus();
+    });
+    item.append(bouton);
+    liste.append(item);
+  }
+}
+
+async function calculer() {
+  const expression = champ.value.trim();
+  if (!expression) return;
+  afficher("…");
+  try {
+    const math = await chargerMoteur("mathjs", "../../packages/calcul/vendor/mathjs-15.3.0.js");
+    const { texte } = evaluer(math, expression, { angle: reglages.angle });
+    afficher(`= ${texte}`);
+    ajouterHistorique(`${expression} = ${texte}`);
+  } catch (erreur) {
+    afficher(erreur.message, true);
+  }
+}
+
+async function calculerFormel(libelle, operation) {
+  const expression = champ.value.trim();
+  if (!expression) return;
+  afficher("…");
+  try {
+    const nerdamer = await chargerMoteur("nerdamer", "../../packages/calcul/vendor/nerdamer-2.1.0.js");
+    const texte = operation(nerdamer, expression);
+    afficher(texte);
+    ajouterHistorique(`${libelle} ${expression} = ${texte}`);
+  } catch (erreur) {
+    afficher(erreur.message, true);
+  }
+}
+
+function appliquerReglages() {
+  document.getElementById("pave-scientifique").hidden = !reglages.scientifique;
+  document.getElementById("pave-formel").hidden = !reglages.formel;
+  afficherHistorique();
+  stockage.ecrire("reglages", reglages);
+}
+
+creerPave(document.getElementById("pave"), TOUCHES);
+creerPave(document.getElementById("pave-scientifique"), TOUCHES_SCIENTIFIQUES);
+creerPave(document.getElementById("pave-formel"), ACTIONS_FORMELLES);
+
+for (const [id, cle] of [["opt-scientifique", "scientifique"], ["opt-formel", "formel"], ["opt-historique", "historique"]]) {
+  const case_ = document.getElementById(id);
+  case_.checked = reglages[cle];
+  case_.addEventListener("change", () => { reglages[cle] = case_.checked; appliquerReglages(); });
+}
+const selectAngle = document.getElementById("opt-angle");
+selectAngle.value = reglages.angle;
+selectAngle.addEventListener("change", () => { reglages.angle = selectAngle.value; appliquerReglages(); });
+
+document.getElementById("effacer-historique").addEventListener("click", () => {
+  historique = [];
+  stockage.ecrire("historique", historique);
+  afficherHistorique();
+});
+
+champ.addEventListener("keydown", (evenement) => {
+  if (evenement.key === "Enter") calculer();
+});
+
+appliquerReglages();
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("service-worker.js").catch(() => {});
+}

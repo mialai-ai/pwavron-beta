@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0b12">
+  <meta name="description" content="Calculatrice Pwavron bêta : simple, scientifique et formelle selon les options. Sans serveur, hors connexion.">
+  <title>Calculatrice — Pwavron Bêta</title>
+  <link rel="icon" href="../../assets/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <a class="retour" href="../../">← Portail</a>
+    <h1>Calculatrice <span class="badge">Bêta</span></h1>
+    <p class="version" id="version"></p>
+  </header>
+
+  <main>
+    <section class="ecran" aria-label="Expression et résultat">
+      <label class="sr" for="expression">Expression</label>
+      <input id="expression" type="text" inputmode="text" autocomplete="off"
+             autocapitalize="off" spellcheck="false" placeholder="0">
+      <p class="resultat" id="resultat" aria-live="polite"></p>
+    </section>
+
+    <section class="options" aria-label="Options">
+      <label><input type="checkbox" id="opt-scientifique"> Scientifique</label>
+      <label><input type="checkbox" id="opt-formel"> Formel (x)</label>
+      <label><input type="checkbox" id="opt-historique"> Historique</label>
+      <label class="angle">Angles
+        <select id="opt-angle">
+          <option value="deg">Degrés</option>
+          <option value="rad">Radians</option>
+        </select>
+      </label>
+    </section>
+
+    <section id="pave-scientifique" class="pave pave-fonctions" aria-label="Fonctions scientifiques" hidden></section>
+    <section id="pave-formel" class="pave pave-formel" aria-label="Calcul formel" hidden></section>
+    <section id="pave" class="pave" aria-label="Pavé numérique"></section>
+
+    <section id="historique-bloc" aria-labelledby="titre-historique" hidden>
+      <div class="historique-entete">
+        <h2 id="titre-historique">Historique</h2>
+        <button type="button" id="effacer-historique">Effacer</button>
+      </div>
+      <ul id="historique"></ul>
+    </section>
+
+    <details class="credits">
+      <summary>Crédits et licences</summary>
+      <p>
+        Moteur numérique : <a href="https://mathjs.org" rel="noopener">math.js</a> 15.3.0,
+        licence Apache-2.0, environ 654 Ko, hébergé localement.
+        Moteur formel : <a href="https://nerdamer.com" rel="noopener">Nerdamer</a> 2.1.0,
+        licence Apache-2.0, environ 698 Ko, chargé seulement si le mode formel est activé.
+        Les deux embarquent decimal.js, licence MIT.
+        Interface et intégration Pwavron : AGPL-3.0-or-later.
+      </p>
+    </details>
+  </main>
+
+  <footer>
+    <p>Attention : Code généré par IA.</p>
+    <p>Sans publicité, sans compte, sans serveur : tout est calculé sur cet appareil.</p>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

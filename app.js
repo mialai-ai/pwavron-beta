@@ -15,16 +15,24 @@ async function afficherCatalogue() {
     const reponse = await fetch("apps/catalogue.json");
     const { applications } = await reponse.json();
     for (const application of applications) {
+      const disponible = application.statut === "disponible" && application.lien;
       const carte = document.createElement("li");
       carte.className = "carte";
       const titre = document.createElement("h3");
-      titre.textContent = application.nom;
+      if (disponible) {
+        const lien = document.createElement("a");
+        lien.href = application.lien;
+        lien.textContent = application.nom;
+        titre.append(lien);
+      } else {
+        titre.textContent = application.nom;
+      }
       const description = document.createElement("p");
       description.textContent = application.description;
       const etiquette = document.createElement("span");
       etiquette.className = "etiquette";
       etiquette.textContent =
-        `${libellesCompatibilite[application.compatibilite] ?? application.compatibilite} · à venir`;
+        `${libellesCompatibilite[application.compatibilite] ?? application.compatibilite} · ${disponible ? "disponible" : "à venir"}`;
       carte.append(titre, description, etiquette);
       liste.append(carte);
     }
