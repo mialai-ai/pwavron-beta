@@ -76,14 +76,17 @@ test("interface : onglets visibles, largeur bornée, piano présent", async () =
 });
 
 test("logo propre au Compagnon de musique, catalogue à jour", async () => {
-  const [html, manifesteBrut, catalogueBrut, svg] = await Promise.all([
+  const [html, manifesteBrut, catalogueBrut, logo] = await Promise.all([
     lire("apps/compagnon-musique/index.html"),
     lire("apps/compagnon-musique/manifest.webmanifest"),
     lire("apps/catalogue.json"),
-    lire("apps/compagnon-musique/assets/logo-compagnon-musique.svg"),
+    lireBinaire("apps/compagnon-musique/assets/logo-compagnon-musique.png"),
   ]);
-  assert.match(html, /assets\/logo-compagnon-musique\.svg/);
-  assert.match(svg, /poivron jaune reconnaissable/);
+  assert.match(html, /rel="icon" type="image\/png" href="assets\/icon-192\.png"/);
+  assert.match(html, /class="logo-app" src="assets\/logo-compagnon-musique\.png"/);
+  assert.doesNotMatch(html, /logo-compagnon-musique\.svg/);
+  assert.equal(logo.readUInt32BE(16), 1024);
+  assert.equal(logo.readUInt32BE(20), 1024);
   const manifeste = JSON.parse(manifesteBrut);
   assert.deepEqual(manifeste.icons.map((i) => i.src), ["assets/icon-192.png", "assets/icon-512.png"]);
   const { applications } = JSON.parse(catalogueBrut);
@@ -103,7 +106,7 @@ test("logo propre au Compagnon de musique, catalogue à jour", async () => {
 
 test("cache du Compagnon de musique : stratégie commune", async () => {
   const sw = await lire("apps/compagnon-musique/service-worker.js");
-  assert.match(sw, /pwavron-beta-compagnon-musique-v1/);
+  assert.match(sw, /pwavron-beta-compagnon-musique-v2/);
   assert.match(sw, /DELAI_RESEAU_MS = 2500/);
   assert.match(sw, /reseauDabord/);
   assert.match(sw, /cacheDabord/);
