@@ -64,7 +64,9 @@ test("logo propre à la Calculatrice, distinct du logo général", async () => {
   assert.equal(avecIcone[0].id, "calculatrice");
   assert.equal(avecIcone[0].icone, "apps/calculatrice/assets/logo-calculatrice.png");
   assert.match(portailJs, /application\.icone/);
-  assert.match(svg, /poivron vert/);
+  assert.match(svg, /poivron rouge reconnaissable/);
+  assert.match(svg, /42 × π/);
+  assert.doesNotMatch(svg, /3\+4/);
   for (const [chemin, taille] of [
     ["apps/calculatrice/assets/icon-192.png", 192],
     ["apps/calculatrice/assets/icon-512.png", 512],
