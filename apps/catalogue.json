@@ -10,6 +10,15 @@
       "icone": "apps/calculatrice/assets/logo-calculatrice.png"
     },
     {
+      "compatibilite": "universelle",
+      "description": "Métronome, accordeur et diapason piano.",
+      "id": "compagnon-musique",
+      "nom": "Compagnon de musique",
+      "statut": "disponible",
+      "lien": "apps/compagnon-musique/",
+      "icone": "apps/compagnon-musique/assets/logo-compagnon-musique.png"
+    },
+    {
       "compatibilite": "chrome-renforce",
       "description": "Gestionnaire de fichiers avec accès aux dossiers sous Chrome.",
       "id": "fichiers",
@@ -56,13 +65,6 @@
       "description": "Tâches et événements locaux, import et export.",
       "id": "taches-agenda",
       "nom": "Tâches et agenda",
-      "statut": "prevue"
-    },
-    {
-      "compatibilite": "universelle",
-      "description": "Métronome et accordeur.",
-      "id": "compagnon-musique",
-      "nom": "Compagnon de musique",
       "statut": "prevue"
     },
     {

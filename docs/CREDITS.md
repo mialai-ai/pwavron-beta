@@ -28,3 +28,28 @@ licences ci-dessous.
 
 Intégrité vérifiée à l'intégration le 2026-12-28 contre les empreintes
 SHA-512 publiées par le registre npm pour ces versions exactes.
+
+## Compagnon de musique
+
+- **Pitchy 4.1.0** — détection de hauteur de l'accordeur, chargée à la
+  première utilisation du micro. Licence MIT. Poids : 18 545 octets
+  (`packages/musique/vendor/pitchy-4.1.0.js`,
+  SHA-256 `40265400bdb259622f73415cc1dff004a8771a9d8c13fa82f319aead352cfa66`).
+  Seul changement Pwavron : l'import de fft.js pointe vers le fichier
+  local épinglé. Projet : https://github.com/ianprime0509/pitchy
+  Licence : `packages/musique/vendor/pitchy-LICENSE.txt`.
+- **fft.js 4.0.4** — transformée de Fourier utilisée par Pitchy.
+  Licence MIT. Poids : 13 254 octets
+  (`packages/musique/vendor/fft-4.0.4.js`,
+  SHA-256 `7c0482765fee84ed4a889816b9707d7e2b9655237c4bff74e2a0dae5318a5515`).
+  Seul changement Pwavron : export CommonJS converti en export ES.
+  Licence : `packages/musique/vendor/fft-LICENSE.txt`.
+- **Intonome 2.11.3** — audité le 2026-12-28 comme piste principale
+  (MIT, PWA accordeur/métronome/bourdon), mais non repris : application
+  complète TypeScript/Vite/Capacitor orientée instruments à cordes, sans
+  français, dont l'intégration aurait été disproportionnée. Aucun code
+  ni asset d'Intonome n'est utilisé.
+
+Intégrité de Pitchy et fft.js vérifiée à l'intégration le 2026-12-28
+contre les empreintes SHA-512 publiées par le registre npm pour ces
+versions exactes.

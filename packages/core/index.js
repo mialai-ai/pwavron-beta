@@ -2,7 +2,7 @@
 // Code original, aucune dépendance.
 
 export const CANAL = "beta";
-export const VERSION = "0.2.5-beta.1";
+export const VERSION = "0.3.0-beta.1";
 export const NOM = "Pwavron";
 
 // Toutes les données locales sont préfixées par le canal, pour que la bêta

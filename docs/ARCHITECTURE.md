@@ -12,7 +12,9 @@ packages/files/                  Accès fichiers et dossiers, replis
 packages/storage/                Données locales cloisonnées par canal
 packages/modules/                Registre des modules optionnels
 packages/calcul/                 Intégration des moteurs de calcul tiers épinglés
+packages/musique/                Logique musicale et détection de hauteur épinglée
 apps/calculatrice/               Première application : Calculatrice
+apps/compagnon-musique/          Deuxième application : métronome, accordeur, diapason piano
 tools/build.mjs                  Construction du site statique
 tests/                           Tests de structure
 docs/                            Règles du projet et architecture
@@ -24,6 +26,7 @@ docs/                            Règles du projet et architecture
 - `files` : API d'accès aux dossiers de Chrome quand elle existe, replis par sélection de fichiers ailleurs. Utilisé par Fichiers, Musique, Galerie, Code, Documents et Convertisseur.
 - `storage` : lecture et écriture locales, cloisonnées par canal et par application.
 - `modules` : registre des gros moteurs optionnels, avec poids et licence, téléchargés une fois et partagés entre applications.
+- `musique` : logique maison notes/fréquences/cents/presets/tap tempo, détection de hauteur par Pitchy 4.1.0 et fft.js 4.0.4 (MIT), hébergés dans `packages/musique/vendor/`, chargés à la première utilisation du micro. Intonome audité puis écarté comme trop disproportionné à intégrer, aucun code repris. Crédits : `docs/CREDITS.md`.
 - `calcul` : intégration maison de math.js 15.3.0 (numérique, Apache-2.0) et Nerdamer 2.1.0 (formel, Apache-2.0), hébergés dans `packages/calcul/vendor/`, chargés à la demande. Normalisation française, liste blanche de sécurité, degrés/radians et affichage sont du code Pwavron. Crédits : `docs/CREDITS.md`.
 
 ## Canaux
@@ -50,4 +53,4 @@ Règle commune, après le débordement horizontal constaté sur téléphone le 2
 
 ## Logos par application
 
-Chaque application a son **logo distinct**, déclinaison de la famille poivron Pwavron : même orbite cyan-violet et satellite, mais couleur et symbole propres à l'application, lisibles en petite taille. Le logo général orange reste celui du portail et de la suite. Le logo propre est utilisé comme favicon, icônes PWA 192 et 512, en-tête de l'application et carte du catalogue (champ `icone` de `apps/catalogue.json`). Premier exemple : la Calculatrice, poivron rouge reconnaissable à tige verte avec écran « 42 × π » et symboles de calcul, dans `apps/calculatrice/assets/`. Les applications à venir reçoivent leur logo quand elles sont construites, pas avant.
+Chaque application a son **logo distinct**, déclinaison de la famille poivron Pwavron : même orbite cyan-violet et satellite, mais couleur et symbole propres à l'application, lisibles en petite taille. Le logo général orange reste celui du portail et de la suite. Le logo propre est utilisé comme favicon, icônes PWA 192 et 512, en-tête de l'application et carte du catalogue (champ `icone` de `apps/catalogue.json`). Exemples : la Calculatrice, poivron rouge reconnaissable à tige verte avec écran « 42 × π » et symboles de calcul ; le Compagnon de musique, poivron jaune reconnaissable à tige verte avec note de musique. Les applications à venir reçoivent leur logo quand elles sont construites, pas avant.

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b12">
+  <meta name="description" content="Compagnon de musique Pwavron bêta : métronome, accordeur et diapason piano. Sans serveur, hors connexion.">
+  <title>Compagnon de musique — Pwavron Bêta</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo-compagnon-musique.svg">
+  <link rel="icon" type="image/png" href="assets/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css?v=0.3.0-beta.1">
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="ligne-titre">
+        <a class="retour" href="../../" aria-label="Retour au portail">← Portail</a>
+        <img class="logo-app" src="assets/logo-compagnon-musique.png" alt="Logo Compagnon de musique, poivron jaune reconnaissable, tige verte et note de musique">
+        <div class="titre">
+          <h1>Musique <span class="badge">Bêta</span></h1>
+          <p class="version" id="version"></p>
+        </div>
+      </div>
+      <nav class="onglets" role="tablist" aria-label="Outils de musique">
+        <button type="button" role="tab" id="onglet-metronome" aria-selected="true" aria-controls="panneau-metronome">Métronome</button>
+        <button type="button" role="tab" id="onglet-accordeur" aria-selected="false" aria-controls="panneau-accordeur">Accordeur</button>
+        <button type="button" role="tab" id="onglet-diapason" aria-selected="false" aria-controls="panneau-diapason">Diapason</button>
+      </nav>
+    </header>
+
+    <main>
+      <section id="panneau-metronome" role="tabpanel" aria-labelledby="onglet-metronome">
+        <div class="affichage" id="affichage-tempo">
+          <p class="bpm"><span id="bpm">80</span><small> BPM</small></p>
+          <div class="points" id="points" aria-hidden="true"></div>
+        </div>
+        <div class="rangee">
+          <button type="button" class="touche" id="bpm-moins" aria-label="Diminuer le tempo">−</button>
+          <input id="bpm-curseur" type="range" min="30" max="240" step="1" value="80" aria-label="Tempo en battements par minute">
+          <button type="button" class="touche" id="bpm-plus" aria-label="Augmenter le tempo">+</button>
+          <button type="button" class="touche large" id="tap">Tap</button>
+        </div>
+        <div class="grille-reglages">
+          <label>Mesure
+            <select id="mesure">
+              <option value="2">2/4</option><option value="3">3/4</option>
+              <option value="4" selected>4/4</option><option value="5">5/4</option>
+              <option value="6">6/8</option><option value="7">7/8</option>
+            </select>
+          </label>
+          <label>Subdivision
+            <select id="subdivision">
+              <option value="1" selected>Temps</option><option value="2">Croches</option>
+              <option value="3">Triolets</option><option value="4">Doubles</option>
+            </select>
+          </label>
+          <label>Son
+            <select id="son">
+              <option value="clic" selected>Clic</option><option value="bois">Bois</option>
+              <option value="cloche">Cloche</option>
+            </select>
+          </label>
+          <label class="case"><span>Flash</span><input type="checkbox" id="flash" checked></label>
+          <label class="case"><span>Vibration</span><input type="checkbox" id="vibration"></label>
+        </div>
+        <button type="button" class="principal" id="metronome-bouton">Démarrer</button>
+      </section>
+
+      <section id="panneau-accordeur" role="tabpanel" aria-labelledby="onglet-accordeur" hidden>
+        <div class="affichage">
+          <p class="note" id="note">—</p>
+          <p class="frequence" id="frequence">Micro arrêté</p>
+          <div class="jauge" aria-hidden="true">
+            <div class="jauge-centre"></div>
+            <div class="aiguille" id="aiguille"></div>
+          </div>
+          <p class="cents" id="cents">Appuyez sur Démarrer le micro</p>
+        </div>
+        <div class="grille-reglages">
+          <label>Instrument
+            <select id="preset">
+              <option value="chromatique" selected>Chromatique</option>
+              <option value="guitare">Guitare</option><option value="basse">Basse</option>
+              <option value="violon">Violon</option><option value="ukulele">Ukulélé</option>
+            </select>
+          </label>
+          <label>Référence La4
+            <span class="reference"><input id="reference" type="number" min="410" max="466" step="0.5" value="440"> Hz</span>
+          </label>
+        </div>
+        <div class="cordes" id="cordes" aria-label="Cordes de l'instrument"></div>
+        <button type="button" class="principal" id="micro-bouton">Démarrer le micro</button>
+        <p class="note-privacy">Analyse locale seulement : aucun son ne quitte cet appareil.</p>
+      </section>
+
+      <section id="panneau-diapason" role="tabpanel" aria-labelledby="onglet-diapason" hidden>
+        <div class="affichage petit">
+          <p class="note-piano" id="note-piano">Touchez une touche</p>
+          <p class="frequence" id="frequence-piano">Diapason accordé sur La4 = 440 Hz</p>
+        </div>
+        <div class="rangee">
+          <button type="button" class="touche large" id="octave-moins">Octave −</button>
+          <p class="octave" id="octave">Octave 4</p>
+          <button type="button" class="touche large" id="octave-plus">Octave +</button>
+        </div>
+        <div class="piano" id="piano" aria-label="Clavier de piano"></div>
+        <p class="note-privacy">Maintenez une touche pour tenir la note, relâchez pour l'éteindre.</p>
+      </section>
+    </main>
+
+    <footer>
+      <p>Attention : Code généré par IA · sans pub, sans compte, sans serveur</p>
+      <details class="credits">
+        <summary>Crédits et licences</summary>
+        <p>Détection de hauteur : <a href="https://github.com/ianprime0509/pitchy" rel="noopener">Pitchy</a> 4.1.0 et fft.js 4.0.4, licences MIT, hébergés localement (environ 32 Ko). Métronome, diapason, interface et intégration Pwavron : code original, AGPL-3.0-or-later.</p>
+      </details>
+    </footer>
+  </div>
+  <script type="module" src="app.js?v=0.3.0-beta.1"></script>
+</body>
+</html>
