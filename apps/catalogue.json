@@ -6,7 +6,8 @@
       "id": "calculatrice",
       "nom": "Calculatrice",
       "statut": "disponible",
-      "lien": "apps/calculatrice/"
+      "lien": "apps/calculatrice/",
+      "icone": "apps/calculatrice/assets/logo-calculatrice.png"
     },
     {
       "compatibilite": "chrome-renforce",

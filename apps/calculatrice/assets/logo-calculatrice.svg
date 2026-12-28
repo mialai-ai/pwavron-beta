@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Logo Calculatrice Pwavron, poivron vert en orbite avec symboles de calcul">
+  <rect x="28" y="28" width="968" height="968" rx="210" fill="#0b0b12"/>
+  <ellipse cx="512" cy="545" rx="390" ry="150" fill="none" stroke="#37c8d9" stroke-width="26" transform="rotate(-8 512 545)"/>
+  <circle cx="872" cy="330" r="30" fill="#ff8a3d"/>
+  <circle cx="872" cy="330" r="14" fill="#ffd166"/>
+  <rect x="478" y="150" width="70" height="135" rx="34" fill="#2ea043"/>
+  <polygon points="512,205 650,150 700,225 560,285" fill="#3fb950"/>
+  <polygon points="512,205 375,150 325,225 465,285" fill="#238636"/>
+  <ellipse cx="385" cy="565" rx="135" ry="315" fill="#1f9e4f"/>
+  <ellipse cx="640" cy="565" rx="135" ry="315" fill="#1f9e4f"/>
+  <ellipse cx="512" cy="570" rx="148" ry="335" fill="#2ebe60"/>
+  <rect x="360" y="405" width="305" height="115" rx="42" fill="#0b0b12" stroke="#f4f2ea" stroke-width="10"/>
+  <text x="512" y="485" text-anchor="middle" font-family="system-ui, sans-serif" font-size="92" font-weight="700" fill="#37c8d9">3+4</text>
+  <g font-family="system-ui, sans-serif" font-size="104" font-weight="700" text-anchor="middle">
+    <circle cx="405" cy="625" r="52" fill="#0b0b12"/><text x="405" y="662" fill="#ffffff">+</text>
+    <circle cx="512" cy="625" r="52" fill="#0b0b12"/><text x="512" y="662" fill="#ffd166">×</text>
+    <circle cx="620" cy="625" r="52" fill="#0b0b12"/><text x="620" y="662" fill="#ffffff">−</text>
+    <circle cx="405" cy="745" r="52" fill="#0b0b12"/><text x="405" y="782" fill="#ffd166">÷</text>
+    <circle cx="512" cy="745" r="52" fill="#0b0b12"/><text x="512" y="782" fill="#ffffff">=</text>
+    <circle cx="620" cy="745" r="52" fill="#0b0b12"/><text x="620" y="782" fill="#ffffff">%</text>
+  </g>
+</svg>

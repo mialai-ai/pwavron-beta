@@ -1,18 +1,19 @@
 // Service worker du portail bêta.
 // Code original, aucune dépendance.
 
-const CACHE = "pwavron-beta-portail-v5";
+const CACHE = "pwavron-beta-portail-v6";
 const PREFIXE_CACHE = "pwavron-beta-portail-";
 const COQUILLE = [
   ".",
   "index.html",
-  "styles.css?v=0.2.3-beta.1",
-  "app.js?v=0.2.3-beta.1",
+  "styles.css?v=0.2.4-beta.1",
+  "app.js?v=0.2.4-beta.1",
   "manifest.webmanifest",
   "apps/catalogue.json",
   "assets/logo-pwavron.png",
   "assets/icon-192.png",
   "assets/icon-512.png",
+  "apps/calculatrice/assets/logo-calculatrice.png",
   "packages/core/index.js",
   "packages/files/index.js",
   "packages/storage/index.js",

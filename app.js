@@ -18,6 +18,15 @@ async function afficherCatalogue() {
       const disponible = application.statut === "disponible" && application.lien;
       const carte = document.createElement("li");
       carte.className = "carte";
+      const enteteCarte = document.createElement("div");
+      enteteCarte.className = "carte-entete";
+      if (application.icone) {
+        const logo = document.createElement("img");
+        logo.className = "carte-logo";
+        logo.src = application.icone;
+        logo.alt = `Logo ${application.nom}`;
+        enteteCarte.append(logo);
+      }
       const titre = document.createElement("h3");
       if (disponible) {
         const lien = document.createElement("a");
@@ -33,7 +42,8 @@ async function afficherCatalogue() {
       etiquette.className = "etiquette";
       etiquette.textContent =
         `${libellesCompatibilite[application.compatibilite] ?? application.compatibilite} · ${disponible ? "disponible" : "à venir"}`;
-      carte.append(titre, description, etiquette);
+      enteteCarte.append(titre);
+      carte.append(enteteCarte, description, etiquette);
       liste.append(carte);
     }
   } catch {

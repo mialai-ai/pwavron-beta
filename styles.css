@@ -11,9 +11,11 @@
 
 * { box-sizing: border-box; }
 
+html, body { width: 100%; max-width: 100%; }
+
 body {
   margin: 0;
-  padding: 24px;
+  padding: clamp(14px, 5vw, 24px);
   background: var(--fond);
   color: var(--texte);
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -22,15 +24,20 @@ body {
 
 .entete {
   display: flex;
-  gap: 20px;
+  gap: clamp(12px, 4vw, 20px);
   align-items: center;
-  max-width: 960px;
+  width: 100%;
+  max-width: min(960px, 100%);
+  min-width: 0;
   margin: 24px auto;
 }
 
-.logo { width: 96px; height: 96px; }
+.entete > div { min-width: 0; }
+img { max-width: 100%; }
 
-h1 { margin: 0; font-size: 2.2rem; }
+.logo { width: clamp(64px, 22vw, 96px); height: auto; aspect-ratio: 1; flex: none; }
+
+h1 { margin: 0; font-size: clamp(1.6rem, 9vw, 2.2rem); overflow-wrap: anywhere; }
 
 .badge {
   display: inline-block;
@@ -46,7 +53,7 @@ h1 { margin: 0; font-size: 2.2rem; }
 .sous-titre { margin: 4px 0; color: var(--texte-doux); }
 .version { margin: 0; color: var(--accent-2); font-size: 0.9rem; }
 
-main, footer { max-width: 960px; margin: 0 auto; }
+main, footer { width: 100%; max-width: min(960px, 100%); min-width: 0; margin: 0 auto; }
 
 .etat {
   padding: 16px 20px;
@@ -56,13 +63,14 @@ main, footer { max-width: 960px; margin: 0 auto; }
 
 .grille {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
   gap: 16px;
   padding: 0;
   list-style: none;
 }
 
 .carte {
+  min-width: 0;
   padding: 18px;
   border-radius: var(--rayon);
   background: var(--surface);
@@ -82,5 +90,8 @@ main, footer { max-width: 960px; margin: 0 auto; }
 
 footer { margin-top: 40px; color: var(--texte-doux); font-size: 0.9rem; }
 
+.carte-entete { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.carte-logo { width: 48px; height: 48px; flex: none; border-radius: 12px; }
+.carte h3 { min-width: 0; overflow-wrap: anywhere; }
 .carte h3 a { color: var(--accent); text-decoration: none; }
 .carte h3 a:hover { text-decoration: underline; }

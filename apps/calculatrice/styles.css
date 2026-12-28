@@ -12,7 +12,7 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
-html, body { height: 100%; }
+html, body { height: 100%; width: 100%; max-width: 100%; }
 
 body {
   margin: 0;
@@ -20,24 +20,34 @@ body {
   color: var(--texte);
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   overflow: hidden;
+  max-width: 100%;
 }
 
 button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 
 .app {
   height: 100dvh;
-  max-width: 560px;
+  width: 100%;
+  max-width: min(560px, 100%);
+  min-width: 0;
   margin: 0 auto;
   padding: max(8px, env(safe-area-inset-top)) 12px max(6px, env(safe-area-inset-bottom));
   display: grid;
+  /* Colonne explicite bornée : sans elle, la colonne implicite auto prend
+     la largeur du contenu minimal des enfants et déborde de l'écran. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 7px;
 }
 
+.app > *, header, main, footer { min-width: 0; max-width: 100%; }
+img { max-width: 100%; }
+
 /* En-tête sur deux lignes : le titre ne peut plus déborder sur les boutons. */
 header { display: grid; gap: 7px; }
 
-.ligne-titre { display: flex; align-items: center; gap: 10px; min-height: 38px; }
+.ligne-titre { display: flex; align-items: center; gap: 8px; min-height: 38px; min-width: 0; }
+.logo-app { width: 38px; height: 38px; flex: none; border-radius: 10px; }
 
 .retour {
   flex: none;
@@ -49,7 +59,7 @@ header { display: grid; gap: 7px; }
 }
 
 .titre { flex: 1; min-width: 0; text-align: right; }
-h1 { margin: 0; font-size: 1.18rem; line-height: 1.15; white-space: nowrap; }
+h1 { margin: 0; font-size: clamp(1rem, 5.2vw, 1.18rem); line-height: 1.15; overflow-wrap: anywhere; }
 
 .badge {
   display: inline-block;
@@ -62,12 +72,14 @@ h1 { margin: 0; font-size: 1.18rem; line-height: 1.15; white-space: nowrap; }
   font-weight: 700;
 }
 
-.version { margin: 1px 0 0; color: var(--accent-2); font-size: 0.7rem; white-space: nowrap; }
+.version { margin: 1px 0 0; color: var(--accent-2); font-size: 0.7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sr { position: absolute; left: -9999px; }
 
-.ligne-boutons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ligne-boutons { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 
 .bouton-barre {
+  min-width: 0;
+  padding: 0 6px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -98,6 +110,7 @@ h1 { margin: 0; font-size: 1.18rem; line-height: 1.15; white-space: nowrap; }
 
 main {
   min-height: 0;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 7px;
@@ -149,10 +162,15 @@ main {
 .resultat.erreur { color: #ff7a7a; font-size: 0.9rem; font-weight: 400; }
 
 /* Interrupteurs de niveau, toujours visibles au-dessus du pavé. */
-.niveaux { flex: none; display: flex; gap: 8px; }
+.niveaux { flex: none; display: flex; gap: 8px; min-width: 0; }
 
 .pastille {
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   min-height: 42px;
   border: 1px solid var(--surface-2);
   border-radius: 999px;
@@ -169,8 +187,10 @@ main {
   color: #1a0e02;
 }
 
+.angle { flex: none; min-width: 0; }
 .angle select {
   height: 42px;
+  max-width: 34vw;
   border: 1px solid var(--surface-2);
   border-radius: 999px;
   background: var(--surface);
@@ -211,13 +231,15 @@ main {
   flex: 1 1 auto;
   min-height: 0;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-template-rows: repeat(5, minmax(0, 1fr));
   gap: 8px;
 }
 
 .pave button {
+  min-width: 0;
   min-height: 0;
+  padding: 0 2px;
   border: 0;
   border-radius: 16px;
   background: var(--surface);
@@ -245,7 +267,8 @@ footer p {
   position: fixed;
   inset: auto 0 0 0;
   z-index: 20;
-  max-width: 560px;
+  width: min(560px, 100%);
+  max-width: 100%;
   max-height: min(78dvh, 560px);
   margin: 0 auto;
   padding: 14px 16px max(14px, env(safe-area-inset-bottom));
