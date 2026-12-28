@@ -21,8 +21,12 @@ test("l'interface tient dans la hauteur de l'écran", async () => {
   assert.match(css, /height:\s*100dvh/);
   assert.match(css, /overflow:\s*hidden/);
   assert.match(css, /grid-template-rows:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)/);
-  // Scientifique et formel : rangée dense à défilement horizontal.
-  assert.match(css, /\.bandeau\s*\{[^}]*overflow-x:\s*auto/s);
+  // Scientifique : grille de 2 rangées, tout visible, aucun défilement caché.
+  assert.match(css, /\.grille-scientifique\s*\{[^}]*repeat\(9,/s);
+  assert.match(css, /\.grille-scientifique\s*\{[^}]*repeat\(2,/s);
+  assert.doesNotMatch(css, /overflow-x:\s*auto/);
+  // Pavé flexible : il absorbe la hauteur restante, jamais hors écran.
+  assert.match(css, /\.pave\s*\{[^}]*flex:\s*1 1 auto/s);
   // Réglages et historique hors du flux.
   assert.match(css, /\.panneau\s*\{[^}]*position:\s*fixed/s);
 });
@@ -48,6 +52,29 @@ test("les caches des applications sont cloisonnés", async () => {
   // Aucun caches.match global : chaque service worker lit son propre cache.
   assert.doesNotMatch(portail, /caches\.match\(/);
   assert.doesNotMatch(calculatrice, /caches\.match\(/);
-  assert.match(calculatrice, /pwavron-beta-calculatrice-v2/);
-  assert.match(portail, /pwavron-beta-portail-v3/);
+  assert.match(calculatrice, /pwavron-beta-calculatrice-v3/);
+  assert.match(portail, /pwavron-beta-portail-v4/);
+});
+
+test("les interrupteurs de niveau sont visibles sans panneau", async () => {
+  const html = await lire("apps/calculatrice/index.html");
+  // Pastilles Scientifique et Formel dans le flux principal, pas cachées.
+  assert.match(html, /id="pastille-scientifique"[^>]*aria-pressed="false">Scientifique</);
+  assert.match(html, /id="pastille-formel"[^>]*aria-pressed="false">Formel \(x\)</);
+  assert.doesNotMatch(html, /id="pastille-scientifique"[^>]*hidden/);
+  // Boutons Historique et Réglages : icône vectorielle et libellé texte.
+  assert.match(html, /id="bouton-historique"[\s\S]*?<svg[\s\S]*?<span>Historique<\/span>/);
+  assert.match(html, /id="bouton-reglages"[\s\S]*?<svg[\s\S]*?<span>Réglages<\/span>/);
+});
+
+test("les assets de la calculatrice sont versionnés contre les caches mixtes", async () => {
+  const [html, core] = await Promise.all([
+    lire("apps/calculatrice/index.html"),
+    lire("packages/core/index.js"),
+  ]);
+  const version = core.match(/VERSION = "([^"]+)"/)[1];
+  // Régression du 2026-12-28 : un app.js ancien en cache face à un index
+  // récent laissait les boutons Historique/Réglages sans gestionnaire.
+  assert.ok(html.includes(`app.js?v=${version}`));
+  assert.ok(html.includes(`styles.css?v=${version}`));
 });

@@ -30,11 +30,14 @@ const TOUCHES = [
   ["±", "negatif"], ["0", "0"], [",", ","], ["=", "egal", "egal"],
 ];
 
+// Grille de 9 colonnes sur 2 rangées : tout est visible d'emblée,
+// cos en deuxième position, aucun défilement horizontal.
 const TOUCHES_SCIENTIFIQUES = [
-  ["sin", "sin("], ["cos", "cos("], ["tan", "tan("], ["π", "π"], ["e", "e"],
-  ["asin", "asin("], ["acos", "acos("], ["atan", "atan("], ["x²", "^2"], ["xʸ", "^"],
-  ["ln", "ln("], ["log", "log("], ["√", "sqrt("], ["x!", "!"], ["%", "%"],
-  ["exp", "exp("], ["|x|", "abs("],
+  ["sin", "sin("], ["cos", "cos("], ["tan", "tan("],
+  ["asin", "asin("], ["acos", "acos("], ["atan", "atan("],
+  ["ln", "ln("], ["log", "log("], ["√", "sqrt("],
+  ["π", "π"], ["e", "e"], ["x²", "^2"], ["xʸ", "^"],
+  ["x!", "!"], ["%", "%"], ["exp", "exp("], ["|x|", "abs("],
 ];
 
 const ACTIONS_FORMELLES = [
@@ -140,6 +143,15 @@ function appliquerReglages() {
   document.getElementById("pave-scientifique").hidden = !reglages.scientifique;
   document.getElementById("pave-formel").hidden = !reglages.formel;
   document.getElementById("reglage-angle").hidden = !(reglages.scientifique || reglages.formel);
+  document.getElementById("angle-rapide").hidden = !(reglages.scientifique || reglages.formel);
+  // Pastilles visibles et cases du panneau restent synchronisées.
+  document.getElementById("pastille-scientifique").setAttribute("aria-pressed", String(reglages.scientifique));
+  document.getElementById("pastille-formel").setAttribute("aria-pressed", String(reglages.formel));
+  document.getElementById("opt-scientifique").checked = reglages.scientifique;
+  document.getElementById("opt-formel").checked = reglages.formel;
+  document.getElementById("opt-historique").checked = reglages.historique;
+  document.getElementById("opt-angle").value = reglages.angle;
+  document.getElementById("opt-angle-rapide").value = reglages.angle;
   afficherHistorique();
   stockage.ecrire("reglages", reglages);
 }
@@ -182,9 +194,17 @@ for (const [id, cle] of [["opt-scientifique", "scientifique"], ["opt-formel", "f
   case_.checked = reglages[cle];
   case_.addEventListener("change", () => { reglages[cle] = case_.checked; appliquerReglages(); });
 }
-const selectAngle = document.getElementById("opt-angle");
-selectAngle.value = reglages.angle;
-selectAngle.addEventListener("change", () => { reglages.angle = selectAngle.value; appliquerReglages(); });
+for (const [id, cle] of [["pastille-scientifique", "scientifique"], ["pastille-formel", "formel"]]) {
+  document.getElementById(id).addEventListener("click", () => {
+    reglages[cle] = !reglages[cle];
+    appliquerReglages();
+    champ.focus();
+  });
+}
+for (const id of ["opt-angle", "opt-angle-rapide"]) {
+  const selectAngle = document.getElementById(id);
+  selectAngle.addEventListener("change", () => { reglages.angle = selectAngle.value; appliquerReglages(); });
+}
 
 document.getElementById("effacer-historique").addEventListener("click", () => {
   historique = [];
@@ -199,5 +219,13 @@ champ.addEventListener("keydown", (evenement) => {
 appliquerReglages();
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("service-worker.js").catch(() => {});
+  // Mise à jour franche : nouveau service worker = rechargement unique,
+  // pour ne jamais mélanger un index récent avec un ancien app.js en cache
+  // (cause des boutons Historique/Réglages morts du 2026-12-28).
+  const avaitControleur = Boolean(navigator.serviceWorker.controller);
+  let recharge = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (avaitControleur && !recharge) { recharge = true; location.reload(); }
+  });
+  navigator.serviceWorker.register("service-worker.js", { updateViaCache: "none" }).catch(() => {});
 }

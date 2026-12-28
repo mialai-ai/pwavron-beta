@@ -2,12 +2,12 @@
 // connexion ; le moteur formel est mis en cache à sa première utilisation.
 // Code original, aucune dépendance.
 
-const CACHE = "pwavron-beta-calculatrice-v2";
+const CACHE = "pwavron-beta-calculatrice-v3";
 const COQUILLE = [
   ".",
   "index.html",
-  "styles.css",
-  "app.js",
+  "styles.css?v=0.2.2-beta.1",
+  "app.js?v=0.2.2-beta.1",
   "manifest.webmanifest",
   "../../assets/icon-192.png",
   "../../assets/icon-512.png",

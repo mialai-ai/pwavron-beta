@@ -2,7 +2,7 @@
   color-scheme: dark;
   --fond: #0b0b12;
   --surface: #171722;
-  --surface-2: #222233;
+  --surface-2: #26263a;
   --texte: #f4f2ea;
   --texte-doux: #b9b6c9;
   --accent: #ff8a3d;
@@ -22,6 +22,8 @@ body {
   overflow: hidden;
 }
 
+button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
 .app {
   height: 100dvh;
   max-width: 560px;
@@ -29,25 +31,25 @@ body {
   padding: max(8px, env(safe-area-inset-top)) 12px max(6px, env(safe-area-inset-bottom));
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: 8px;
+  gap: 7px;
 }
 
-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-}
+/* En-tête sur deux lignes : le titre ne peut plus déborder sur les boutons. */
+header { display: grid; gap: 7px; }
+
+.ligne-titre { display: flex; align-items: center; gap: 10px; min-height: 38px; }
 
 .retour {
+  flex: none;
   color: var(--accent-2);
   text-decoration: none;
-  font-size: 1.4rem;
-  padding: 6px 4px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  padding: 8px 4px;
 }
 
-.titre { flex: 1; min-width: 0; }
-h1 { margin: 0; font-size: 1.25rem; line-height: 1.15; white-space: nowrap; }
+.titre { flex: 1; min-width: 0; text-align: right; }
+h1 { margin: 0; font-size: 1.18rem; line-height: 1.15; white-space: nowrap; }
 
 .badge {
   display: inline-block;
@@ -56,34 +58,54 @@ h1 { margin: 0; font-size: 1.25rem; line-height: 1.15; white-space: nowrap; }
   border-radius: 999px;
   background: var(--accent);
   color: #1a0e02;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
-.version { margin: 1px 0 0; color: var(--accent-2); font-size: 0.72rem; white-space: nowrap; }
+.version { margin: 1px 0 0; color: var(--accent-2); font-size: 0.7rem; white-space: nowrap; }
 .sr { position: absolute; left: -9999px; }
 
-.bouton-barre, .panneau button, .panneau select {
+.ligne-boutons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+.bouton-barre {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  border: 1px solid var(--surface-2);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--texte);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.bouton-barre svg { width: 20px; height: 20px; flex: none; color: var(--accent-2); }
+.bouton-barre:active { background: var(--surface-2); transform: scale(0.985); }
+.bouton-barre[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+.bouton-barre[aria-expanded="true"] svg { color: var(--accent); }
+
+.panneau button, .panneau select {
   border: 0;
   border-radius: 999px;
-  background: var(--surface);
-  color: var(--texte-doux);
-  padding: 8px 11px;
-  font-size: 0.82rem;
+  background: var(--surface-2);
+  color: var(--texte);
+  padding: 9px 14px;
+  font-size: 0.88rem;
   cursor: pointer;
-  touch-action: manipulation;
 }
 
 main {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
 
 .ecran {
   flex: none;
-  padding: 10px 14px 8px;
+  padding: 8px 14px 6px;
   border-radius: 18px;
   background: var(--surface);
 }
@@ -96,7 +118,7 @@ main {
   border: 0;
   background: transparent;
   color: var(--texte);
-  font-size: clamp(1.45rem, 7vw, 2rem);
+  font-size: clamp(1.4rem, 7vw, 1.9rem);
   line-height: 1.2;
   text-align: right;
   outline: none;
@@ -108,61 +130,86 @@ main {
   border-radius: 12px;
   background: var(--surface-2);
   color: var(--accent-2);
-  font-size: 1.15rem;
+  font-size: 1.1rem;
   padding: 7px 11px;
   cursor: pointer;
-  touch-action: manipulation;
 }
 
 .resultat {
-  min-height: 1.55rem;
-  margin: 2px 0 0;
+  min-height: 1.45rem;
+  margin: 1px 0 0;
   color: var(--accent);
-  font-size: 1.25rem;
+  font-size: 1.18rem;
   font-weight: 700;
   line-height: 1.25;
   text-align: right;
   overflow-wrap: anywhere;
 }
 
-.resultat.erreur { color: #ff7a7a; font-size: 0.92rem; font-weight: 400; }
+.resultat.erreur { color: #ff7a7a; font-size: 0.9rem; font-weight: 400; }
 
-/* Niveaux scientifique et formel : une rangée dense qui défile
-   horizontalement, pour ne jamais pousser le pavé hors écran. */
-.bandeau {
-  flex: none;
-  display: flex;
-  gap: 7px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  padding-bottom: 2px;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-.bandeau::-webkit-scrollbar { display: none; }
+/* Interrupteurs de niveau, toujours visibles au-dessus du pavé. */
+.niveaux { flex: none; display: flex; gap: 8px; }
 
-.bandeau button {
-  flex: none;
-  min-width: 52px;
+.pastille {
+  flex: 1;
   min-height: 42px;
-  padding: 6px 12px;
-  border: 0;
-  border-radius: 13px;
+  border: 1px solid var(--surface-2);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--texte-doux);
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pastille:active { transform: scale(0.985); }
+.pastille[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #1a0e02;
+}
+
+.angle select {
+  height: 42px;
+  border: 1px solid var(--surface-2);
+  border-radius: 999px;
   background: var(--surface);
   color: var(--texte);
-  font-size: 0.98rem;
-  cursor: pointer;
-  touch-action: manipulation;
+  padding: 0 10px;
+  font-size: 0.88rem;
 }
 
-.bandeau-formel button { color: var(--accent); font-weight: 700; }
-.bandeau .operateur { color: var(--accent-2); font-weight: 700; }
+/* Fonctions scientifiques : grille de 2 rangées, tout visible d'emblée,
+   aucun défilement horizontal caché. */
+.grille-niveau { flex: none; display: grid; gap: 6px; }
+.grille-scientifique {
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  grid-template-rows: repeat(2, 40px);
+}
+.grille-formelle {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(2, 40px);
+}
+
+.grille-niveau button {
+  min-width: 0;
+  min-height: 0;
+  padding: 2px 1px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--texte);
+  font-size: clamp(0.72rem, 3.4vw, 0.95rem);
+  cursor: pointer;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.grille-niveau button:active { background: var(--surface-2); }
+.grille-formelle button { color: var(--accent); font-weight: 700; font-size: 0.92rem; }
 
 .pave {
-  flex: none;
-  height: min(54dvh, 400px);
-  min-height: 240px;
-  margin-top: auto;
+  flex: 1 1 auto;
+  min-height: 0;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   grid-template-rows: repeat(5, minmax(0, 1fr));
@@ -177,10 +224,9 @@ main {
   color: var(--texte);
   font-size: clamp(1.15rem, 6vw, 1.5rem);
   cursor: pointer;
-  touch-action: manipulation;
 }
 
-.pave button:active, .bandeau button:active { background: var(--surface-2); }
+.pave button:active { background: var(--surface-2); }
 .pave .operateur { color: var(--accent-2); font-weight: 700; }
 .pave .egal { background: var(--accent); color: #1a0e02; font-weight: 800; }
 
@@ -198,7 +244,7 @@ footer p {
 .panneau {
   position: fixed;
   inset: auto 0 0 0;
-  z-index: 10;
+  z-index: 20;
   max-width: 560px;
   max-height: min(78dvh, 560px);
   margin: 0 auto;
@@ -244,10 +290,13 @@ footer p {
   overflow-wrap: anywhere;
 }
 
-@media (max-height: 560px) {
+@media (max-height: 640px) {
   .version, footer { display: none; }
-  h1 { font-size: 1.05rem; }
-  .ecran { padding: 7px 12px 5px; }
-  .resultat { min-height: 1.3rem; font-size: 1.05rem; }
-  .bandeau button { min-height: 36px; }
+  h1 { font-size: 1.02rem; }
+  .bouton-barre { min-height: 40px; }
+  .pastille { min-height: 38px; }
+  .angle select { height: 38px; }
+  .grille-scientifique, .grille-formelle { grid-template-rows: repeat(2, 34px); }
+  .ecran { padding: 6px 12px 4px; }
+  .resultat { min-height: 1.25rem; font-size: 1rem; }
 }

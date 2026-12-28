@@ -8,18 +8,28 @@
   <title>Calculatrice — Pwavron Bêta</title>
   <link rel="icon" href="../../assets/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=0.2.2-beta.1">
 </head>
 <body>
   <div class="app">
     <header>
-      <a class="retour" href="../../" aria-label="Retour au portail">←</a>
-      <div class="titre">
-        <h1>Calculatrice <span class="badge">Bêta</span></h1>
-        <p class="version" id="version"></p>
+      <div class="ligne-titre">
+        <a class="retour" href="../../" aria-label="Retour au portail">← Portail</a>
+        <div class="titre">
+          <h1>Calculatrice <span class="badge">Bêta</span></h1>
+          <p class="version" id="version"></p>
+        </div>
       </div>
-      <button type="button" class="bouton-barre" id="bouton-historique" aria-expanded="false">Historique</button>
-      <button type="button" class="bouton-barre" id="bouton-reglages" aria-expanded="false">Réglages</button>
+      <nav class="ligne-boutons" aria-label="Historique et réglages">
+        <button type="button" class="bouton-barre" id="bouton-historique" aria-expanded="false" aria-controls="historique-bloc">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a7 7 0 1 1-6.32 4.02M5 4v5h5M12 8v4l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Historique</span>
+        </button>
+        <button type="button" class="bouton-barre" id="bouton-reglages" aria-expanded="false" aria-controls="panneau-reglages">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span>Réglages</span>
+        </button>
+      </nav>
     </header>
 
     <main>
@@ -33,8 +43,20 @@
         <p class="resultat" id="resultat" aria-live="polite"></p>
       </section>
 
-      <section id="pave-scientifique" class="bandeau" aria-label="Fonctions scientifiques" hidden></section>
-      <section id="pave-formel" class="bandeau bandeau-formel" aria-label="Calcul formel" hidden></section>
+      <div class="niveaux" role="group" aria-label="Niveaux de calcul">
+        <button type="button" class="pastille" id="pastille-scientifique" aria-pressed="false">Scientifique</button>
+        <button type="button" class="pastille" id="pastille-formel" aria-pressed="false">Formel (x)</button>
+        <label class="angle" id="angle-rapide" hidden>
+          <span class="sr">Angles</span>
+          <select id="opt-angle-rapide" aria-label="Angles">
+            <option value="deg">Degrés</option>
+            <option value="rad">Radians</option>
+          </select>
+        </label>
+      </div>
+
+      <section id="pave-scientifique" class="grille-niveau grille-scientifique" aria-label="Fonctions scientifiques" hidden></section>
+      <section id="pave-formel" class="grille-niveau grille-formelle" aria-label="Calcul formel" hidden></section>
       <section id="pave" class="pave" aria-label="Pavé numérique"></section>
     </main>
 
@@ -81,6 +103,6 @@
     <ul id="historique"></ul>
   </section>
 
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=0.2.2-beta.1"></script>
 </body>
 </html>
