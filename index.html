@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0b12">
+  <meta name="description" content="Pwavron, suite d'applications PWA open source sans serveur. Canal bêta.">
+  <title>Pwavron — Bêta</title>
+  <link rel="icon" href="assets/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="entete">
+    <img class="logo" src="assets/logo-pwavron.png" alt="Logo Pwavron, poivron orange en orbite">
+    <div>
+      <h1>Pwavron <span class="badge">Bêta</span></h1>
+      <p class="sous-titre">Applications PWA open source, sans serveur, hors connexion.</p>
+      <p class="version" id="version"></p>
+    </div>
+  </header>
+
+  <main>
+    <p class="etat">
+      Structure initiale : le portail et le socle commun sont en place,
+      les applications arrivent ensuite, une par une.
+    </p>
+    <section aria-labelledby="titre-applications">
+      <h2 id="titre-applications">Applications envisagées</h2>
+      <ul class="grille" id="applications"></ul>
+    </section>
+    <section aria-labelledby="titre-capacites">
+      <h2 id="titre-capacites">Sur cet appareil</h2>
+      <p id="capacites"></p>
+    </section>
+  </main>
+
+  <footer>
+    <p>Attention : Code généré par IA.</p>
+    <p>Licence AGPL-3.0-or-later. Aucune donnée ne quitte cet appareil.</p>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

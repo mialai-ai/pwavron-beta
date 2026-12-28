@@ -1,0 +1,48 @@
+import { VERSION, libelleCanal } from "./packages/core/index.js";
+import { capacitesFichiers } from "./packages/files/index.js";
+
+document.getElementById("version").textContent =
+  `Canal ${libelleCanal()} · version ${VERSION}`;
+
+const libellesCompatibilite = {
+  "universelle": "Partout",
+  "chrome-renforce": "Renforcée sous Chrome",
+};
+
+async function afficherCatalogue() {
+  const liste = document.getElementById("applications");
+  try {
+    const reponse = await fetch("apps/catalogue.json");
+    const { applications } = await reponse.json();
+    for (const application of applications) {
+      const carte = document.createElement("li");
+      carte.className = "carte";
+      const titre = document.createElement("h3");
+      titre.textContent = application.nom;
+      const description = document.createElement("p");
+      description.textContent = application.description;
+      const etiquette = document.createElement("span");
+      etiquette.className = "etiquette";
+      etiquette.textContent =
+        `${libellesCompatibilite[application.compatibilite] ?? application.compatibilite} · à venir`;
+      carte.append(titre, description, etiquette);
+      liste.append(carte);
+    }
+  } catch {
+    liste.textContent = "Catalogue indisponible hors connexion pour le moment.";
+  }
+}
+
+function afficherCapacites() {
+  const capacites = capacitesFichiers();
+  document.getElementById("capacites").textContent = capacites.dossierDirect
+    ? "Accès direct aux dossiers disponible dans ce navigateur."
+    : "Accès direct aux dossiers indisponible ici : les applications utiliseront la sélection de fichiers.";
+}
+
+afficherCatalogue();
+afficherCapacites();
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("service-worker.js").catch(() => {});
+}

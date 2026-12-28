@@ -1,0 +1,83 @@
+:root {
+  color-scheme: dark;
+  --fond: #0b0b12;
+  --surface: #171722;
+  --texte: #f4f2ea;
+  --texte-doux: #b9b6c9;
+  --accent: #ff8a3d;
+  --accent-2: #37c8d9;
+  --rayon: 20px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 24px;
+  background: var(--fond);
+  color: var(--texte);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.5;
+}
+
+.entete {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  max-width: 960px;
+  margin: 24px auto;
+}
+
+.logo { width: 96px; height: 96px; }
+
+h1 { margin: 0; font-size: 2.2rem; }
+
+.badge {
+  display: inline-block;
+  vertical-align: middle;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #1a0e02;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.sous-titre { margin: 4px 0; color: var(--texte-doux); }
+.version { margin: 0; color: var(--accent-2); font-size: 0.9rem; }
+
+main, footer { max-width: 960px; margin: 0 auto; }
+
+.etat {
+  padding: 16px 20px;
+  border-radius: var(--rayon);
+  background: var(--surface);
+}
+
+.grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.carte {
+  padding: 18px;
+  border-radius: var(--rayon);
+  background: var(--surface);
+}
+
+.carte h3 { margin: 0 0 6px; }
+.carte p { margin: 0 0 10px; color: var(--texte-doux); }
+
+.etiquette {
+  display: inline-block;
+  padding: 2px 10px;
+  border: 1px solid var(--accent-2);
+  border-radius: 999px;
+  color: var(--accent-2);
+  font-size: 0.8rem;
+}
+
+footer { margin-top: 40px; color: var(--texte-doux); font-size: 0.9rem; }
