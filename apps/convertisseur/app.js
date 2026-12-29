@@ -1,0 +1,656 @@
+// Convertisseur Pwavron bêta : conversion locale multiformats.
+// Code original ; moteurs tiers épinglés en modules optionnels.
+
+import { VERSION, libelleCanal } from "../../packages/core/index.js";
+import { creerStockage } from "../../packages/storage/index.js";
+import { exporterFichier, formaterTaille } from "../../packages/files/index.js";
+import { FORMATS, MODULES, MIME, extensionDe, formatDe, nomSortie, sortiesPour }
+  from "../../packages/convertisseur/catalogue.js";
+import * as C from "../../packages/convertisseur/conversions.js";
+
+const $ = (id) => document.getElementById(id);
+const stockage = creerStockage("convertisseur");
+const CACHE_MODULES = "pwavron-beta-convertisseur-modules-v1";
+const LIMITE_FICHIER = 512 * 1024 * 1024;
+
+$("version").textContent = `Canal ${libelleCanal()} · version ${VERSION}`;
+$("credits-texte").textContent =
+  "Mediabunny et encodeurs MP3/FLAC/AAC (MPL-2.0), ImageMagick via magick-wasm "
+  + "(Apache-2.0, délégués LGPL), pdf-lib (MIT), PDF.js (Apache-2.0), "
+  + "fflate, PapaParse, js-yaml et nanotar (MIT). Versions épinglées, "
+  + "hébergées localement, aucun CDN. Détail dans docs/CREDITS.md du dépôt.";
+
+const file = []; // { fichier, sortie, etat, resultat, element... }
+let annulation = false;
+let conversionMediaEnCours = null;
+const moteurs = {};
+
+function statut(message) { $("statut").textContent = message; }
+function formaterPoids(octets) {
+  return octets >= 1048576 ? `${(octets / 1048576).toFixed(1)} Mo`
+    : `${Math.max(1, Math.round(octets / 1024))} Ko`;
+}
+
+// ---------- Modules optionnels ----------
+
+async function moduleInstalle(id) {
+  if (id === "base") return true;
+  try {
+    const cache = await caches.open(CACHE_MODULES);
+    for (const fichier of MODULES[id].fichiers) {
+      if (!(await cache.match(new URL(fichier, location.href)))) return false;
+    }
+    return true;
+  } catch { return false; }
+}
+
+async function telechargerModule(id, bouton) {
+  const module = MODULES[id];
+  bouton.disabled = true;
+  statut(`Téléchargement du module ${module.nom} (${formaterPoids(module.poidsOctets)})…`);
+  try {
+    const cache = await caches.open(CACHE_MODULES);
+    for (const fichier of module.fichiers) {
+      const url = new URL(fichier, location.href);
+      const reponse = await fetch(url, { cache: "no-cache" });
+      if (!reponse.ok) throw new Error(`Téléchargement impossible (${reponse.status}).`);
+      await cache.put(url, reponse);
+    }
+    statut(`Module ${module.nom} installé, utilisable hors connexion.`);
+  } catch (erreur) {
+    statut(`Échec : ${erreur.message}`);
+  } finally {
+    bouton.disabled = false;
+    afficherModules();
+  }
+}
+
+async function supprimerModule(id) {
+  const cache = await caches.open(CACHE_MODULES);
+  for (const fichier of MODULES[id].fichiers) {
+    await cache.delete(new URL(fichier, location.href));
+  }
+  delete moteurs[id];
+  statut(`Module ${MODULES[id].nom} supprimé.`);
+  afficherModules();
+}
+
+async function afficherModules() {
+  const zone = $("modules");
+  zone.replaceChildren();
+  for (const module of Object.values(MODULES)) {
+    if (module.id === "base") continue;
+    const installe = await moduleInstalle(module.id);
+    const bloc = document.createElement("div");
+    bloc.className = "module";
+    const infos = document.createElement("div");
+    const nom = document.createElement("div");
+    nom.className = "nom"; nom.textContent = module.nom;
+    const detail = document.createElement("div");
+    detail.className = "infos";
+    detail.textContent = `${formaterPoids(module.poidsOctets)} · ${module.licence} · ${installe ? "installé" : "non installé"}`;
+    infos.append(nom, detail);
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    const bouton = document.createElement("button");
+    bouton.type = "button";
+    bouton.textContent = installe ? "Supprimer" : "Télécharger";
+    bouton.addEventListener("click", () =>
+      installe ? supprimerModule(module.id) : telechargerModule(module.id, bouton));
+    actions.append(bouton);
+    bloc.append(infos, actions);
+    zone.append(bloc);
+  }
+}
+
+async function moteur(id) {
+  if (moteurs[id]) return moteurs[id];
+  if (!(await moduleInstalle(id))) {
+    ouvrirPanneau("modules");
+    throw new Error(`Module « ${MODULES[id].nom} » requis (${formaterPoids(MODULES[id].poidsOctets)}). Télécharge-le dans Modules, puis relance.`);
+  }
+  const url = new URL(MODULES[id].fichiers[0], location.href);
+  moteurs[id] = await import(url.href);
+  return moteurs[id];
+}
+
+// ---------- Panneaux ----------
+
+function ouvrirPanneau(nom) {
+  for (const autre of ["catalogue", "modules"]) {
+    const ouvert = autre === nom && $(`panneau-${autre}`).hidden;
+    $(`panneau-${autre}`).hidden = !ouvert;
+    $(`${autre}-bouton`).setAttribute("aria-pressed", String(ouvert));
+  }
+  if (nom === "modules" && !$("panneau-modules").hidden) afficherModules();
+}
+$("catalogue-bouton").addEventListener("click", () => ouvrirPanneau("catalogue"));
+$("modules-bouton").addEventListener("click", () => ouvrirPanneau("modules"));
+$("catalogue-fermer").addEventListener("click", () => ouvrirPanneau("catalogue"));
+$("modules-fermer").addEventListener("click", () => ouvrirPanneau("modules"));
+
+(function remplirCatalogue() {
+  const zone = $("catalogue");
+  const familles = [...new Set(FORMATS.map((f) => f.famille))];
+  for (const famille of familles) {
+    const titre = document.createElement("h3");
+    titre.textContent = famille;
+    const liste = document.createElement("ul");
+    const vus = new Set();
+    for (const format of FORMATS.filter((f) => f.famille === famille)) {
+      if (vus.has(format.nom)) continue;
+      vus.add(format.nom);
+      const item = document.createElement("li");
+      const sorties = sortiesPour(`x.${format.ext}`).map((s) =>
+        `${s.ext}${s.module !== "base" ? ` (${MODULES[s.module].nom}, ${formaterPoids(MODULES[s.module].poidsOctets)})` : ""}${s.note ? ` — ${s.note}` : ""}`);
+      item.textContent = `${format.nom} → ${sorties.join(", ")}`;
+      liste.append(item);
+    }
+    zone.append(titre, liste);
+  }
+  const note = document.createElement("p");
+  note.className = "doux";
+  note.textContent = "Bureautique : conversion légère du contenu (texte, tableaux) entre "
+    + "LibreOffice, Microsoft et PDF ; la mise en page complexe n'est pas fidèlement "
+    + "reproduite. Un moteur LibreOffice complet en WebAssembly reste à intégrer.";
+  zone.append(note);
+})();
+
+// ---------- File de fichiers ----------
+
+function ajouterFichiers(fichiers) {
+  for (const fichier of fichiers) {
+    const format = formatDe(fichier.name);
+    const sorties = sortiesPour(fichier.name);
+    const element = { fichier, format, sorties, sortie: sorties[0]?.ext ?? "",
+      etat: format ? "Prêt" : "Format non pris en charge", resultat: null };
+    file.push(element);
+  }
+  afficherFile();
+  statut(file.length ? `${file.length} fichier(s) dans la file.` : "");
+}
+
+function afficherFile() {
+  const zone = $("file");
+  zone.replaceChildren();
+  file.forEach((element, index) => {
+    const li = document.createElement("li");
+    li.className = "element";
+    const gauche = document.createElement("div");
+    const nom = document.createElement("div");
+    nom.className = "nom"; nom.textContent = element.fichier.name;
+    const infos = document.createElement("div");
+    infos.className = "infos";
+    infos.textContent = `${formaterTaille(element.fichier.size)}${element.format ? ` · ${element.format.nom}` : ""}`;
+    const etat = document.createElement("div");
+    etat.className = `etat${element.etat.startsWith("Terminé") ? " ok" : element.etat.startsWith("Erreur") ? " erreur" : ""}`;
+    etat.textContent = element.etat;
+    gauche.append(nom, infos, etat);
+    const droite = document.createElement("div");
+    droite.className = "actions";
+    const select = document.createElement("select");
+    select.setAttribute("aria-label", `Format de sortie pour ${element.fichier.name}`);
+    for (const sortie of element.sorties) {
+      const option = document.createElement("option");
+      option.value = sortie.ext;
+      option.textContent = `→ ${sortie.ext}${sortie.module !== "base" ? " *" : ""}`;
+      select.append(option);
+    }
+    select.value = element.sortie;
+    select.disabled = !element.sorties.length;
+    select.addEventListener("change", () => { element.sortie = select.value; });
+    droite.append(select);
+    if (element.resultat) {
+      const telecharger = document.createElement("button");
+      telecharger.type = "button"; telecharger.textContent = "Télécharger";
+      telecharger.addEventListener("click", () =>
+        exporterFichier(element.resultat.blob, element.resultat.nom));
+      droite.append(telecharger);
+    }
+    const retirer = document.createElement("button");
+    retirer.type = "button"; retirer.textContent = "Retirer";
+    retirer.addEventListener("click", () => { file.splice(index, 1); afficherFile(); });
+    droite.append(retirer);
+    li.append(gauche, droite);
+    if (element.progression != null && element.progression < 1) {
+      const barre = document.createElement("progress");
+      barre.max = 1; barre.value = element.progression;
+      li.append(barre);
+    }
+    zone.append(li);
+  });
+  $("convertir").disabled = !file.some((e) => e.sorties.length);
+  $("vider").disabled = !file.length;
+}
+
+$("choisir").addEventListener("click", () => $("entree-fichiers").click());
+$("entree-fichiers").addEventListener("change", (evenement) => {
+  ajouterFichiers([...evenement.target.files]);
+  evenement.target.value = "";
+});
+const zoneDepot = $("zone-depot");
+zoneDepot.addEventListener("click", () => $("entree-fichiers").click());
+for (const type of ["dragover", "dragenter"]) {
+  zoneDepot.addEventListener(type, (e) => { e.preventDefault(); zoneDepot.classList.add("survol"); });
+}
+for (const type of ["dragleave", "drop"]) {
+  zoneDepot.addEventListener(type, (e) => { e.preventDefault(); zoneDepot.classList.remove("survol"); });
+}
+zoneDepot.addEventListener("drop", (e) => ajouterFichiers([...e.dataTransfer.files]));
+$("vider").addEventListener("click", () => { file.length = 0; afficherFile(); statut("File vidée."); });
+$("annuler").addEventListener("click", async () => {
+  annulation = true;
+  try { await conversionMediaEnCours?.cancel(); } catch { /* déjà finie */ }
+  statut("Annulation demandée…");
+});
+
+const qualite = $("qualite");
+function afficherQualite() { $("qualite-valeur").textContent = `${qualite.value} %`; }
+qualite.value = stockage.lire("qualite", 85);
+afficherQualite();
+qualite.addEventListener("input", () => {
+  afficherQualite();
+  stockage.ecrire("qualite", Number(qualite.value));
+});
+
+// ---------- Conversions ----------
+
+async function convertir(element) {
+  const { fichier, sortie } = element;
+  if (fichier.size > LIMITE_FICHIER) throw new Error("Fichier trop volumineux (512 Mo max).");
+  const ext = extensionDe(fichier.name);
+  const famille = element.format.famille;
+  const definition = element.sorties.find((s) => s.ext === sortie);
+  const progres = (p) => { element.progression = p; afficherFile(); };
+
+  if (famille === "Images" && definition.module === "base") {
+    return convertirImageCanvas(fichier, sortie);
+  }
+  if (famille === "Images" && sortie === "pdf") {
+    return imageVersPdf(fichier);
+  }
+  if (famille === "Images") return convertirImageMagick(fichier, sortie);
+  if (famille === "Audio" || famille === "Vidéo") {
+    return convertirMedia(fichier, sortie, progres);
+  }
+  if (ext === "pdf") return convertirPdf(fichier, sortie, progres);
+  if (sortie === "pdf") return texteVersPdf(await texteDuFichier(fichier, ext), fichier.name);
+  return convertirDonneesDocuments(fichier, ext, sortie);
+}
+
+async function texteDuFichier(fichier, ext) {
+  if (["docx", "odt", "odp", "pptx", "epub"].includes(ext)) {
+    const libs = await moteur("donnees");
+    return C.extraireTexteBureautique(new Uint8Array(await fichier.arrayBuffer()), ext, libs.fflate);
+  }
+  if (ext === "rtf") return C.rtfVersTexte(await fichier.text());
+  if (ext === "html" || ext === "htm") return C.htmlVersTexte(await fichier.text());
+  return fichier.text();
+}
+
+async function convertirDonneesDocuments(fichier, ext, sortie) {
+  const libs = await moteur("donnees");
+  const { fflate } = libs;
+  const octets = new Uint8Array(await fichier.arrayBuffer());
+  const texte = new TextDecoder().decode(octets);
+  const blob = (donnees, type) => new Blob([donnees], { type });
+
+  // Données
+  if (["json", "ndjson", "csv", "tsv", "xml", "yaml", "yml"].includes(ext)
+      && ["json", "ndjson", "csv", "tsv", "xml", "yaml"].includes(sortie)) {
+    return blob(await C.convertirDonnees(texte, ext, sortie, libs), MIME[sortie]);
+  }
+  // Archives
+  if (["zip", "tar", "gz"].includes(ext) || ["zip", "tar", "tar.gz", "gz"].includes(sortie)) {
+    let entrees;
+    if (ext === "zip") entrees = C.lireZip(octets, fflate);
+    else if (ext === "tar") entrees = C.lireTar(octets);
+    else if (ext === "gz") {
+      const brut = fflate.gunzipSync(octets);
+      entrees = sortie === "tar"
+        ? [{ nom: fichier.name.replace(/\.gz$/i, ""), donnees: brut }]
+        : C.lireTar(brut);
+    } else entrees = [{ nom: fichier.name, donnees: octets }];
+    if (sortie === "zip") return blob(C.ecrireZip(entrees, fflate), MIME.zip);
+    if (sortie === "tar") return blob(C.ecrireTar(entrees), MIME.tar);
+    if (sortie === "tar.gz") return blob(fflate.gzipSync(C.ecrireTar(entrees)), MIME.gz);
+    if (sortie === "gz") return blob(fflate.gzipSync(entrees[0]?.donnees ?? octets), MIME.gz);
+  }
+  // Tableurs
+  if (["xlsx", "ods"].includes(ext) || ["xlsx", "ods"].includes(sortie)) {
+    let lignes;
+    if (["xlsx", "ods"].includes(ext)) lignes = C.extraireTableur(octets, ext, fflate);
+    else if (ext === "csv" || ext === "tsv") {
+      lignes = libs.Papa.parse(texte, { delimiter: ext === "tsv" ? "\t" : "" }).data;
+    } else {
+      const valeur = ext === "json" ? JSON.parse(texte) : libs.yaml.load(texte);
+      lignes = C.versLignes(valeur);
+    }
+    if (sortie === "xlsx") return blob(C.creerXlsx(lignes, fflate), MIME.xlsx);
+    if (sortie === "ods") return blob(C.creerOds(lignes, fflate), MIME.ods);
+    if (sortie === "csv" || sortie === "tsv") {
+      return blob(libs.Papa.unparse(lignes, { delimiter: sortie === "tsv" ? "\t" : "," }), MIME[sortie]);
+    }
+    if (sortie === "json") return blob(JSON.stringify(C.lignesVersObjets(lignes), null, 2), MIME.json);
+    if (sortie === "yaml") return blob(libs.yaml.dump(C.lignesVersObjets(lignes)), MIME.yaml);
+    if (sortie === "xml") return blob(await C.convertirDonnees(
+      JSON.stringify(C.lignesVersObjets(lignes)), "json", "xml", libs), MIME.xml);
+    if (sortie === "html") {
+      const corps = lignes.map((l) => `<tr>${l.map((c) => `<td>${C.echapperXml(c)}</td>`).join("")}</tr>`).join("");
+      return blob(`<!doctype html><html lang="fr"><meta charset="utf-8"><table>${corps}</table></html>`, MIME.html);
+    }
+  }
+  // Documents et texte
+  const contenu = await texteDuFichier(fichier, ext);
+  if (sortie === "txt") return blob(contenu, MIME.txt);
+  if (sortie === "md") {
+    return blob(ext === "html" || ext === "htm" ? C.htmlVersMarkdown(texte) : contenu, MIME.md);
+  }
+  if (sortie === "html") {
+    const corps = ext === "md" || ext === "markdown"
+      ? C.markdownVersHtmlSimple(contenu)
+      : contenu.split(/\n{2,}/).map((p) => `<p>${C.echapperXml(p)}</p>`).join("\n");
+    return blob(`<!doctype html><html lang="fr"><meta charset="utf-8"><title>${C.echapperXml(fichier.name)}</title><body>${corps}</body></html>`, MIME.html);
+  }
+  if (sortie === "docx") return blob(C.creerDocx(contenu, fflate), MIME.docx);
+  if (sortie === "odt") return blob(C.creerOdt(contenu, fflate), MIME.odt);
+  if (sortie === "rtf") return blob(C.texteVersRtf(contenu), MIME.rtf);
+  if (sortie === "epub") return blob(C.creerEpub(contenu, fichier.name, fflate), MIME.epub);
+  throw new Error(`Conversion ${ext} → ${sortie} non prise en charge.`);
+}
+
+// Images via canvas natif.
+async function chargerImage(fichier) {
+  const bitmap = await createImageBitmap(fichier).catch(async () => {
+    const url = URL.createObjectURL(fichier);
+    try {
+      const img = new Image();
+      await new Promise((resoudre, rejeter) => {
+        img.onload = resoudre; img.onerror = rejeter; img.src = url;
+      });
+      return img;
+    } finally { URL.revokeObjectURL(url); }
+  });
+  const largeurMax = Number($("largeur-max").value);
+  const largeur0 = bitmap.width, hauteur0 = bitmap.height;
+  const echelle = largeurMax && largeur0 > largeurMax ? largeurMax / largeur0 : 1;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(largeur0 * echelle));
+  canvas.height = Math.max(1, Math.round(hauteur0 * echelle));
+  const contexte = canvas.getContext("2d");
+  if (["jpg", "bmp"].includes(extensionDe(fichier.name)) === false) {
+    contexte.fillStyle = "#ffffff";
+    contexte.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  contexte.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
+async function convertirImageCanvas(fichier, sortie) {
+  const canvas = await chargerImage(fichier);
+  const qualiteValeur = Number(qualite.value) / 100;
+  if (sortie === "bmp" || sortie === "ico") {
+    const contexte = canvas.getContext("2d");
+    const pixels = contexte.getImageData(0, 0, canvas.width, canvas.height);
+    if (sortie === "bmp") return new Blob([encoderBmp(pixels)], { type: MIME.bmp });
+    const png = await new Promise((r) => canvas.toBlob(r, "image/png"));
+    return new Blob([encoderIco(new Uint8Array(await png.arrayBuffer()),
+      canvas.width, canvas.height)], { type: MIME.ico });
+  }
+  const type = MIME[sortie];
+  const blob = await new Promise((r) => canvas.toBlob(r, type, qualiteValeur));
+  if (!blob || blob.type !== type) {
+    throw new Error(`Ce navigateur ne sait pas encoder en ${sortie}. Essaie le module Images avancées.`);
+  }
+  return blob;
+}
+
+function encoderBmp(pixels) {
+  const { width: largeur, height: hauteur, data } = pixels;
+  const ligne = Math.ceil(largeur * 3 / 4) * 4;
+  const taille = 54 + ligne * hauteur;
+  const tampon = new ArrayBuffer(taille);
+  const vue = new DataView(tampon);
+  const octets = new Uint8Array(tampon);
+  octets.set([0x42, 0x4d]);
+  vue.setUint32(2, taille, true); vue.setUint32(10, 54, true);
+  vue.setUint32(14, 40, true); vue.setInt32(18, largeur, true);
+  vue.setInt32(22, -hauteur, true); vue.setUint16(26, 1, true);
+  vue.setUint16(28, 24, true); vue.setUint32(34, ligne * hauteur, true);
+  for (let y = 0; y < hauteur; y++) {
+    for (let x = 0; x < largeur; x++) {
+      const source = (y * largeur + x) * 4;
+      const cible = 54 + y * ligne + x * 3;
+      octets[cible] = data[source + 2];
+      octets[cible + 1] = data[source + 1];
+      octets[cible + 2] = data[source];
+    }
+  }
+  return octets;
+}
+
+function encoderIco(png, largeur, hauteur) {
+  const tampon = new ArrayBuffer(6 + 16 + png.length);
+  const vue = new DataView(tampon);
+  const octets = new Uint8Array(tampon);
+  vue.setUint16(2, 1, true); vue.setUint16(4, 1, true);
+  octets[6] = largeur >= 256 ? 0 : largeur;
+  octets[7] = hauteur >= 256 ? 0 : hauteur;
+  vue.setUint16(10, 1, true); vue.setUint16(12, 32, true);
+  vue.setUint32(14, png.length, true); vue.setUint32(18, 22, true);
+  octets.set(png, 22);
+  return octets;
+}
+
+async function convertirImageMagick(fichier, sortie) {
+  const magick = await moteur("images");
+  if (!moteurs.imagesPret) {
+    const wasm = await (await fetch(new URL(MODULES.images.fichiers[1], location.href))).arrayBuffer();
+    await magick.initializeImageMagick(new Uint8Array(wasm));
+    moteurs.imagesPret = true;
+  }
+  const formats = { avif: "Avif", gif: "Gif", tiff: "Tiff", heic: "Heic",
+    png: "Png", jpg: "Jpeg", webp: "WebP", bmp: "Bmp", ico: "Ico" };
+  const octets = new Uint8Array(await fichier.arrayBuffer());
+  const resultat = magick.ImageMagick.read(octets, (image) => {
+    image.quality = Number(qualite.value);
+    const largeurMax = Number($("largeur-max").value);
+    if (largeurMax && image.width > largeurMax) {
+      image.resize(largeurMax, Math.round(image.height * largeurMax / image.width));
+    }
+    return image.write(magick.MagickFormat[formats[sortie]], (donnees) => donnees.slice());
+  });
+  return new Blob([resultat], { type: MIME[sortie] });
+}
+
+// Audio et vidéo via Mediabunny.
+async function convertirMedia(fichier, sortie, progres) {
+  const media = await moteur("media");
+  media.registerMp3Encoder();
+  media.registerFlacEncoder();
+  media.registerAacEncoder();
+  if (sortie === "gif") return videoVersGif(media, fichier, progres);
+  const formats = {
+    mp3: () => new media.Mp3OutputFormat(),
+    opus: () => new media.OggOutputFormat(),
+    ogg: () => new media.OggOutputFormat(),
+    wav: () => new media.WavOutputFormat(),
+    flac: () => new media.FlacOutputFormat(),
+    m4a: () => new media.Mp4OutputFormat(),
+    webm: () => new media.WebMOutputFormat(),
+    mp4: () => new media.Mp4OutputFormat(),
+    mkv: () => new media.MkvOutputFormat(),
+    mov: () => new media.MovOutputFormat(),
+  };
+  const codecsAudio = { mp3: "mp3", opus: "opus", ogg: "vorbis", wav: "pcm-s16",
+    flac: "flac", m4a: "aac", webm: "opus", mp4: "aac", mkv: "opus", mov: "aac" };
+  const audioSeul = ["mp3", "opus", "ogg", "wav", "flac", "m4a"].includes(sortie);
+  const input = new media.Input({ source: new media.BlobSource(fichier), formats: media.ALL_FORMATS });
+  const target = new media.BufferTarget();
+  const output = new media.Output({ format: formats[sortie](), target });
+  const conversion = await media.Conversion.init({
+    input, output,
+    video: audioSeul ? { discard: true } : {},
+    audio: { codec: codecsAudio[sortie], bitrate: Number($("debit").value) },
+  });
+  if (!conversion.isValid) {
+    throw new Error("Conversion impossible pour ce fichier dans ce navigateur (codec source non décodable ou sortie incompatible).");
+  }
+  conversion.onProgress = progres;
+  conversionMediaEnCours = conversion;
+  try {
+    await conversion.execute();
+  } finally {
+    conversionMediaEnCours = null;
+  }
+  return new Blob([target.buffer], { type: MIME[sortie] });
+}
+
+async function videoVersGif(media, fichier, progres) {
+  const input = new media.Input({ source: new media.BlobSource(fichier), formats: media.ALL_FORMATS });
+  const piste = await input.getPrimaryVideoTrack();
+  if (!piste) throw new Error("Aucune piste vidéo dans ce fichier.");
+  const duree = Math.min(await input.computeDuration(), 30);
+  const largeur = Math.min(piste.displayWidth, 480);
+  const hauteur = Math.round(piste.displayHeight * largeur / piste.displayWidth);
+  const sink = new media.VideoSampleSink(piste);
+  const frames = [];
+  const pas = 0.1;
+  for (let t = 0; t < duree; t += pas) {
+    if (annulation) throw new Error("Annulé.");
+    const echantillon = await sink.getSample(t);
+    if (!echantillon) continue;
+    const canvas = document.createElement("canvas");
+    canvas.width = largeur; canvas.height = hauteur;
+    echantillon.draw(canvas.getContext("2d"), 0, 0, largeur, hauteur);
+    echantillon.close();
+    frames.push(canvas.getContext("2d").getImageData(0, 0, largeur, hauteur).data);
+    progres(t / duree);
+  }
+  if (!frames.length) throw new Error("Aucune image extraite de la vidéo.");
+  return new Blob([C.encoderGif(frames, largeur, hauteur, 10)], { type: MIME.gif });
+}
+
+// PDF.
+async function moteurPdf() {
+  const pdf = await moteur("pdf");
+  if (!moteurs.pdfjs) {
+    moteurs.pdfjs = await import(new URL(MODULES.pdf.fichiers[1], location.href).href);
+    moteurs.pdfjs.GlobalWorkerOptions.workerSrc =
+      new URL(MODULES.pdf.fichiers[2], location.href).href;
+  }
+  return { pdfLib: pdf.PDFLib, pdfjs: moteurs.pdfjs };
+}
+
+async function texteVersPdf(texte, titre) {
+  const { pdfLib } = await moteurPdf();
+  const document_ = await pdfLib.PDFDocument.create();
+  const police = await document_.embedFont(pdfLib.StandardFonts.Helvetica);
+  const lignes = [];
+  for (const paragraphe of String(texte).split(/\n/)) {
+    let ligne = "";
+    for (const mot of paragraphe.split(/\s+/)) {
+      const essai = ligne ? `${ligne} ${mot}` : mot;
+      const propre = essai.replace(/[^\x20-\x7eàâäéèêëîïôöùûüçÀÂÄÉÈÊËÎÏÔÖÙÛÜÇœæŒÆ'’«»€]/g, "?");
+      if (police.widthOfTextAtSize(propre, 11) > 500 && ligne) { lignes.push(ligne); ligne = mot; }
+      else ligne = essai;
+    }
+    lignes.push(ligne);
+  }
+  let page = document_.addPage([595, 842]);
+  let y = 800;
+  for (const ligne of lignes) {
+    if (y < 50) { page = document_.addPage([595, 842]); y = 800; }
+    const propre = ligne.replace(/[^\x20-\x7eàâäéèêëîïôöùûüçÀÂÄÉÈÊËÎÏÔÖÙÛÜÇœæŒÆ'’«»€]/g, "?");
+    page.drawText(propre, { x: 48, y, size: 11, font: police });
+    y -= 15;
+  }
+  document_.setTitle(titre);
+  return new Blob([await document_.save()], { type: MIME.pdf });
+}
+
+async function imageVersPdf(fichier) {
+  const { pdfLib } = await moteurPdf();
+  const canvas = await chargerImage(fichier);
+  const png = await new Promise((r) => canvas.toBlob(r, "image/png"));
+  const document_ = await pdfLib.PDFDocument.create();
+  const image = await document_.embedPng(await png.arrayBuffer());
+  const page = document_.addPage([image.width, image.height]);
+  page.drawImage(image, { x: 0, y: 0, width: image.width, height: image.height });
+  return new Blob([await document_.save()], { type: MIME.pdf });
+}
+
+async function convertirPdf(fichier, sortie, progres) {
+  const { pdfjs } = await moteurPdf();
+  const donnees = new Uint8Array(await fichier.arrayBuffer());
+  const document_ = await pdfjs.getDocument({ data: donnees }).promise;
+  if (sortie === "txt" || sortie === "md" || sortie === "docx" || sortie === "odt") {
+    const pages = [];
+    for (let n = 1; n <= document_.numPages; n++) {
+      if (annulation) throw new Error("Annulé.");
+      const page = await document_.getPage(n);
+      const contenu = await page.getTextContent();
+      pages.push(contenu.items.map((item) => item.str).join(" "));
+      progres(n / document_.numPages);
+    }
+    const texte = pages.join("\n\n") + "\n";
+    if (sortie === "txt" || sortie === "md") return new Blob([texte], { type: MIME[sortie] });
+    const libs = await moteur("donnees");
+    return new Blob([sortie === "docx" ? C.creerDocx(texte, libs.fflate)
+      : C.creerOdt(texte, libs.fflate)], { type: MIME[sortie] });
+  }
+  // Images par page, livrées en ZIP.
+  const entrees = [];
+  for (let n = 1; n <= document_.numPages; n++) {
+    if (annulation) throw new Error("Annulé.");
+    const page = await document_.getPage(n);
+    const viewport = page.getViewport({ scale: 2 });
+    const canvas = document.createElement("canvas");
+    canvas.width = viewport.width; canvas.height = viewport.height;
+    await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+    const blob = await new Promise((r) => canvas.toBlob(r, MIME[sortie], Number(qualite.value) / 100));
+    entrees.push({ nom: `page-${String(n).padStart(3, "0")}.${sortie}`,
+      donnees: new Uint8Array(await blob.arrayBuffer()) });
+    progres(n / document_.numPages);
+  }
+  return new Blob([C.ecrireZipStocke(entrees)], { type: MIME.zip });
+}
+
+// ---------- Lancement ----------
+
+$("convertir").addEventListener("click", async () => {
+  annulation = false;
+  $("convertir").disabled = true;
+  $("annuler").hidden = false;
+  let reussis = 0, echoues = 0;
+  for (const element of file) {
+    if (annulation) { element.etat = "Annulé"; continue; }
+    if (!element.sorties.length) continue;
+    element.etat = "Conversion en cours…";
+    element.progression = 0;
+    afficherFile();
+    try {
+      const blob = await convertir(element);
+      const extSortie = element.format.ext === "pdf" && ["png", "jpg"].includes(element.sortie)
+        ? "zip" : element.sortie;
+      element.resultat = { blob, nom: nomSortie(element.fichier.name, extSortie) };
+      element.etat = `Terminé · ${formaterTaille(blob.size)}`;
+      reussis++;
+    } catch (erreur) {
+      element.etat = `Erreur : ${erreur.message}`;
+      echoues++;
+    }
+    element.progression = null;
+    afficherFile();
+  }
+  $("annuler").hidden = true;
+  $("convertir").disabled = false;
+  statut(annulation ? "Conversion annulée."
+    : `Terminé : ${reussis} réussi(s)${echoues ? `, ${echoues} échec(s)` : ""}.`);
+});
+
+if ("serviceWorker" in navigator) {
+  import("../../packages/core/service-worker.js")
+    .then((m) => m.enregistrerServiceWorker("service-worker.js"))
+    .catch(() => {});
+}

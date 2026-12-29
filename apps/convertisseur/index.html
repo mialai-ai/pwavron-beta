@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b12">
+  <meta name="description" content="Convertisseur Pwavron bêta : images, audio, vidéo, documents, données et archives convertis en local, sans serveur, hors connexion.">
+  <title>Convertisseur — Pwavron Bêta</title>
+  <link rel="icon" type="image/png" href="assets/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css?v=0.6.0-beta.1">
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="ligne-titre">
+        <a class="retour" href="../../" aria-label="Retour au portail" title="Retour au portail">←</a>
+        <img class="logo-app" src="assets/logo-convertisseur.png" alt="Logo Convertisseur, poivron bleu reconnaissable, flèches de conversion en orbite dégradée, tige verte">
+        <div class="titre">
+          <h1>Convertisseur <span class="badge">Bêta</span></h1>
+          <p class="version" id="version"></p>
+        </div>
+        <button type="button" id="catalogue-bouton" aria-pressed="false">Formats</button>
+        <button type="button" id="modules-bouton" aria-pressed="false">Modules</button>
+      </div>
+      <div class="barre-outils">
+        <button type="button" id="choisir">Choisir des fichiers</button>
+        <button type="button" id="convertir" disabled>Convertir</button>
+        <button type="button" id="annuler" hidden>Annuler</button>
+        <button type="button" id="vider" disabled>Vider</button>
+      </div>
+      <div class="reglages-rapides">
+        <label>Qualité <span id="qualite-valeur"></span>
+          <input type="range" id="qualite" min="10" max="100" step="5" value="85">
+        </label>
+        <label>Débit audio
+          <select id="debit">
+            <option value="64000">64 kbit/s</option>
+            <option value="96000">96 kbit/s</option>
+            <option value="128000" selected>128 kbit/s</option>
+            <option value="192000">192 kbit/s</option>
+            <option value="256000">256 kbit/s</option>
+            <option value="320000">320 kbit/s</option>
+          </select>
+        </label>
+        <label>Largeur max image
+          <select id="largeur-max">
+            <option value="0" selected>Originale</option>
+            <option value="3840">3840 px</option>
+            <option value="1920">1920 px</option>
+            <option value="1280">1280 px</option>
+            <option value="800">800 px</option>
+          </select>
+        </label>
+      </div>
+    </header>
+
+    <main>
+      <section class="zone-depot" id="zone-depot" aria-label="Déposer des fichiers">
+        <p><strong>Dépose tes fichiers ici</strong> ou touche « Choisir des fichiers ».</p>
+        <p class="doux">Images, audio, vidéo, documents LibreOffice/Microsoft/PDF, données et archives. Tout est converti sur ton appareil, aucun envoi réseau.</p>
+      </section>
+      <ul class="file" id="file" aria-label="Fichiers à convertir"></ul>
+      <p class="statut" id="statut" role="status"></p>
+    </main>
+
+    <section class="panneau" id="panneau-catalogue" hidden aria-label="Catalogue des formats">
+      <h2>Formats pris en charge</h2>
+      <p class="doux">Le module requis est indiqué pour chaque sortie. Les modules lourds se téléchargent seulement si tu le demandes, puis fonctionnent hors connexion.</p>
+      <div id="catalogue"></div>
+      <button type="button" id="catalogue-fermer">Fermer les formats</button>
+    </section>
+
+    <section class="panneau" id="panneau-modules" hidden aria-label="Modules optionnels">
+      <h2>Modules optionnels</h2>
+      <p class="doux">Téléchargement explicite, poids et licence affichés, cache hors-ligne, supprimables. Jamais précachés, aucun CDN.</p>
+      <div id="modules"></div>
+      <details class="credits">
+        <summary>Crédits et licences</summary>
+        <p id="credits-texte"></p>
+      </details>
+      <button type="button" id="modules-fermer">Fermer les modules</button>
+    </section>
+
+    <footer>
+      <p>Attention : Code généré par IA · sans pub, sans compte, sans serveur</p>
+    </footer>
+  </div>
+  <input type="file" id="entree-fichiers" multiple hidden>
+  <script type="module" src="app.js?v=0.6.0-beta.1"></script>
+</body>
+</html>

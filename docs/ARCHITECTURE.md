@@ -129,3 +129,26 @@ par extension de `packages/files` dépose la demande en stockage local
 même origine (`preparerOuverture`), l'Éditeur rouvre le dossier
 mémorisé ou l'espace interne, résout le chemin et enregistre au même
 endroit, sans écrasement silencieux si le fichier a changé ailleurs.
+
+## Convertisseur et modules optionnels par famille
+
+Le Convertisseur (`apps/convertisseur/`, logique partagée dans
+`packages/convertisseur/`) convertit en local images, audio, vidéo,
+documents, données, archives et texte. Le catalogue
+(`catalogue.js`) déclare pour chaque sortie le module requis :
+inclus (canvas et navigateur), ou module optionnel téléchargé
+explicitement avec poids et licence affichés, jamais précaché,
+cache propre `pwavron-beta-convertisseur-modules-v1`, supprimable,
+aucun CDN. Modules : données et archives (fflate, PapaParse,
+js-yaml, nanotar, MIT, 120 994 octets), audio et vidéo (Mediabunny
+et encodeurs MP3/FLAC/AAC, MPL-2.0, 2 714 262 octets, WebCodecs du
+navigateur pour décoder et encoder Opus/Vorbis/VP9/H.264 selon
+l'appareil), images avancées (ImageMagick WASM, 15 981 774 octets,
+AVIF/GIF/TIFF et lecture HEIC), PDF (pdf-lib et PDF.js,
+2 358 536 octets). Conversions pures données/archives/documents
+dans `conversions.js`, testées avec de vrais petits fichiers ;
+chemins d'archives validés contre la traversée, limites de taille
+et d'entrées, annulation entre fichiers et sur la conversion média.
+Bureautique légère : contenu OOXML/ODF lu et écrit en ZIP de XML,
+mise en page complexe non fidèle, dit dans l'application ;
+LibreOffice WASM complet reste un module futur à évaluer.

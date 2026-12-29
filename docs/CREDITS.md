@@ -116,3 +116,50 @@ empreintes SHA-512 du registre npm ; aucun CDN à l'exécution.
   contre le `pyodide-lock.json` officiel. Jamais précaché :
   téléchargement explicite, cache hors-ligne, supprimable, aucun CDN.
   Projet : https://github.com/pyodide/pyodide
+
+## Convertisseur, modules optionnels
+
+Bundles construits le 2026-12-29 avec esbuild depuis les paquets npm
+épinglés ci-dessous, intégrité vérifiée contre les empreintes SHA-512
+du registre npm ; aucun CDN à l'exécution. Aucun module n'est précaché :
+téléchargement explicite avec poids et licence affichés, cache
+hors-ligne propre, supprimable.
+
+- **Données et archives** — fflate 0.8.4, PapaParse 5.7.2,
+  js-yaml 5.6.2, nanotar 0.3.0, tous MIT. Bundle : 120 994 octets
+  (`packages/convertisseur/vendor/donnees-1.0.0.js`,
+  SHA-256 `bdf640907e09d82be0ed84f802458f933fecd72bbbfd69c3e36c75eb88111c4b`).
+  Licences à côté du bundle. fast-xml-parser écarté : DOMParser natif
+  et analyseur maison suffisent. 7z-wasm écarté pour l'instant :
+  LGPL-2.1-or-later avec restriction unRAR, environ 1,7 Mo.
+- **Audio et vidéo** — Mediabunny 1.66.8 et encodeurs
+  @mediabunny/mp3-encoder, flac-encoder, aac-encoder 1.66.8, MPL-2.0
+  (LAME, libFLAC et encodeur AAC sous leurs licences dans le bundle).
+  Bundle : 2 714 262 octets
+  (`packages/convertisseur/vendor/media-1.66.8.js`,
+  SHA-256 `53e340840e064866af87039e9a6bb6e8d2d1a86835f87c523cbc444cee31bee5`).
+  Projet : https://github.com/Vanilagy/mediabunny
+  FFmpeg.wasm écarté pour l'instant : cœur GPL d'environ 31 Mo,
+  multithread exigeant COOP/COEP difficile sur GitHub Pages.
+- **Images avancées** — @imagemagick/magick-wasm 0.0.47, Apache-2.0,
+  délégués notamment LGPL, avis complet dans `magick-NOTICE.txt`.
+  JS 334 542 octets (SHA-256
+  `482dbf686a138e307b58044fab772fa0fb49229e3717cf9b142b506422fd1ff9`),
+  WASM 15 647 232 octets (SHA-256
+  `c4a8388424d5cd4989918ac953bb977d6c7ddccc1a76ad2a95fe3eeda86c0157`).
+  Projet : https://github.com/dlemstra/magick-wasm
+  HEIC en entrée seulement : pas de délégué d'encodage HEIC dans le
+  moteur. jSquash écarté : le canvas natif couvre PNG/JPEG/WebP et
+  ImageMagick le reste, un seul moteur avancé à maintenir.
+- **PDF** — @cantoo/pdf-lib 2.11.1, MIT, bundle 612 337 octets
+  (SHA-256 `90e62466b576d58cbe26534b6db44017906ecd15f817196341470710b1e12f8c`) ;
+  PDF.js 6.5.438, Apache-2.0, 474 284 octets plus worker
+  1 271 915 octets. Projets : https://github.com/cantoo/pdf-lib et
+  https://github.com/mozilla/pdf.js
+- **Bureautique** — conversion légère originale du contenu OOXML/ODF
+  (DOCX, ODT, XLSX, ODS, PPTX, ODP, EPUB, RTF) dans
+  `packages/convertisseur/conversions.js`, aucune brique tierce.
+  ZetaOffice/LibreOffice WASM non intégré à cette version : build
+  officiel lourd et mémoire élevée sur téléphone, à évaluer comme
+  module compatibilité Office séparé. La mise en page complexe n'est
+  pas fidèlement reproduite, et l'application le dit.

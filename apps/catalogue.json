@@ -37,6 +37,15 @@
       "icone": "apps/editeur/assets/logo-editeur.png"
     },
     {
+      "compatibilite": "universelle",
+      "description": "Images, audio, vidéo, documents, données et archives, en local.",
+      "id": "convertisseur",
+      "nom": "Convertisseur",
+      "statut": "disponible",
+      "lien": "apps/convertisseur/",
+      "icone": "apps/convertisseur/assets/logo-convertisseur.png"
+    },
+    {
       "compatibilite": "chrome-renforce",
       "description": "Lecteur audio local, playlists et paroles.",
       "id": "musique",
@@ -62,13 +71,6 @@
       "description": "Découper, assembler, ajouter du texte.",
       "id": "video",
       "nom": "Éditeur vidéo léger",
-      "statut": "prevue"
-    },
-    {
-      "compatibilite": "universelle",
-      "description": "Conversion multiformats, en local.",
-      "id": "convertisseur",
-      "nom": "Convertisseur",
       "statut": "prevue"
     },
     {
