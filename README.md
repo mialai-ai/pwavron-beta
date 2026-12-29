@@ -8,6 +8,8 @@ Ce dépôt est le canal **bêta** : c'est ici que la structure et les applicatio
 
 Site bêta : https://mialai-ai.github.io/pwavron-beta/
 
+> **Attention : Code généré par IA**
+
 ## État actuel
 
 Version bêta `0.5.1-beta.1` : portail catalogue, socle commun et module fichiers/dossiers partagé, avec quatre applications :
@@ -26,7 +28,6 @@ Voir [docs/CREDITS.md](docs/CREDITS.md) pour les briques tierces et leurs licenc
 - Des modules partagés entre applications, par exemple l'accès aux dossiers.
 - Compatibilité maximale, avec des fonctions renforcées sous Chrome quand c'est nécessaire.
 - Personnalisation poussée, tout optionnel.
-- Attention : code généré par IA.
 
 ## Développement
 
