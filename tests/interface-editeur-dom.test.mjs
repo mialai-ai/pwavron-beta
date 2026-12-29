@@ -225,11 +225,18 @@ test("éditeur : ouverture depuis le Gestionnaire, chaque bouton fonctionne", as
   assert.equal(note.contenu, "# Note modifiée\n");
   assert.match($("statut").textContent, /enregistré/);
 
-  // Aperçu Markdown rendu et assaini.
+  // Aperçu Markdown rendu et assaini, icône SVG en ligne dessinée.
+  $("editeur-texte").value = "# Note modifiée\n\n- "
+    + '<svg class="ico ico-ok" viewBox="0 0 24 24" fill="none" '
+    + 'stroke="currentColor"><path d="M20 6L9 17l-5-5"/></svg> ok'
+    + "<script>alert(1)</script>\n";
+  $("editeur-texte").input();
   $("vue-apercu").click();
   await attendre();
   assert.equal($("zone-apercu").hidden, false);
   assert.match($("apercu").srcdoc, /Note modifiée/);
+  assert.match($("apercu").srcdoc, /<svg class="ico ico-ok"/);
+  assert.doesNotMatch($("apercu").srcdoc, /&lt;svg|<script>alert/);
   assert.equal($("apercu").getAttribute("sandbox"), "");
   $("vue-edition").click();
   await attendre();
@@ -284,21 +291,46 @@ test("éditeur : ouverture depuis le Gestionnaire, chaque bouton fonctionne", as
     .map((b) => [b.dataset.action, b]));
   boutons.get("marp").click();
   await attendre();
+  $("editeur-texte").value = "---\nmarp: true\n---\n# Une\n\n- "
+    + '<svg class="ico ico-ok" viewBox="0 0 24 24" fill="none" '
+    + 'stroke="currentColor" stroke-width="1.8">'
+    + '<path d="M20 6L9 17l-5-5"/></svg> Classe'
+    + "\n\n---\n\n## Deux\n";
+  $("editeur-texte").input();
   $("vue-apercu").click();
   await attendre();
   assert.match($("apercu").srcdoc, /marpit/);
+  assert.match($("apercu").srcdoc, /<svg class="ico ico-ok"/);
+  assert.doesNotMatch($("apercu").srcdoc, /&lt;svg/);
+  assert.match($("apercu").srcdoc, /const TOUTES = false/);
   assert.equal($("diapo-suivante").hidden, false);
   $("diapo-suivante").click();
   $("diapo-precedente").click();
+  // Mode toutes les diapositives à la suite, persisté.
+  $("mode-marp-toutes").click();
+  await attendre();
+  assert.match($("apercu").srcdoc, /const TOUTES = true/);
+  assert.equal($("mode-marp-toutes").getAttribute("aria-pressed"), "true");
+  assert.equal($("mode-marp-une").getAttribute("aria-pressed"), "false");
+  assert.equal($("diapo-suivante").hidden, true);
+  assert.equal($("diapo-precedente").hidden, true);
+  const reglagesMarp = JSON.parse(memoire.get("pwavron-beta:editeur:reglages") ?? "{}");
+  assert.equal(reglagesMarp.modeMarp, "toutes");
   $("presenter").click();
   await attendre();
   assert.equal($("zone-apercu").pleinEcran, true);
   $("exporter-html").click();
   await attendre();
   assert.match($("statut").textContent, /exporté en HTML/);
+  assert.match($("apercu").srcdoc, /const TOUTES = true/);
   $("imprimer").click();
   await attendre();
   assert.equal($("apercu").contentWindow.imprime, true);
+  // Retour au mode une diapositive.
+  $("mode-marp-une").click();
+  await attendre();
+  assert.match($("apercu").srcdoc, /const TOUTES = false/);
+  assert.equal($("diapo-suivante").hidden, false);
   $("vue-edition").click();
   await attendre();
 
@@ -322,11 +354,18 @@ test("éditeur : ouverture depuis le Gestionnaire, chaque bouton fonctionne", as
   assert.equal($("dialogue").open, true);
   $("dialogue-annuler").click();
   await attendre();
+  // Actions secondaires dans le menu ⋯ compact.
+  assert.equal($("panneau-actions").hidden, true);
+  $("menu-actions").click();
+  assert.equal($("panneau-actions").hidden, false);
+  assert.equal($("menu-actions").getAttribute("aria-expanded"), "true");
   $("exporter").click();
   await attendre();
+  assert.equal($("panneau-actions").hidden, true);
   assert.match($("statut").textContent, /exporté par téléchargement/);
 
-  // Enregistrer sous par export.
+  // Enregistrer sous par export, via le menu.
+  $("menu-actions").click();
   $("enregistrer-sous").click();
   await attendre();
   $("dialogue-champ").value = "page-exportee.html";

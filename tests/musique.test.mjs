@@ -106,7 +106,7 @@ test("logo propre au Compagnon de musique, catalogue à jour", async () => {
 
 test("cache du Compagnon de musique : stratégie commune", async () => {
   const sw = await lire("apps/compagnon-musique/service-worker.js");
-  assert.match(sw, /pwavron-beta-compagnon-musique-v7/);
+  assert.match(sw, /pwavron-beta-compagnon-musique-v8/);
   assert.match(sw, /DELAI_RESEAU_MS = 2500/);
   assert.match(sw, /reseauDabord/);
   assert.match(sw, /cacheDabord/);

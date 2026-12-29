@@ -8,7 +8,10 @@ import {
   validerNom,
 } from "../../packages/files/index.js";
 import { TYPES, estTexte, exemplePour, nomParDefaut, typeDeFichier } from "../../packages/editeur/types.js";
-import { documentErreur, documentLatex, documentMarkdown, documentMarp, echapperHtml } from "../../packages/editeur/apercu.js";
+import {
+  documentErreur, documentLatex, documentMarkdown, documentMarp,
+  echapperHtml, preparerSvgInline,
+} from "../../packages/editeur/apercu.js";
 import { LIMITE_JS_MS, LIMITE_PYTHON_MS, codeWorkerJavascript } from "../../packages/editeur/execution.js";
 import {
   TAILLE_PYTHON, modulePythonTelecharge, supprimerModulePython, telechargerModulePython,
@@ -18,8 +21,10 @@ const $ = (id) => document.getElementById(id);
 const stockage = creerStockage("editeur");
 const reglages = {
   police: 15, retour: true, numeros: true, themeSombre: true, apercuAuto: true,
+  modeMarp: "une",
   ...stockage.lire("reglages", {}),
 };
+if (!["une", "toutes"].includes(reglages.modeMarp)) reglages.modeMarp = "une";
 const sauverReglages = () => stockage.ecrire("reglages", reglages);
 const capacites = capacitesFichiers();
 const BASE_PYTHON = "../../packages/python/";
@@ -150,7 +155,9 @@ function majBarres() {
   const doc = docActif();
   const type = doc ? TYPES[doc.type] : null;
   $("executer").hidden = !type?.execution;
-  $("executer").textContent = type?.execution === "python" ? "Exécuter Python" : "Exécuter JavaScript";
+  $("executer").textContent = type?.execution === "python" ? "▶ Python" : "▶ JS";
+  $("executer").title = type?.execution === "python" ? "Exécuter Python" : "Exécuter JavaScript";
+  $("executer").setAttribute("aria-label", $("executer").title);
   $("vue-apercu").disabled = !type?.apercu;
   for (const [id, nom] of [["vue-edition", "edition"], ["vue-apercu", "apercu"], ["vue-console", "console"]]) {
     $(id).setAttribute("aria-pressed", String(vue === nom));
@@ -160,10 +167,19 @@ function majBarres() {
   $("zone-console").hidden = vue !== "console";
   $("barre-apercu").hidden = vue !== "apercu" || !type?.apercu;
   const marp = doc?.type === "marp";
-  $("diapo-precedente").hidden = !marp;
-  $("diapo-suivante").hidden = !marp;
+  const toutes = reglages.modeMarp === "toutes";
+  $("choix-mode-marp").hidden = !marp;
+  $("mode-marp-une").setAttribute("aria-pressed", String(!toutes));
+  $("mode-marp-toutes").setAttribute("aria-pressed", String(toutes));
+  $("diapo-precedente").hidden = !marp || toutes;
+  $("diapo-suivante").hidden = !marp || toutes;
   $("presenter").hidden = !marp;
+  $("exporter-html").hidden = vue !== "apercu" || !type?.apercu;
+  $("imprimer").hidden = vue !== "apercu" || !type?.apercu;
   $("diapo-info").hidden = !marp;
+  if (marp && toutes && diapoTotal) {
+    $("diapo-info").textContent = `${diapoTotal} diapositives`;
+  }
   if (doc) {
     statut(`${doc.nom} · ${type.libelle}${doc.modifie ? " · modifications non enregistrées" : " · enregistré"}`);
   }
@@ -493,9 +509,13 @@ async function rendreApercu() {
       // HTML brut échappé par marked, puis assainissement DOMPurify :
       // aucun script de l'aperçu ne doit s'exécuter.
       marked.use({ renderer: { html: (jeton) => echapperHtml(jeton.text ?? jeton.raw ?? "") } });
-      const brut = await marked.parse(doc.contenu);
-      const html = typeof DOMPurify?.sanitize === "function" ? DOMPurify.sanitize(brut) : brut;
-      dernierApercuHtml = documentMarkdown(html, doc.nom);
+      // Icônes SVG en ligne : extraites et assainies par liste blanche
+      // avant le rendu, réinjectées après DOMPurify. Le reste du HTML
+      // brut du document reste échappé.
+      const svg = preparerSvgInline(doc.contenu);
+      const brut = await marked.parse(svg.contenu);
+      const assaini = typeof DOMPurify?.sanitize === "function" ? DOMPurify.sanitize(brut) : brut;
+      dernierApercuHtml = documentMarkdown(svg.restaurer(assaini), doc.nom);
       cadre.setAttribute("sandbox", "");
     } else if (doc.type === "marp") {
       modulesApercu.marp ??= await import("../../packages/editeur/vendor/marp-core-4.4.0.js");
@@ -506,7 +526,13 @@ async function rendreApercu() {
         math: { lib: "katex", katexFontPath: polices },
         script: { source: "inline" },
       });
-      dernierApercuHtml = documentMarp(marp.render(doc.contenu), doc.nom);
+      // html:false échappe le HTML brut, donc les icônes SVG en ligne
+      // sont extraites/assainies avant, puis réinjectées dessinées.
+      const svg = preparerSvgInline(doc.contenu);
+      const rendu = marp.render(svg.contenu);
+      dernierApercuHtml = documentMarp(
+        { html: svg.restaurer(rendu.html), css: rendu.css },
+        doc.nom, reglages.modeMarp);
       cadre.setAttribute("sandbox", "allow-scripts");
     } else if (doc.type === "latex") {
       modulesApercu.latex ??= await import("../../packages/editeur/vendor/latex-0.13.2.js");
@@ -538,7 +564,9 @@ globalThis.addEventListener?.("message", (evenement) => {
   if (evenement.data?.type === "pwavron-marp") {
     diapoCourante = evenement.data.courante;
     diapoTotal = evenement.data.total;
-    $("diapo-info").textContent = `Diapositive ${diapoCourante + 1} / ${diapoTotal}`;
+    $("diapo-info").textContent = evenement.data.toutes
+      ? `${diapoTotal} diapositives`
+      : `Diapositive ${diapoCourante + 1} / ${diapoTotal}`;
   }
 });
 const versDiapo = (type) => $("apercu").contentWindow?.postMessage({ type }, "*");
@@ -720,8 +748,30 @@ function brancherBoutons() {
   });
   $("ouvrir").addEventListener("click", ouvrir);
   $("enregistrer").addEventListener("click", enregistrer);
-  $("enregistrer-sous").addEventListener("click", enregistrerSous);
-  $("exporter").addEventListener("click", exporter);
+  const fermerMenuActions = () => {
+    $("panneau-actions").hidden = true;
+    $("menu-actions").setAttribute("aria-expanded", "false");
+  };
+  $("menu-actions").addEventListener("click", () => {
+    const ouvrirMenu = $("panneau-actions").hidden;
+    $("panneau-actions").hidden = !ouvrirMenu;
+    $("menu-actions").setAttribute("aria-expanded", String(ouvrirMenu));
+  });
+  document.addEventListener?.("click", (evenement) => {
+    const cible = evenement.target;
+    if (!$("panneau-actions").hidden
+      && cible !== $("menu-actions") && !$("panneau-actions").contains?.(cible)
+      && !$("menu-actions").contains?.(cible)) fermerMenuActions();
+  });
+  document.addEventListener?.("keydown", (evenement) => {
+    if (evenement.key === "Escape") fermerMenuActions();
+  });
+  $("enregistrer-sous").addEventListener("click", () => {
+    fermerMenuActions(); enregistrerSous();
+  });
+  $("exporter").addEventListener("click", () => {
+    fermerMenuActions(); exporter();
+  });
   $("vue-edition").addEventListener("click", () => changerVue("edition"));
   $("vue-apercu").addEventListener("click", () => changerVue("apercu"));
   $("vue-console").addEventListener("click", () => changerVue("console"));
@@ -744,6 +794,14 @@ function brancherBoutons() {
     zone.setSelectionRange?.(index, index + terme.length);
     statut(`« ${terme} » trouvé à la position ${index}.`);
   });
+  for (const [id, mode] of [["mode-marp-une", "une"], ["mode-marp-toutes", "toutes"]]) {
+    $(id).addEventListener("click", () => {
+      reglages.modeMarp = mode;
+      sauverReglages();
+      majBarres();
+      if (vue === "apercu") rendreApercu();
+    });
+  }
   $("diapo-precedente").addEventListener("click", () => versDiapo("pwavron-marp-precedent"));
   $("diapo-suivante").addEventListener("click", () => versDiapo("pwavron-marp-suivant"));
   $("presenter").addEventListener("click", async () => {

@@ -9,50 +9,114 @@
 html, body { margin: 0; padding: 0; }
 body { background: var(--fond); color: var(--texte); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
 .app {
-  display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px;
-  width: 100%; max-width: min(960px, 100%); min-height: 100dvh;
-  margin: 0 auto; padding: 10px 12px;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px;
+  width: 100%; max-width: min(960px, 100%); height: 100dvh;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  margin: 0 auto; padding: 6px 8px;
 }
 header, main, footer, section { min-width: 0; }
-.ligne-titre { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.retour { color: var(--accent-2); text-decoration: none; font-weight: 650; white-space: nowrap; }
-.logo-app { width: 44px; height: 44px; flex: none; border-radius: 12px; }
+.ligne-titre { display: flex; align-items: center; gap: 7px; min-width: 0; min-height: 40px; }
+.retour { color: var(--accent-2); text-decoration: none; font-weight: 700; font-size: 1.25rem; width: 36px; height: 40px; display: grid; place-items: center; flex: none; }
+.logo-app { width: 34px; height: 34px; flex: none; border-radius: 9px; }
 .titre { flex: 1 1 auto; min-width: 0; }
-h1 { margin: 0; font-size: clamp(1.25rem, 6vw, 1.7rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+h1 { margin: 0; font-size: clamp(1.05rem, 5vw, 1.45rem); line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .badge { background: var(--accent); color: #fff; border-radius: 999px; padding: 2px 10px; font-size: .8rem; vertical-align: middle; }
-.version { margin: 0; color: var(--accent-2); font-size: .82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.version { margin: 0; color: var(--accent-2); font-size: .74rem; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 button, input[type="text"], textarea {
   min-width: 0; border: 1px solid #34344a; border-radius: 14px;
   background: var(--surface); color: var(--texte); font: inherit; font-weight: 650;
 }
-button { min-height: 44px; padding: 6px 10px; }
+button { min-height: 40px; padding: 5px 9px; }
 button:disabled { opacity: .45; }
 button:active { transform: scale(.98); }
 button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
 #executer { background: #35b558; color: #04150a; border-color: #35b558; }
 #arreter { color: var(--danger); border-color: var(--danger); }
-.barre-actions, .barre-vues, .barre-apercu {
-  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; min-width: 0; align-items: center;
+.barre-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; min-width: 0; align-items: center; }
+.barre-actions button { flex: 1 1 auto; }
+/* Barre d'outils compacte (retour du 2026-12-29 : les boutons prenaient
+   la moitié de l'écran). Une rangée d'icônes 40 px, vues segmentées,
+   actions secondaires dans le menu ⋯, onglets sur une rangée défilante. */
+.barre-outils {
+  position: relative; display: flex; align-items: center; gap: 5px;
+  margin-top: 5px; min-width: 0;
 }
-.barre-actions button, .barre-vues button, .barre-apercu button { flex: 1 1 auto; }
-.onglets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; min-width: 0; }
-.onglet { display: flex; align-items: center; gap: 2px; min-width: 0; }
-.onglet .onglet-nom { border-radius: 999px; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bouton-icone {
+  flex: none; width: 40px; height: 40px; min-height: 40px; padding: 7px;
+  display: grid; place-items: center; border-radius: 12px; font-size: 1.3rem;
+}
+.bouton-icone svg {
+  width: 22px; height: 22px; fill: none; stroke: currentColor;
+  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.bouton-icone svg circle { fill: currentColor; stroke: none; }
+#menu-actions svg circle { fill: currentColor; }
+.barre-vues {
+  flex: 1 1 auto; min-width: 0; display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px;
+  background: var(--surface); border: 1px solid #34344a;
+  border-radius: 13px; padding: 3px;
+}
+.barre-vues button {
+  min-height: 34px; padding: 4px 2px; border: 0; border-radius: 10px;
+  background: transparent; font-size: .86rem; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.barre-vues button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+#executer, #arreter { flex: none; min-height: 40px; padding: 5px 8px; font-size: .86rem; }
+.menu-actions {
+  position: absolute; z-index: 45; right: 0; top: calc(100% + 5px);
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px;
+  width: min(240px, 100%); padding: 6px;
+  background: var(--surface-2); border: 1px solid #34344a; border-radius: 16px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, .6);
+}
+.menu-actions button { text-align: left; border: 0; background: transparent; min-height: 44px; }
+.onglets {
+  display: flex; flex-wrap: nowrap; gap: 5px; margin-top: 5px; min-width: 0;
+  overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.onglets::-webkit-scrollbar { display: none; }
+.onglet { display: flex; align-items: center; gap: 1px; min-width: 0; flex: none; }
+.onglet .onglet-nom {
+  border-radius: 999px; max-width: 150px; min-height: 34px; padding: 4px 10px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .86rem;
+}
 .onglet.actif .onglet-nom { background: var(--accent); color: #fff; border-color: var(--accent); }
-.onglet .onglet-fermer { min-height: 36px; min-width: 36px; border-radius: 999px; padding: 2px; }
-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-height: 0; }
-#zone-edition, #zone-apercu, #zone-console { min-width: 0; }
+.onglet .onglet-fermer { min-height: 34px; min-width: 34px; border-radius: 999px; padding: 2px; }
+.barre-apercu {
+  display: flex; align-items: center; gap: 5px; margin-top: 5px; min-width: 0;
+  overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+}
+.barre-apercu::-webkit-scrollbar { display: none; }
+.barre-apercu > button { flex: none; min-height: 38px; padding: 4px 9px; font-size: .88rem; }
+.barre-apercu .bouton-icone { width: 38px; height: 38px; min-height: 38px; }
+#diapo-info { flex: none; color: var(--doux); font-size: .82rem; white-space: nowrap; }
+.choix-mode-marp {
+  flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px; background: var(--surface); border: 1px solid #34344a;
+  border-radius: 12px; padding: 3px;
+}
+.choix-mode-marp button {
+  min-height: 32px; padding: 3px 9px; border: 0; border-radius: 9px;
+  background: transparent; font-size: .86rem; white-space: nowrap;
+}
+.choix-mode-marp button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+main { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 5px; min-height: 0; }
+#zone-edition, #zone-apercu { min-width: 0; min-height: 0; height: 100%; }
+#zone-console { min-width: 0; min-height: 0; overflow-y: auto; }
 #editeur {
-  height: min(58dvh, 640px); min-height: 300px; border: 1px solid #26263a;
+  height: 100%; min-height: 0; border: 1px solid #26263a;
   border-radius: 16px; overflow: hidden; background: var(--surface);
 }
 #editeur .cm-editor { height: 100%; }
 #editeur-texte {
-  width: 100%; height: min(58dvh, 640px); min-height: 300px; padding: 12px;
+  width: 100%; height: 100%; min-height: 0; padding: 12px;
   font-family: ui-monospace, monospace; font-weight: 400; resize: vertical;
 }
 #apercu {
-  width: 100%; height: min(62dvh, 700px); min-height: 320px; border: 1px solid #26263a;
+  width: 100%; height: 100%; min-height: 0; border: 1px solid #26263a;
   border-radius: 16px; background: #fff;
 }
 #zone-apercu:fullscreen { background: #111; }
@@ -89,7 +153,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-heigh
 .case input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
 #python-info { color: var(--doux); margin: 0; overflow-wrap: anywhere; }
 .credits { color: var(--doux); font-size: .88rem; overflow-wrap: anywhere; }
-footer { color: var(--doux); font-size: .8rem; text-align: center; margin-top: auto; }
+footer { color: var(--doux); font-size: .72rem; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 footer p { margin: 0; }
 dialog {
   width: min(560px, calc(100% - 24px)); border: 1px solid #34344a; border-radius: 22px;

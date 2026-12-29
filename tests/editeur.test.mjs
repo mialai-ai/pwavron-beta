@@ -4,7 +4,9 @@ import test from "node:test";
 import vm from "node:vm";
 
 import { estMarp, estTexte, typeDeFichier, TYPES } from "../packages/editeur/types.js";
-import { documentMarkdown, documentMarp, echapperHtml } from "../packages/editeur/apercu.js";
+import {
+  assainirSvg, documentMarkdown, documentMarp, echapperHtml, preparerSvgInline,
+} from "../packages/editeur/apercu.js";
 import { codeWorkerJavascript, PREAMBULE_PYTHON, RECOLTE_FIGURES_PYTHON } from "../packages/editeur/execution.js";
 import { FICHIERS_PYTHON, TAILLE_PYTHON, VERSION_PYTHON } from "../packages/python/index.js";
 import { enregistrerOuvreurPourExtensions, ouvreurPour, preparerOuverture, lireOuvertureEnAttente } from "../packages/files/index.js";
@@ -55,6 +57,47 @@ test("éditeur : aperçus construits sans script Markdown, navigation Marp isol�
   const marp = documentMarp({ html: '<div class="marpit"><svg></svg></div>', css: "section{}" });
   assert.match(marp, /pwavron-marp-suivant/);
   assert.match(marp, /marpit/);
+  assert.match(marp, /const TOUTES = false/);
+  const toutes = documentMarp(
+    { html: '<div class="marpit"><svg></svg><svg></svg></div>', css: "section{}" },
+    "Présentation", "toutes");
+  assert.match(toutes, /const TOUTES = true/);
+  assert.match(toutes, /TOUTES \|\| i === courante/);
+  assert.match(toutes, /@media print/);
+});
+
+test("éditeur : icônes SVG en ligne dessinées, SVG malveillant neutralisé", async () => {
+  // Document Marp de la capture de Miai : la coche doit être dessinée,
+  // pas affichée en texte brut échappé.
+  const icone = '<svg class="ico ico-ok" viewBox="0 0 24 24" fill="none" '
+    + 'stroke="currentColor" stroke-width="1.8"><path d="M20 6L9 17l-5-5"/></svg>';
+  const source = `---\nmarp: true\n---\n# Titre\n\n- ${icone} Classe\n`;
+  const prepare = preparerSvgInline(source);
+  assert.equal(prepare.nombre, 1);
+  assert.doesNotMatch(prepare.contenu, /<svg/);
+  const { Marp } = await import("../packages/editeur/vendor/marp-core-4.4.0.js");
+  const rendu = new Marp({ html: false }).render(prepare.contenu);
+  const html = prepare.restaurer(rendu.html);
+  assert.match(html, /<svg class="ico ico-ok" viewBox="0 0 24 24"/);
+  assert.match(html, /<path d="M20 6L9 17l-5-5"><\/path>/);
+  assert.doesNotMatch(html, /&lt;svg/);
+  // Même préparation côté Markdown.
+  const md = preparerSvgInline(`- ${icone} ok\n\n\`\`\`\n${icone}\n\`\`\`\n`);
+  assert.equal(md.nombre, 1, "le SVG en bloc de code reste du texte");
+  assert.match(md.restaurer("<li>jeton</li>"), /<li>jeton<\/li>/);
+  // Sécurité : script, gestionnaires, liens et URL dangereuses retirés.
+  const malveillant = assainirSvg(
+    '<svg onload="alert(1)" viewBox="0 0 24 24"><script>alert(1)</script>'
+    + '<style>@import "https://evil.invalid/x.css"</style>'
+    + '<a href="javascript:alert(1)"><path d="M1 1" onclick="alert(1)"/></a>'
+    + '<foreignObject><div>evil</div></foreignObject>'
+    + '<image href="https://evil.invalid/x.png"/>'
+    + '<path fill="url(https://evil.invalid)" d="M2 2"/>'
+    + '<path fill="url(#degrade)" d="M3 3"/></svg>');
+  assert.match(malveillant, /<path d="M1 1"><\/path>/);
+  assert.match(malveillant, /fill="url\(#degrade\)"/);
+  assert.doesNotMatch(malveillant,
+    /script|onload|onclick|javascript:|foreignObject|<image|<style|evil\.invalid/i);
 });
 
 test("éditeur : exécution JavaScript isolée simulée, console relayée, réseau coupé", async () => {
@@ -126,6 +169,7 @@ test("éditeur : interface, logo, catalogue, largeur, crédits", async () => {
   assert.match(html, /Attention : Code généré par IA/);
   for (const id of ["nouveau", "ouvrir", "enregistrer", "enregistrer-sous", "exporter",
     "vue-edition", "vue-apercu", "vue-console", "executer", "arreter", "rechercher",
+    "menu-actions", "panneau-actions", "mode-marp-une", "mode-marp-toutes",
     "reglages-bouton", "python-telecharger", "python-supprimer"]) {
     assert.match(html, new RegExp(`id="${id}"`), id);
   }
@@ -133,6 +177,11 @@ test("éditeur : interface, logo, catalogue, largeur, crédits", async () => {
   assert.match(css, /\.app \{[^}]*max-width: min\(960px, 100%\)/s);
   assert.doesNotMatch(css, /100vw/);
   assert.doesNotMatch(css, /grid-template-columns: repeat\(\d+, 1fr\)/);
+  // Barre compacte : une rangée d'icônes, onglets défilants, aperçu plein.
+  assert.match(css, /\.barre-outils \{[^}]*display: flex/);
+  assert.match(css, /\.bouton-icone \{[^}]*width: 40px; height: 40px/);
+  assert.match(css, /\.onglets \{[^}]*flex-wrap: nowrap;[^}]*overflow-x: auto/);
+  assert.match(css, /height: 100dvh/);
   const manifeste = JSON.parse(manifesteBrut);
   assert.deepEqual(manifeste.icons.map((i) => i.src), ["assets/icon-192.png", "assets/icon-512.png"]);
   const { applications } = JSON.parse(catalogueBrut);
