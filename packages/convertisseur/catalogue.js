@@ -41,7 +41,7 @@ const IMAGES_BASE = [S("png"), S("jpg"), S("webp"), S("bmp"), S("ico"), S("pdf",
 // HEIC en entrée seulement : le moteur n'a pas de délégué d'encodage HEIC.
 const IMAGES_MAX = [...IMAGES_BASE, S("avif", "images"), S("gif", "images"),
   S("tiff", "images")];
-const AUDIO = [S("mp3", "media"), S("opus", "media"), S("ogg", "media"),
+const AUDIO = [S("mp3", "media"), S("opus", "media"), S("ogg", "media", "Vorbis selon navigateur"),
   S("wav", "media"), S("flac", "media"), S("m4a", "media"), S("webm", "media")];
 const VIDEO = [S("mp4", "media"), S("webm", "media"), S("mkv", "media"),
   S("mov", "media"), S("mp3", "media", "extraction audio"),
@@ -72,7 +72,7 @@ export const FORMATS = [
   // Vidéo
   F("mp4", "MP4", "Vidéo", VIDEO), F("webm", "WebM", "Vidéo", VIDEO),
   F("mkv", "MKV", "Vidéo", VIDEO), F("mov", "MOV", "Vidéo", VIDEO),
-  F("avi", "AVI", "Vidéo", VIDEO), F("m4v", "M4V", "Vidéo", VIDEO),
+F("m4v", "M4V", "Vidéo", VIDEO),
   // Documents et bureautique
   F("docx", "Word DOCX", "Documents", DOC_TEXTE),
   F("odt", "LibreOffice ODT", "Documents", DOC_TEXTE),
