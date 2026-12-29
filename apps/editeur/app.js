@@ -659,10 +659,16 @@ function brancherReglages() {
   $("reglage-apercu-auto").checked = reglages.apercuAuto;
   $("police-valeur").textContent = `${reglages.police} px`;
   $("reglages-bouton").addEventListener("click", () => {
-    $("panneau-reglages").hidden = !$("panneau-reglages").hidden;
-    majInfoPython();
+    const panneau = $("panneau-reglages");
+    panneau.hidden = !panneau.hidden;
+    $("reglages-bouton").setAttribute("aria-pressed", String(!panneau.hidden));
+    if (!panneau.hidden) { majInfoPython(); $("reglages-fermer").focus(); }
   });
-  $("reglages-fermer").addEventListener("click", () => { $("panneau-reglages").hidden = true; });
+  $("reglages-fermer").addEventListener("click", () => {
+    $("panneau-reglages").hidden = true;
+    $("reglages-bouton").setAttribute("aria-pressed", "false");
+    $("reglages-bouton").focus();
+  });
   $("reglage-police").addEventListener("input", () => {
     reglages.police = Number($("reglage-police").value);
     sauverReglages(); appliquerReglagesEditeur();

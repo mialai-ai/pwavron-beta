@@ -72,6 +72,13 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-heigh
 .statut { margin: 0; color: var(--accent-2); min-height: 1.2em; font-size: .92rem; overflow-wrap: anywhere; }
 .statut.erreur { color: var(--danger); }
 .panneau {
+  /* Superposé à la tâche, jamais dans le flux sous l'éditeur : sur
+     téléphone, un panneau en flux s'ouvrait hors écran et le bouton
+     Réglages semblait mort. */
+  position: fixed; z-index: 40; left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(560px, calc(100% - 24px)); max-height: calc(100dvh - 24px);
+  overflow-y: auto; box-shadow: 0 18px 60px rgba(0, 0, 0, .65);
   background: var(--surface); border: 1px solid #34344a; border-radius: 20px;
   padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px;
 }

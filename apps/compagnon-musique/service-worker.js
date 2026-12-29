@@ -2,13 +2,13 @@
 // Pitchy est mis en cache à sa première utilisation par l'accordeur.
 // Code original, aucune dépendance.
 
-const CACHE = "pwavron-beta-compagnon-musique-v6";
+const CACHE = "pwavron-beta-compagnon-musique-v7";
 const PREFIXE_CACHE = "pwavron-beta-compagnon-musique-";
 const COQUILLE = [
   ".",
   "index.html",
-  "styles.css?v=0.5.0-beta.1",
-  "app.js?v=0.5.0-beta.1",
+  "styles.css?v=0.5.1-beta.1",
+  "app.js?v=0.5.1-beta.1",
   "manifest.webmanifest",
   "assets/logo-compagnon-musique.png",
   "assets/icon-192.png",

@@ -339,9 +339,18 @@ test("éditeur : ouverture depuis le Gestionnaire, chaque bouton fonctionne", as
   assert.match($("statut").textContent, /exporté/);
 
   // Réglages : ouverture, options, module Python, fermeture.
+  // Régression du 2026-12-29 : le panneau était dans le flux sous
+  // l'éditeur, donc ouvert hors écran sur téléphone et bouton jugé mort.
+  // Il doit être superposé à la tâche, visible sans défiler.
+  const css = await readFile(
+    new URL("../apps/editeur/styles.css", import.meta.url), "utf8");
+  assert.match(css, /\.panneau \{[^}]*position: fixed/);
+  assert.match(css, /\.panneau \{[^}]*z-index:/);
+  assert.match(css, /\.panneau \{[^}]*max-height: calc\(100dvh/);
   $("reglages-bouton").click();
   await attendre();
   assert.equal($("panneau-reglages").hidden, false);
+  assert.equal($("reglages-bouton").getAttribute("aria-pressed"), "true");
   assert.match($("python-info").textContent, /non téléchargé/);
   assert.equal($("python-supprimer").disabled, true);
   $("reglage-retour").checked = false;
@@ -355,7 +364,17 @@ test("éditeur : ouverture depuis le Gestionnaire, chaque bouton fonctionne", as
   $("reglage-police").value = "18";
   $("reglage-police").input();
   assert.equal($("police-valeur").textContent, "18 px");
+  const reglagesSauves = JSON.parse(memoire.get("pwavron-beta:editeur:reglages")
+    ?? memoire.get("pwavron-beta:reglages") ?? "{}");
+  assert.equal(reglagesSauves.police, 18);
+  assert.equal(reglagesSauves.retour, false);
   $("reglages-fermer").click();
+  assert.equal($("panneau-reglages").hidden, true);
+  assert.equal($("reglages-bouton").getAttribute("aria-pressed"), "false");
+  // Réouverture puis fermeture par le bouton Réglages lui-même.
+  $("reglages-bouton").click();
+  assert.equal($("panneau-reglages").hidden, false);
+  $("reglages-bouton").click();
   assert.equal($("panneau-reglages").hidden, true);
 
   // Fermer un onglet modifié : confirmation demandée puis acceptée.

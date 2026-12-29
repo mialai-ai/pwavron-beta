@@ -1,15 +1,15 @@
 // Service worker Éditeur bêta : coquille hors connexion.
 // Code original, aucune dépendance.
 
-const CACHE = "pwavron-beta-editeur-v1";
+const CACHE = "pwavron-beta-editeur-v2";
 const PREFIXE_CACHE = "pwavron-beta-editeur-";
 const CACHE_PYTHON = "pwavron-beta-python-314.0.8";
 const COQUILLE = [
   ".",
   "index.html",
-  "styles.css?v=0.5.0-beta.1",
-  "app.js?v=0.5.0-beta.1",
-  "python-worker.js?v=0.5.0-beta.1",
+  "styles.css?v=0.5.1-beta.1",
+  "app.js?v=0.5.1-beta.1",
+  "python-worker.js?v=0.5.1-beta.1",
   "manifest.webmanifest",
   "assets/logo-editeur.png",
   "assets/icon-192.png",
