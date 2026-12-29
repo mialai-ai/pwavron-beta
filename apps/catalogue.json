@@ -29,6 +29,15 @@
     },
     {
       "compatibilite": "chrome-renforce",
+      "description": "Texte, code, Markdown, Marp et LaTeX, aperçu et exécution Python et JavaScript en local.",
+      "id": "editeur",
+      "nom": "Éditeur",
+      "statut": "disponible",
+      "lien": "apps/editeur/",
+      "icone": "apps/editeur/assets/logo-editeur.png"
+    },
+    {
+      "compatibilite": "chrome-renforce",
       "description": "Lecteur audio local, playlists et paroles.",
       "id": "musique",
       "nom": "Musique",
@@ -74,13 +83,6 @@
       "description": "Édition de documents et PDF, en local.",
       "id": "documents",
       "nom": "Documents",
-      "statut": "prevue"
-    },
-    {
-      "compatibilite": "chrome-renforce",
-      "description": "Édition de code, dossiers de projet sous Chrome.",
-      "id": "code",
-      "nom": "Éditeur de code",
       "statut": "prevue"
     }
   ]

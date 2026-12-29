@@ -1,0 +1,369 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+// DOM simulé minimal pour exécuter le vrai app.js de l'Éditeur, ouvrir un
+// fichier déposé par le Gestionnaire de fichiers, puis cliquer chaque
+// bouton un par un en vérifiant l'effet. CodeMirror ne peut pas démarrer
+// dans ce DOM simulé : le repli textarea de l'application est exercé,
+// comme sur un navigateur où le moteur échouerait.
+
+class ElementSimule {
+  constructor(balise = "div") {
+    this.balise = balise;
+    this.children = [];
+    this.ecouteurs = {};
+    this.attributs = {};
+    this.dataset = {};
+    this.style = {};
+    this.hidden = false;
+    this.disabled = false;
+    this.checked = false;
+    this.value = "";
+    this.type = "";
+    this.open = false;
+    this.returnValue = "";
+    this.scrollTop = 0;
+    this.scrollHeight = 0;
+    this.srcdoc = "";
+    this.contentWindow = { postMessage() {}, print() { this.imprime = true; } };
+    this._texte = "";
+    this._innerHTML = "";
+    this._className = "";
+    const self = this;
+    this.classList = {
+      classes: new Set(),
+      add(nom) { this.classes.add(nom); self._className = [...this.classes].join(" "); },
+      remove(nom) { this.classes.delete(nom); self._className = [...this.classes].join(" "); },
+      toggle(nom, force) { force ? this.add(nom) : this.remove(nom); },
+      contains(nom) { return this.classes.has(nom); },
+    };
+  }
+  get className() { return this._className; }
+  set className(valeur) {
+    this._className = valeur;
+    this.classList.classes = new Set(valeur.split(/\s+/).filter(Boolean));
+  }
+  get textContent() {
+    return this.children.length
+      ? this.children.map((enfant) => enfant.textContent).join("")
+      : this._texte;
+  }
+  set textContent(valeur) { this._texte = String(valeur); this.children = []; }
+  get innerHTML() { return this._innerHTML; }
+  set innerHTML(html) {
+    this._innerHTML = html;
+    this.children = [];
+    this._texte = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    for (const [, action, libelle] of html.matchAll(
+      /<button type="button" data-action="([^"]+)"[^>]*>([^<]+)<\/button>/g)) {
+      const bouton = new ElementSimule("button");
+      bouton.type = "button";
+      bouton.dataset.action = action;
+      bouton.textContent = libelle;
+      this.append(bouton);
+    }
+  }
+  addEventListener(type, fn, options = {}) {
+    (this.ecouteurs[type] ??= []).push({ fn, once: Boolean(options.once) });
+  }
+  emettre(type) {
+    const liste = [...(this.ecouteurs[type] ?? [])];
+    this.ecouteurs[type] = liste.filter((e) => !e.once);
+    for (const { fn } of liste) fn();
+  }
+  click() { if (!this.disabled) this.emettre("click"); }
+  change() { this.emettre("change"); }
+  input() { this.emettre("input"); }
+  append(...enfants) { this.children.push(...enfants); }
+  replaceChildren(...enfants) { this.children = [...enfants]; }
+  setAttribute(nom, valeur) { this.attributs[nom] = valeur; }
+  getAttribute(nom) { return this.attributs[nom]; }
+  focus() {}
+  select() {}
+  setSelectionRange(debut, fin) { this.selection = [debut, fin]; }
+  showModal() { this.open = true; }
+  close() {
+    if (!this.open) return;
+    this.open = false;
+    this.emettre("close");
+  }
+  async requestFullscreen() { this.pleinEcran = true; }
+  descendants() {
+    return this.children.flatMap((enfant) => [enfant, ...enfant.descendants()]);
+  }
+  querySelectorAll(selecteur) {
+    if (selecteur === "[data-action]") {
+      return this.descendants().filter((e) => e.dataset.action);
+    }
+    return [];
+  }
+}
+
+// Faux espace interne OPFS avec un fichier Markdown déposé.
+class FauxFichier {
+  constructor(nom, contenu) { this.kind = "file"; this.name = nom; this.contenu = contenu; }
+  async getFile() {
+    const contenu = this.contenu;
+    return {
+      name: this.name, size: contenu.length, lastModified: 1000, type: "text/markdown",
+      text: async () => contenu,
+    };
+  }
+  async createWritable() {
+    const fichier = this;
+    return {
+      async write(donnees) { fichier.contenu = await donnees.text(); },
+      async close() {},
+    };
+  }
+}
+class FauxDossier {
+  constructor(nom) { this.kind = "directory"; this.name = nom; this.enfants = new Map(); }
+  ajouter(enfant) { this.enfants.set(enfant.name, enfant); return enfant; }
+  async *entries() { for (const [nom, enfant] of this.enfants) yield [nom, enfant]; }
+  async getDirectoryHandle(nom, { create = false } = {}) {
+    let dossier = this.enfants.get(nom);
+    if (!dossier && create) dossier = this.ajouter(new FauxDossier(nom));
+    if (!dossier || dossier.kind !== "directory") {
+      const erreur = new Error("introuvable"); erreur.name = "NotFoundError"; throw erreur;
+    }
+    return dossier;
+  }
+  async getFileHandle(nom, { create = false } = {}) {
+    let fichier = this.enfants.get(nom);
+    if (!fichier && create) fichier = this.ajouter(new FauxFichier(nom, ""));
+    if (!fichier || fichier.kind !== "file") {
+      const erreur = new Error("introuvable"); erreur.name = "NotFoundError"; throw erreur;
+    }
+    return fichier;
+  }
+}
+
+const attendre = async () => {
+  for (let i = 0; i < 60; i++) await new Promise((r) => setImmediate(r));
+};
+
+test("éditeur : ouverture depuis le Gestionnaire, chaque bouton fonctionne", async () => {
+  const html = await readFile(
+    new URL("../apps/editeur/index.html", import.meta.url), "utf8");
+  const parId = new Map();
+  for (const [, balise, attrs] of html.matchAll(/<(\w+)([^>]*\bid="([^"]+)"[^>]*)>/g)) {
+    const element = new ElementSimule(balise);
+    element.hidden = /\bhidden\b/.test(attrs);
+    element.type = attrs.match(/\btype="([^"]+)"/)?.[1] ?? "";
+    element.value = attrs.match(/\bvalue="([^"]+)"/)?.[1] ?? "";
+    parId.set(attrs.match(/\bid="([^"]+)"/)[1], element);
+  }
+  const $ = (id) => parId.get(id);
+  for (const id of ["dialogue-ok", "dialogue-annuler"]) {
+    $(id).addEventListener("click", () => {
+      $("dialogue").returnValue = $(id).value;
+      $("dialogue").close();
+    });
+  }
+
+  const memoire = new Map();
+  memoire.set("pwavron-beta:ouverture-en-attente", JSON.stringify({
+    nom: "note.md", segments: ["note.md"], source: "interne",
+    racineNom: "Espace interne", horodatage: Date.now(),
+  }));
+  globalThis.localStorage = {
+    getItem: (cle) => memoire.get(cle) ?? null,
+    setItem: (cle, valeur) => memoire.set(cle, valeur),
+    removeItem: (cle) => memoire.delete(cle),
+  };
+  globalThis.document = {
+    hidden: false,
+    getElementById: (id) => parId.get(id) ?? null,
+    createElement: (balise) => new ElementSimule(balise),
+    addEventListener() {},
+  };
+  const racineOpfs = new FauxDossier("");
+  const espace = racineOpfs.ajouter(new FauxDossier("Pwavron"));
+  const note = espace.ajouter(new FauxFichier("note.md", "# Note du gestionnaire\n\nBonjour.\n"));
+  Object.defineProperty(globalThis, "navigator", {
+    value: { storage: { getDirectory: async () => racineOpfs } },
+    configurable: true,
+  });
+  globalThis.location = { href: "https://mialai-ai.github.io/pwavron-beta/apps/editeur/", reload() {} };
+  globalThis.caches = {
+    async open() { return { async match() { return null; }, async put() {} }; },
+    async delete() { return true; },
+  };
+  const telechargements = [];
+  URL.createObjectURL = () => "blob:simule";
+  URL.revokeObjectURL = () => {};
+  globalThis.Worker = class {
+    constructor(url) { this.url = String(url); }
+    postMessage({ code }) {
+      queueMicrotask(() => {
+        if (code.includes("console.log")) {
+          this.onmessage?.({ data: { type: "sortie", texte: "Bonjour depuis JavaScript" } });
+        }
+        this.onmessage?.({ data: { type: "termine" } });
+      });
+    }
+    terminate() { this.termine = true; }
+  };
+
+  await import(new URL("../apps/editeur/app.js?dom-simule=1", import.meta.url));
+  await attendre();
+
+  // Ouverture depuis le Gestionnaire : contenu chargé, demande consommée.
+  assert.match($("editeur-texte").value, /Note du gestionnaire/);
+  assert.match($("statut").textContent, /ouvert depuis le Gestionnaire/);
+  assert.equal(memoire.has("pwavron-beta:ouverture-en-attente"), false);
+
+  // Modification puis enregistrement au même endroit.
+  $("editeur-texte").value = "# Note modifiée\n";
+  $("editeur-texte").input();
+  await attendre();
+  assert.match($("statut").textContent, /non enregistrées/);
+  $("enregistrer").click();
+  await attendre();
+  assert.equal(note.contenu, "# Note modifiée\n");
+  assert.match($("statut").textContent, /enregistré/);
+
+  // Aperçu Markdown rendu et assaini.
+  $("vue-apercu").click();
+  await attendre();
+  assert.equal($("zone-apercu").hidden, false);
+  assert.match($("apercu").srcdoc, /Note modifiée/);
+  assert.equal($("apercu").getAttribute("sandbox"), "");
+  $("vue-edition").click();
+  await attendre();
+
+  // Rechercher dans le repli texte.
+  $("rechercher").click();
+  await attendre();
+  $("dialogue-champ").value = "modifiée";
+  $("dialogue-ok").click();
+  await attendre();
+  assert.match($("statut").textContent, /trouvé/);
+
+  // Nouveau Python : Exécuter visible, téléchargement proposé puis refusé.
+  $("nouveau").click();
+  await attendre();
+  let boutons = new Map($("dialogue-corps").querySelectorAll("[data-action]")
+    .map((b) => [b.dataset.action, b]));
+  boutons.get("python").click();
+  await attendre();
+  assert.equal($("executer").hidden, false);
+  assert.match($("executer").textContent, /Python/);
+  $("executer").click();
+  await attendre();
+  assert.match($("dialogue-corps").innerHTML, /matplotlib/);
+  $("dialogue-annuler").click();
+  await attendre();
+  assert.match($("statut").textContent, /annulée/);
+
+  // Nouveau JavaScript : exécution en worker simulé, console relayée.
+  $("nouveau").click();
+  await attendre();
+  boutons = new Map($("dialogue-corps").querySelectorAll("[data-action]")
+    .map((b) => [b.dataset.action, b]));
+  boutons.get("javascript").click();
+  await attendre();
+  $("executer").click();
+  await attendre();
+  assert.match($("console-sortie").textContent, /Bonjour depuis JavaScript/);
+  assert.equal($("arreter").hidden, true);
+  $("console-effacer").click();
+  assert.equal($("console-sortie").textContent, "");
+  $("vue-console").click();
+  await attendre();
+  assert.equal($("zone-console").hidden, false);
+  $("vue-edition").click();
+  await attendre();
+
+  // Marp : aperçu diapositives, navigation, présenter, export, impression.
+  $("nouveau").click();
+  await attendre();
+  boutons = new Map($("dialogue-corps").querySelectorAll("[data-action]")
+    .map((b) => [b.dataset.action, b]));
+  boutons.get("marp").click();
+  await attendre();
+  $("vue-apercu").click();
+  await attendre();
+  assert.match($("apercu").srcdoc, /marpit/);
+  assert.equal($("diapo-suivante").hidden, false);
+  $("diapo-suivante").click();
+  $("diapo-precedente").click();
+  $("presenter").click();
+  await attendre();
+  assert.equal($("zone-apercu").pleinEcran, true);
+  $("exporter-html").click();
+  await attendre();
+  assert.match($("statut").textContent, /exporté en HTML/);
+  $("imprimer").click();
+  await attendre();
+  assert.equal($("apercu").contentWindow.imprime, true);
+  $("vue-edition").click();
+  await attendre();
+
+  // HTML : aperçu isolé avec scripts, sans accès à l'application.
+  $("nouveau").click();
+  await attendre();
+  boutons = new Map($("dialogue-corps").querySelectorAll("[data-action]")
+    .map((b) => [b.dataset.action, b]));
+  boutons.get("html").click();
+  await attendre();
+  $("vue-apercu").click();
+  await attendre();
+  assert.match($("apercu").srcdoc, /Bonjour/);
+  assert.equal($("apercu").getAttribute("sandbox"), "allow-scripts");
+  $("vue-edition").click();
+  await attendre();
+
+  // Ouvrir : dialogue puis annulation. Exporter : téléchargement.
+  $("ouvrir").click();
+  await attendre();
+  assert.equal($("dialogue").open, true);
+  $("dialogue-annuler").click();
+  await attendre();
+  $("exporter").click();
+  await attendre();
+  assert.match($("statut").textContent, /exporté par téléchargement/);
+
+  // Enregistrer sous par export.
+  $("enregistrer-sous").click();
+  await attendre();
+  $("dialogue-champ").value = "page-exportee.html";
+  $("dialogue-ok").click();
+  await attendre();
+  boutons = new Map($("dialogue-corps").querySelectorAll("[data-action]")
+    .map((b) => [b.dataset.action, b]));
+  boutons.get("exporter").click();
+  await attendre();
+  assert.match($("statut").textContent, /exporté/);
+
+  // Réglages : ouverture, options, module Python, fermeture.
+  $("reglages-bouton").click();
+  await attendre();
+  assert.equal($("panneau-reglages").hidden, false);
+  assert.match($("python-info").textContent, /non téléchargé/);
+  assert.equal($("python-supprimer").disabled, true);
+  $("reglage-retour").checked = false;
+  $("reglage-retour").change();
+  $("reglage-numeros").checked = false;
+  $("reglage-numeros").change();
+  $("reglage-theme-sombre").checked = false;
+  $("reglage-theme-sombre").change();
+  $("reglage-apercu-auto").checked = false;
+  $("reglage-apercu-auto").change();
+  $("reglage-police").value = "18";
+  $("reglage-police").input();
+  assert.equal($("police-valeur").textContent, "18 px");
+  $("reglages-fermer").click();
+  assert.equal($("panneau-reglages").hidden, true);
+
+  // Fermer un onglet modifié : confirmation demandée puis acceptée.
+  const ongletsAvant = $("onglets").children.length;
+  const fermer = $("onglets").children.at(-1).children[1];
+  fermer.click();
+  await attendre();
+  if ($("dialogue").open) { $("dialogue-ok").click(); await attendre(); }
+  assert.equal($("onglets").children.length, ongletsAvant - 1);
+  void telechargements;
+});

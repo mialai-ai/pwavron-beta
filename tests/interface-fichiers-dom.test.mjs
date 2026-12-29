@@ -492,10 +492,13 @@ test("menu d'actions : chaque bouton fonctionne, fichier, dossier, sélection", 
   await attendre();
   assert.ok(!noms().includes(".cache.txt"));
 
-  // Toucher un fichier sans lecteur : informations honnêtes, pas un mort.
+  // Toucher un fichier texte : ouverture dans l'Éditeur, demande déposée
+  // en stockage local même origine avec le chemin à résoudre.
   ligne("note-renommee.txt").querySelector(".infos").click();
   await attendre();
-  assert.equal($("dialogue-titre").textContent, "Informations");
-  assert.match($("dialogue-corps").innerHTML, /lecteurs Pwavron ne sont pas encore là/);
-  await validerDialogue();
+  assert.equal(globalThis.location.href, "../editeur/");
+  const enAttente = JSON.parse(memoire.get("pwavron-beta:ouverture-en-attente"));
+  assert.equal(enAttente.nom, "note-renommee.txt");
+  assert.deepEqual(enAttente.segments, ["note-renommee.txt"]);
+  assert.equal(enAttente.source, "interne");
 });

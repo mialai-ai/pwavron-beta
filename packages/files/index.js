@@ -91,8 +91,42 @@ export function extensionFichier(nom) {
 // n'enregistre d'ouvreur pour une catégorie, ouvreurPour renvoie null et
 // l'interface doit le dire honnêtement.
 const ouvreurs = new Map();
+const ouvreursParExtension = new Map();
 export function enregistrerOuvreur(categorie, ouvreur) { ouvreurs.set(categorie, ouvreur); }
-export function ouvreurPour(nom) { return ouvreurs.get(categorieFichier(nom)) ?? null; }
+// Ouvreur fin par extensions, prioritaire sur la catégorie : l'Éditeur
+// ouvre les fichiers texte sans revendiquer PDF ou DOCX, par exemple.
+export function enregistrerOuvreurPourExtensions(extensions, ouvreur) {
+  for (const extension of extensions) ouvreursParExtension.set(extension.toLowerCase(), ouvreur);
+}
+export function ouvreurPour(nom) {
+  return ouvreursParExtension.get(extensionFichier(nom))
+    ?? ouvreurs.get(categorieFichier(nom)) ?? null;
+}
+
+// Passage d'un fichier d'une application à une autre (Gestionnaire de
+// fichiers vers Éditeur) : un handle ne voyage pas dans une URL, donc la
+// demande est déposée en stockage local même origine ; l'application
+// cible rouvre le dossier mémorisé ou l'espace interne et résout le
+// chemin. Aucune donnée ne quitte l'appareil.
+export const CLE_OUVERTURE_EN_ATTENTE = "pwavron-beta:ouverture-en-attente";
+export function preparerOuverture(infos) {
+  try {
+    localStorage.setItem(CLE_OUVERTURE_EN_ATTENTE,
+      JSON.stringify({ ...infos, horodatage: Date.now() }));
+    return true;
+  } catch { return false; }
+}
+export function lireOuvertureEnAttente({ consommer = true } = {}) {
+  try {
+    const brut = localStorage.getItem(CLE_OUVERTURE_EN_ATTENTE);
+    if (!brut) return null;
+    if (consommer) localStorage.removeItem(CLE_OUVERTURE_EN_ATTENTE);
+    const infos = JSON.parse(brut);
+    // Une demande vieille de plus d'une heure est périmée.
+    if (!infos?.nom || Date.now() - (infos.horodatage ?? 0) > 3_600_000) return null;
+    return infos;
+  } catch { return null; }
+}
 
 export function trierEntrees(entrees, tri = "nom") {
   const copie = [...entrees];

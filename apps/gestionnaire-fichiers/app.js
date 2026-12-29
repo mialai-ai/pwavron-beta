@@ -1,4 +1,5 @@
 import { enregistrerServiceWorker } from "../../packages/core/service-worker.js";
+import { EXTENSIONS_TEXTE } from "../../packages/editeur/types.js";
 import { VERSION, libelleCanal } from "../../packages/core/index.js";
 import { creerStockage } from "../../packages/storage/index.js";
 import {
@@ -6,6 +7,7 @@ import {
   choisirFichiers, demanderAutorisation, exporterFichier, filtrerEntrees,
   formaterTaille, importerDans, memoriserDossier, mettreALaCorbeille,
   normaliserErreur, ouvreurPour, ouvrirEspaceInterne, partagerFichier,
+  preparerOuverture, enregistrerOuvreurPourExtensions,
   relireDossierMemorise, resoudreDossier, resoudreEntree, trierEntrees,
   validerNom,
 } from "../../packages/files/index.js";
@@ -15,6 +17,17 @@ const stockage = creerStockage("gestionnaire-fichiers");
 const reglages = { vue: "liste", tri: "nom", caches: false, ...stockage.lire("reglages", {}) };
 const sauver = () => stockage.ecrire("reglages", reglages);
 const capacites = capacitesFichiers();
+
+// L'Éditeur ouvre les fichiers texte et code : la demande est déposée en
+// stockage local même origine, l'Éditeur rouvre le dossier ou l'espace
+// interne et résout le chemin, enregistrement au même endroit ensuite.
+enregistrerOuvreurPourExtensions(EXTENSIONS_TEXTE, (entree) => {
+  preparerOuverture({
+    nom: entree.nom, segments: entree.segments,
+    source: racine?.type ?? "interne", racineNom: racine?.nom ?? "",
+  });
+  location.href = "../editeur/";
+});
 
 $("version").textContent = `Canal ${libelleCanal()} · version ${VERSION}`;
 $("capacite").textContent = capacites.dossierDirect
@@ -194,8 +207,8 @@ function ouvrirEntree(entree) {
   }
   const ouvreur = ouvreurPour(entree.nom);
   if (ouvreur) { ouvreur(entree); return; }
-  // Pas de lecteur pour l'instant, comme prévu : informations et actions,
-  // message honnête. Les futures applications enregistreront leur ouvreur.
+  // Pas encore de lecteur pour ce type : informations et actions,
+  // message honnête. Les fichiers texte s'ouvrent dans l'Éditeur.
   informations(entree, true);
 }
 
@@ -212,7 +225,7 @@ async function informations(entree, sansLecteur = false) {
   lignes.push(["Emplacement", [racine.nom, ...entree.segments].join(" / ")]);
   const corps = `<dl>${lignes.map(([k, v]) => `<dt>${echapper(k)}</dt><dd>${echapper(v)}</dd>`).join("")}</dl>`
     + (sansLecteur
-      ? "<p>Les lecteurs Pwavron ne sont pas encore là : ce fichier ne peut pas encore être ouvert dans la suite. Il pourra l'être avec les applications Musique, Galerie, Code et Documents. En attendant, vous pouvez l'exporter ou le partager.</p>"
+      ? "<p>Ce type de fichier ne peut pas encore être ouvert dans la suite : les fichiers texte et code s'ouvrent dans l'Éditeur, les autres lecteurs arriveront avec Musique, Galerie et Documents. En attendant, vous pouvez l'exporter ou le partager.</p>"
       : "");
   await dialogue({ titre: "Informations", corps, ok: "Fermer", annuler: "Retour" });
 }
@@ -222,6 +235,7 @@ async function actionsEntree(entree) {
     titre: entree.nom,
     corps: `<p>${echapper(detail(entree))}</p>
       <div class="dialogue-boutons">
+        ${entree.kind === "file" && ouvreurPour(entree.nom) ? '<button type="button" data-action="ouvrir">Ouvrir dans l’Éditeur</button>' : ""}
         <button type="button" data-action="infos">Informations</button>
         <button type="button" data-action="renommer">Renommer</button>
         <button type="button" data-action="copier">Copier</button>
@@ -239,7 +253,8 @@ async function actionsEntree(entree) {
 
 async function executerAction(action, cibles) {
   try {
-    if (action === "infos") await informations(cibles[0]);
+    if (action === "ouvrir") { const ouvreur = ouvreurPour(cibles[0].nom); if (ouvreur) ouvreur(cibles[0]); }
+    else if (action === "infos") await informations(cibles[0]);
     else if (action === "renommer") {
       const nouveau = await demanderNom("Renommer", cibles[0].nom);
       if (nouveau === null) return;

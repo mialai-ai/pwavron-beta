@@ -13,9 +13,12 @@ packages/storage/                Données locales cloisonnées par canal
 packages/modules/                Registre des modules optionnels
 packages/calcul/                 Intégration des moteurs de calcul tiers épinglés
 packages/musique/                Logique musicale et détection de hauteur épinglée
+packages/editeur/                Types, aperçus, exécution et moteurs épinglés de l'Éditeur
+packages/python/                 Module Python optionnel épinglé, jamais précaché
 apps/calculatrice/               Première application : Calculatrice
 apps/compagnon-musique/          Deuxième application : métronome, accordeur, diapason piano
 apps/gestionnaire-fichiers/      Troisième application : gestionnaire de fichiers
+apps/editeur/                    Quatrième application : éditeur texte, code, Markdown, Marp, LaTeX
 tools/build.mjs                  Construction du site statique
 tests/                           Tests de structure
 docs/                            Règles du projet et architecture
@@ -24,7 +27,7 @@ docs/                            Règles du projet et architecture
 ## Paquets partagés
 
 - `core` : canal, version, espace de noms des données, préférences communes.
-- `files` : module fichiers et dossiers partagé, détaillé ci-dessous. Utilisé par le Gestionnaire de fichiers, et prévu pour Musique, Galerie, Code, Documents et Convertisseur.
+- `files` : module fichiers et dossiers partagé, détaillé ci-dessous. Utilisé par le Gestionnaire de fichiers et l'Éditeur, et prévu pour Musique, Galerie, Documents et Convertisseur.
 - `storage` : lecture et écriture locales, cloisonnées par canal et par application.
 - `modules` : registre des gros moteurs optionnels, avec poids et licence, téléchargés une fois et partagés entre applications.
 - `musique` : logique maison notes/fréquences/cents/presets/tap tempo, détection de hauteur par Pitchy 4.1.0 et fft.js 4.0.4 (MIT), hébergés dans `packages/musique/vendor/`, chargés à la première utilisation du micro. Intonome audité puis écarté comme trop disproportionné à intégrer, aucun code repris. Crédits : `docs/CREDITS.md`.
@@ -55,7 +58,7 @@ Règle commune, après le débordement horizontal constaté sur téléphone le 2
 
 ## Logos par application
 
-Chaque application a son **logo distinct**, déclinaison de la famille poivron Pwavron : même orbite cyan-violet et satellite, mais couleur et symbole propres à l'application, lisibles en petite taille. Le logo général orange reste celui du portail et de la suite. Le logo propre est utilisé comme favicon, icônes PWA 192 et 512, en-tête de l'application et carte du catalogue (champ `icone` de `apps/catalogue.json`). Exemples : la Calculatrice, poivron rouge reconnaissable à tige verte avec écran « 42 × π » et symboles de calcul ; le Compagnon de musique, poivron jaune reconnaissable à tige verte avec orbite en portée de partition et notes de musique ; le Gestionnaire de fichiers, poivron vert reconnaissable à tige verte avec dossier jaune et document. Les applications à venir reçoivent leur logo quand elles sont construites, pas avant. Chaque logo doit être de qualité professionnelle, vérifié visuellement en grande taille et en miniature 48 px : poivron immédiatement reconnaissable, aucun dessin approximatif.
+Chaque application a son **logo distinct**, déclinaison de la famille poivron Pwavron : même orbite cyan-violet et satellite, mais couleur et symbole propres à l'application, lisibles en petite taille. Le logo général orange reste celui du portail et de la suite. Le logo propre est utilisé comme favicon, icônes PWA 192 et 512, en-tête de l'application et carte du catalogue (champ `icone` de `apps/catalogue.json`). Exemples : la Calculatrice, poivron rouge reconnaissable à tige verte avec écran « 42 × π » et symboles de calcul ; le Compagnon de musique, poivron jaune reconnaissable à tige verte avec orbite en portée de partition et notes de musique ; le Gestionnaire de fichiers, poivron vert reconnaissable à tige verte avec dossier jaune et document ; l'Éditeur, poivron violet reconnaissable à tige verte avec chevrons de code blancs. Les applications à venir reçoivent leur logo quand elles sont construites, pas avant. Chaque logo doit être de qualité professionnelle, vérifié visuellement en grande taille et en miniature 48 px : poivron immédiatement reconnaissable, aucun dessin approximatif.
 
 ## Module fichiers et dossiers (`packages/files`)
 
@@ -99,3 +102,30 @@ Android récent (`showDirectoryPicker`) ; ailleurs, espace interne et
 import/export, sans faux semblant. Une autre application l'utilisera ainsi :
 détecter les capacités, proposer le dossier mémorisé ou le choix d'un
 dossier, puis travailler sur `DossierPwavron` sans connaître la source.
+
+## Éditeur et module Python optionnel
+
+L'Éditeur (`apps/editeur/`, logique partagée dans `packages/editeur/`)
+édite texte et code sur CodeMirror 6 épinglé et précaché, avec repli
+textarea si le moteur ne démarre pas. Aperçus chargés à la demande
+seulement, jamais précachés : Markdown assaini (marked + DOMPurify,
+iframe sans scripts), Marp (Marp Core allégé, KaTeX local, iframe
+isolée `allow-scripts` sans `allow-same-origin`), LaTeX léger
+(LaTeX.js, documents simples et formules, limites affichées, pas de
+TikZ ni BibTeX complet), HTML vivant en iframe isolée.
+
+Exécution : JavaScript dans un worker jetable sans réseau, console
+relayée, limite de temps, Arrêter termine le worker. Python par
+Pyodide 314.0.8 avec matplotlib, module optionnel de 26 797 465 octets
+hébergé dans le dépôt bêta (`packages/python/`), jamais précaché,
+téléchargé une fois sur demande explicite avec poids et licence
+affichés, aucun CDN, cache propre `pwavron-beta-python-314.0.8`
+supprimable sans toucher à la coquille. Figures matplotlib récoltées
+en PNG affichables et exportables ; `input()` lit les lignes préparées
+dans la console. Aucun accès aux fichiers réels pour le code exécuté.
+
+Ouverture depuis le Gestionnaire de fichiers : le registre d'ouvreurs
+par extension de `packages/files` dépose la demande en stockage local
+même origine (`preparerOuverture`), l'Éditeur rouvre le dossier
+mémorisé ou l'espace interne, résout le chemin et enregistre au même
+endroit, sans écrasement silencieux si le fichier a changé ailleurs.

@@ -146,9 +146,11 @@ test("gestionnaire : interface, logo, catalogue, aucun débordement", async () =
     assert.ok(largeur - 24 <= largeur);
     assert.ok(Math.min(120, largeur - 24) >= 100, `${largeur}px grille`);
   }
-  // Pas d'ouverture de fichier inventée : message honnête et point d'extension.
+  // Fichiers texte ouverts dans l'Éditeur, autres types : message honnête.
   assert.match(js, /ouvreurPour/);
-  assert.match(js, /lecteurs Pwavron ne sont pas encore là/);
+  assert.match(js, /enregistrerOuvreurPourExtensions/);
+  assert.match(js, /Ouvrir dans l’Éditeur/);
+  assert.match(js, /ne peut pas encore être ouvert dans la suite/);
   assert.match(js, /mettreALaCorbeille/);
   assert.match(js, /Supprimer définitivement/);
   assert.match(js, /Écraser les éléments existants/);
@@ -165,7 +167,8 @@ test("gestionnaire : interface, logo, catalogue, aucun débordement", async () =
 // max-age=600, le réseau d'abord doit revalider le cache HTTP.
 test("cache : revalidation HTTP forcée partout, logos non immuables", async () => {
   const chemins = ["service-worker.js", "apps/calculatrice/service-worker.js",
-    "apps/compagnon-musique/service-worker.js", "apps/gestionnaire-fichiers/service-worker.js"];
+    "apps/compagnon-musique/service-worker.js", "apps/gestionnaire-fichiers/service-worker.js",
+    "apps/editeur/service-worker.js"];
   for (const chemin of chemins) {
     const sw = await lire(chemin);
     assert.match(sw, /fetch\(evenement\.request, \{ cache: "no-cache" \}\)/, chemin);
@@ -178,7 +181,8 @@ test("cache : revalidation HTTP forcée partout, logos non immuables", async () 
   assert.match(helper, /enregistrement\.update\(\)/);
   assert.match(helper, /visibilitychange/);
   for (const app of ["app.js", "apps/calculatrice/app.js",
-    "apps/compagnon-musique/app.js", "apps/gestionnaire-fichiers/app.js"]) {
+    "apps/compagnon-musique/app.js", "apps/gestionnaire-fichiers/app.js",
+    "apps/editeur/app.js"]) {
     assert.match(await lire(app), /enregistrerServiceWorker\(\)/, app);
   }
 });
