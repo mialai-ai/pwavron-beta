@@ -35,12 +35,25 @@ function message(texte = "", erreur = false) {
 }
 function signaler(erreur) { message(normaliserErreur(erreur).message, true); }
 
-// --- Dialogue maison : confirmation, saisie, informations ---
+// --- Dialogue maison : confirmation, saisie, informations, menu d'actions ---
+// Résolution : true pour Valider sans champ, la valeur du champ pour une
+// saisie validée, null pour Annuler/Retour, et le nom de l'action pour un
+// bouton data-action du corps (menu d'actions). Retour de Miai le
+// 2026-12-29, « Les boutons du menu action ne fonctionnent pas » : avant,
+// seule la valeur "ok" était résolue et l'action choisie était jetée.
 function dialogue({ titre, corps = "", champ = null, ok = "Valider", danger = false, annuler = "Annuler" }) {
   return new Promise((resoudre) => {
     const boite = $("dialogue");
     $("dialogue-titre").textContent = titre;
     $("dialogue-corps").innerHTML = corps;
+    // Boutons d'action branchés dès la création, avant l'affichage :
+    // aucun bouton visible ne doit dépendre d'un observateur différé.
+    for (const bouton of $("dialogue-corps").querySelectorAll("[data-action]")) {
+      bouton.addEventListener("click", () => {
+        boite.returnValue = bouton.dataset.action;
+        boite.close();
+      });
+    }
     $("dialogue-champ-label").hidden = champ === null;
     if (champ !== null) {
       $("dialogue-champ-nom").textContent = champ.nom;
@@ -51,9 +64,11 @@ function dialogue({ titre, corps = "", champ = null, ok = "Valider", danger = fa
     $("dialogue-annuler").textContent = annuler;
     boite.returnValue = "annuler";
     boite.addEventListener("close", () => {
-      resoudre(boite.returnValue === "ok"
-        ? (champ === null ? true : $("dialogue-champ").value)
-        : null);
+      const valeur = boite.returnValue;
+      if (champ !== null) resoudre(valeur === "ok" ? $("dialogue-champ").value : null);
+      else if (valeur === "ok") resoudre(true);
+      else if (!valeur || valeur === "annuler") resoudre(null);
+      else resoudre(valeur);
     }, { once: true });
     boite.showModal();
     if (champ !== null) $("dialogue-champ").select();
@@ -217,20 +232,10 @@ async function actionsEntree(entree) {
     ok: "Fermer",
     annuler: "Retour",
   });
-  // Les boutons d'action ferment le dialogue avec leur action comme valeur.
-  if (typeof choix === "string" && choix !== "true") await executerAction(choix, [entree]);
+  // Les boutons d'action ferment le dialogue avec leur action comme valeur,
+  // résolue telle quelle par dialogue().
+  if (typeof choix === "string") await executerAction(choix, [entree]);
 }
-// Branche les boutons du dialogue d'actions dès leur création.
-new MutationObserver(() => {
-  for (const bouton of document.querySelectorAll("#dialogue-corps [data-action]")) {
-    if (bouton.dataset.branche) continue;
-    bouton.dataset.branche = "1";
-    bouton.addEventListener("click", () => {
-      $("dialogue").returnValue = bouton.dataset.action;
-      $("dialogue").close();
-    });
-  }
-}).observe($("dialogue-corps"), { childList: true });
 
 async function executerAction(action, cibles) {
   try {

@@ -1,13 +1,13 @@
 // Service worker Gestionnaire de fichiers bêta : coquille hors connexion.
 // Code original, aucune dépendance.
 
-const CACHE = "pwavron-beta-gestionnaire-fichiers-v1";
+const CACHE = "pwavron-beta-gestionnaire-fichiers-v2";
 const PREFIXE_CACHE = "pwavron-beta-gestionnaire-fichiers-";
 const COQUILLE = [
   ".",
   "index.html",
-  "styles.css?v=0.4.0-beta.1",
-  "app.js?v=0.4.0-beta.1",
+  "styles.css?v=0.4.1-beta.1",
+  "app.js?v=0.4.1-beta.1",
   "manifest.webmanifest",
   "assets/logo-gestionnaire-fichiers.png",
   "assets/icon-192.png",
