@@ -164,9 +164,13 @@ test("éditeur : ouverture depuis le Gestionnaire, chaque bouton fonctionne", as
   }
 
   const memoire = new Map();
-  memoire.set("pwavron-beta:ouverture-en-attente", JSON.stringify({
-    nom: "note.md", segments: ["note.md"], source: "interne",
-    racineNom: "Espace interne", horodatage: Date.now(),
+  memoire.set("pwavron-beta:demande-inter-app", JSON.stringify({
+    action: "editer", app: "editeur", source: "interne",
+    racineNom: "Espace interne", pile: [],
+    entrees: [{ nom: "note.md", segments: ["note.md"], kind: "file" }],
+    nom: "note.md", segments: ["note.md"],
+    retour: { app: "gestionnaire-fichiers", url: "../gestionnaire-fichiers/", pile: [] },
+    horodatage: Date.now(),
   }));
   globalThis.localStorage = {
     getItem: (cle) => memoire.get(cle) ?? null,
@@ -213,7 +217,8 @@ test("éditeur : ouverture depuis le Gestionnaire, chaque bouton fonctionne", as
   // Ouverture depuis le Gestionnaire : contenu chargé, demande consommée.
   assert.match($("editeur-texte").value, /Note du gestionnaire/);
   assert.match($("statut").textContent, /ouvert depuis le Gestionnaire/);
-  assert.equal(memoire.has("pwavron-beta:ouverture-en-attente"), false);
+  assert.equal(memoire.has("pwavron-beta:demande-inter-app"), false);
+  assert.equal($("retour-fichiers").hidden, false);
 
   // Modification puis enregistrement au même endroit.
   $("editeur-texte").value = "# Note modifiée\n";

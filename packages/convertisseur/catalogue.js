@@ -5,8 +5,21 @@
 
 export const MODULES = {
   base: { id: "base", nom: "Inclus", licence: "Navigateur", poidsOctets: 0 },
+  archives: {
+    id: "archives", nom: "Archives ZIP et 7z (mots de passe)",
+    licence: "BSD-3-Clause (zip.js), LGPL-2.1-or-later (7z-wasm)",
+    poidsOctets: 1956202,
+    fichiers: [
+      "../../packages/archives/vendor/zip-2.31.0.js",
+      "../../packages/archives/vendor/zip-LICENSE.txt",
+      "../../packages/archives/vendor/7zz-1.2.0.js",
+      "../../packages/archives/vendor/7zz-1.2.0.wasm",
+      "../../packages/archives/vendor/7zz-License.txt",
+      "../../packages/archives/vendor/7zz-unRarLicense.txt",
+    ],
+  },
   donnees: {
-    id: "donnees", nom: "Données et archives",
+    id: "donnees", nom: "Données et documents",
     licence: "MIT (fflate, PapaParse, js-yaml, nanotar)", poidsOctets: 120994,
     fichiers: ["../../packages/convertisseur/vendor/donnees-1.0.0.js"],
   },
@@ -92,10 +105,25 @@ F("m4v", "M4V", "Vidéo", VIDEO),
   F("yaml", "YAML", "Données", DONNEES), F("yml", "YAML", "Données", DONNEES),
   F("ndjson", "NDJSON", "Données", DONNEES),
   // Archives
-  F("zip", "ZIP", "Archives", [S("tar", "donnees"), S("tar.gz", "donnees"), S("gz", "donnees")]),
-  F("tar", "TAR", "Archives", [S("zip", "donnees"), S("tar.gz", "donnees")]),
-  F("gz", "GZIP", "Archives", [S("zip", "donnees"), S("tar", "donnees", "si contenu TAR")]),
-  F("tar.gz", "TAR.GZ", "Archives", [S("zip", "donnees"), S("tar", "donnees")]),
+  F("zip", "ZIP", "Archives", [S("7z", "archives", "mot de passe possible"),
+    S("tar", "archives"), S("tar.gz", "archives"), S("gz", "archives")]),
+  F("7z", "7z", "Archives", [S("zip", "archives", "mot de passe possible"),
+    S("tar", "archives"), S("tar.gz", "archives"), S("gz", "archives")]),
+  F("rar", "RAR (lecture)", "Archives", [S("zip", "archives", "mot de passe possible"),
+    S("7z", "archives", "mot de passe possible"), S("tar", "archives"),
+    S("tar.gz", "archives"), S("gz", "archives")]),
+  F("tar", "TAR", "Archives", [S("zip", "archives", "mot de passe possible"),
+    S("7z", "archives", "mot de passe possible"), S("tar.gz", "archives"),
+    S("gz", "archives")]),
+  F("gz", "GZIP", "Archives", [S("zip", "archives", "mot de passe possible"),
+    S("7z", "archives", "mot de passe possible"),
+    S("tar", "archives", "si contenu TAR"), S("tar.gz", "archives")]),
+  F("tar.gz", "TAR.GZ", "Archives", [S("zip", "archives", "mot de passe possible"),
+    S("7z", "archives", "mot de passe possible"), S("tar", "archives"),
+    S("gz", "archives")]),
+  F("tgz", "TAR.GZ", "Archives", [S("zip", "archives", "mot de passe possible"),
+    S("7z", "archives", "mot de passe possible"), S("tar", "archives"),
+    S("gz", "archives")]),
   // Texte et code
   F("txt", "Texte", "Texte", DOC_TEXTE), F("md", "Markdown", "Texte", DOC_TEXTE),
   F("markdown", "Markdown", "Texte", DOC_TEXTE),
@@ -106,6 +134,7 @@ F("m4v", "M4V", "Vidéo", VIDEO),
 export function extensionDe(nom = "") {
   const base = String(nom).toLowerCase();
   if (base.endsWith(".tar.gz")) return "tar.gz";
+  if (base.endsWith(".tgz")) return "tar.gz";
   const point = base.lastIndexOf(".");
   return point > 0 ? base.slice(point + 1) : "";
 }
@@ -135,7 +164,8 @@ export const MIME = {
   html: "text/html", json: "application/json", csv: "text/csv",
   tsv: "text/tab-separated-values", xml: "application/xml", yaml: "application/yaml",
   ndjson: "application/x-ndjson", zip: "application/zip", tar: "application/x-tar",
-  gz: "application/gzip", "tar.gz": "application/gzip", rtf: "application/rtf",
+  gz: "application/gzip", "tar.gz": "application/gzip",
+  "7z": "application/x-7z-compressed", rar: "application/vnd.rar", rtf: "application/rtf",
   epub: "application/epub+zip", tex: "text/x-tex",
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

@@ -12,6 +12,7 @@ import {
   documentErreur, documentLatex, documentMarkdown, documentMarp,
   echapperHtml, preparerSvgInline,
 } from "../../packages/editeur/apercu.js";
+import { lireDemandeInterApp } from "../../packages/integrations/index.js";
 import { LIMITE_JS_MS, LIMITE_PYTHON_MS, codeWorkerJavascript } from "../../packages/editeur/execution.js";
 import {
   TAILLE_PYTHON, modulePythonTelecharge, supprimerModulePython, telechargerModulePython,
@@ -832,7 +833,11 @@ async function demarrer() {
   brancherReglages();
   await demarrerEditeur();
   appliquerReglagesEditeur();
-  const enAttente = lireOuvertureEnAttente();
+  const demande = lireDemandeInterApp({ action: "editer" });
+  const enAttente = demande
+    ? { nom: demande.nom, segments: demande.segments, source: demande.source,
+        racineNom: demande.racineNom, retour: demande.retour }
+    : lireOuvertureEnAttente();
   if (enAttente) {
     try {
       let racine = null;
@@ -858,7 +863,11 @@ async function demarrer() {
             racineNom: racine.nom, modifieLe: fichier.lastModified,
           },
         });
-        statut(`« ${entree.nom} » ouvert depuis le Gestionnaire de fichiers. Retour : bouton Portail puis Gestionnaire de fichiers.`);
+        if (enAttente.retour?.url) {
+          $("retour-fichiers").hidden = false;
+          $("retour-fichiers").dataset.url = enAttente.retour.url;
+        }
+        statut(`« ${entree.nom} » ouvert depuis le Gestionnaire de fichiers. Bouton dossier pour y retourner.`);
         return;
       }
       statut("Accès au dossier non redonné : fichier non ouvert, rien n'a été modifié.", true);
@@ -881,6 +890,16 @@ async function demarrer() {
   }
   nouveauDocument({ nom: "bienvenue.md", type: "markdown", contenu: exemplePour("markdown") });
 }
+
+$("retour-fichiers").addEventListener("click", async () => {
+  if (documents.some((doc) => doc.modifie)) {
+    const ok = await confirmer("Retourner aux Fichiers ?",
+      "<p>Des modifications ne sont pas enregistrées dans le fichier d'origine. Elles restent en brouillon local, mais retourner maintenant peut les faire oublier.</p>",
+      "Retourner quand même");
+    if (!ok) return;
+  }
+  location.href = $("retour-fichiers").dataset.url || "../gestionnaire-fichiers/";
+});
 
 demarrer();
 enregistrerServiceWorker();

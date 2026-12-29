@@ -27,7 +27,9 @@ docs/                            Règles du projet et architecture
 ## Paquets partagés
 
 - `core` : canal, version, espace de noms des données, préférences communes.
-- `files` : module fichiers et dossiers partagé, détaillé ci-dessous. Utilisé par le Gestionnaire de fichiers et l'Éditeur, et prévu pour Musique, Galerie, Documents et Convertisseur.
+- `files` : module fichiers et dossiers partagé, détaillé ci-dessous. Utilisé par le Gestionnaire de fichiers, l'Éditeur et le Convertisseur, et prévu pour Musique, Galerie et Documents.
+- `integrations` : registre partagé des actions inter-applications, détaillé ci-dessous.
+- `archives` : moteur partagé ZIP, 7z, TAR, TAR.GZ, GZIP et RAR en lecture, détaillé ci-dessous.
 - `storage` : lecture et écriture locales, cloisonnées par canal et par application.
 - `modules` : registre des gros moteurs optionnels, avec poids et licence, téléchargés une fois et partagés entre applications.
 - `musique` : logique maison notes/fréquences/cents/presets/tap tempo, détection de hauteur par Pitchy 4.1.0 et fft.js 4.0.4 (MIT), hébergés dans `packages/musique/vendor/`, chargés à la première utilisation du micro. Intonome audité puis écarté comme trop disproportionné à intégrer, aucun code repris. Crédits : `docs/CREDITS.md`.
@@ -90,10 +92,8 @@ Interface principale :
   `choisirFichiers()` et `importerDans()` (sélection de fichiers ou de
   dossier en lecture, copiés dans le dossier courant, noms suffixés plutôt
   qu'écrasés), `exporterFichier()` (téléchargement), `partagerFichier()`.
-- `enregistrerOuvreur(categorie, fn)` / `ouvreurPour(nom)` : point
-  d'extension pour ouvrir un fichier dans une future application Pwavron.
-  Sans ouvreur enregistré, l'interface affiche les informations et le dit
-  honnêtement, elle n'invente pas de lecteur.
+- Ancien registre d'ouvreurs conservé pour compatibilité ; les nouvelles
+  intégrations passent par `packages/integrations`.
 - Erreurs normalisées en français, dossiers sensibles ou système bloqués
   par Chrome expliqués.
 
@@ -124,11 +124,12 @@ supprimable sans toucher à la coquille. Figures matplotlib récoltées
 en PNG affichables et exportables ; `input()` lit les lignes préparées
 dans la console. Aucun accès aux fichiers réels pour le code exécuté.
 
-Ouverture depuis le Gestionnaire de fichiers : le registre d'ouvreurs
-par extension de `packages/files` dépose la demande en stockage local
-même origine (`preparerOuverture`), l'Éditeur rouvre le dossier
-mémorisé ou l'espace interne, résout le chemin et enregistre au même
-endroit, sans écrasement silencieux si le fichier a changé ailleurs.
+Ouverture depuis le Gestionnaire de fichiers : le registre
+d'intégrations dépose la demande en stockage local même origine,
+l'Éditeur rouvre le dossier mémorisé ou l'espace interne, résout le
+chemin et enregistre au même endroit, sans écrasement silencieux si le
+fichier a changé ailleurs. Un bouton dossier ramène au Gestionnaire,
+avec confirmation si des modifications ne sont pas enregistrées.
 
 ## Convertisseur et modules optionnels par famille
 
@@ -139,7 +140,7 @@ documents, données, archives et texte. Le catalogue
 inclus (canvas et navigateur), ou module optionnel téléchargé
 explicitement avec poids et licence affichés, jamais précaché,
 cache propre `pwavron-beta-convertisseur-modules-v1`, supprimable,
-aucun CDN. Modules : données et archives (fflate, PapaParse,
+aucun CDN. Modules : données (fflate, PapaParse,
 js-yaml, nanotar, MIT, 120 994 octets), audio et vidéo (Mediabunny
 et encodeurs MP3/FLAC/AAC, MPL-2.0, 2 714 262 octets, WebCodecs du
 navigateur pour décoder et encoder Opus/Vorbis/VP9/H.264 selon
@@ -152,3 +153,76 @@ et d'entrées, annulation entre fichiers et sur la conversion média.
 Bureautique légère : contenu OOXML/ODF lu et écrit en ZIP de XML,
 mise en page complexe non fidèle, dit dans l'application ;
 LibreOffice WASM complet reste un module futur à évaluer.
+
+
+## Intégrations entre applications (`packages/integrations`)
+
+Registre partagé d'actions inter-applications, code original. Une
+application déclare une action avec `enregistrerActionInterApp` :
+identifiant, application, libellé, URL relative, extensions,
+catégories ou familles acceptées, sélection multiple ou dossiers
+acceptés, priorité et disponibilité. `declarerActionsIntegres()`
+déclare les actions de la suite : `editer` vers l'Éditeur,
+`convertir` vers le Convertisseur, `parcourir-archive` dans le
+Gestionnaire, et les points d'extension `lire-media` et
+`voir-galerie`, déclarés indisponibles tant que le lecteur
+multimédia et la galerie n'existent pas. Le Gestionnaire construit
+son menu d'actions, son appui long et son clic droit depuis
+`actionsPourEntrees(entrees)` : ajouter une application ne demande
+pas de modifier le Gestionnaire.
+
+`lancerActionInterApp(actionId, entrees, contexte)` dépose une
+demande en stockage local même origine, valable une heure, puis
+navigue vers l'application cible. La demande ne contient ni handle
+ni contenu de fichier, seulement la source (`reel` ou `interne`), le
+nom de la racine, les segments de chaque entrée, la pile courante et
+le contexte de retour. L'application cible lit
+`lireDemandeInterApp({ action })`, rouvre l'espace interne ou le
+dossier mémorisé `gestionnaire-fichiers` avec le module fichiers,
+demande l'autorisation Chrome sur geste si nécessaire, résout les
+segments et charge les fichiers. Le retour ramène au Gestionnaire,
+qui restaure la pile d'origine pour l'espace interne, ou après
+réautorisation du dossier mémorisé.
+
+Convertisseur : bouton Fichiers pour charger depuis le dossier
+mémorisé, l'espace interne ou l'import ; demande `convertir` chargée
+automatiquement quand l'autorisation le permet ; destination des
+résultats au choix, téléchargement, dossier du Gestionnaire dans le
+dossier d'origine, ou espace interne, nom proposé modifiable et
+conflit annoncé avant tout écrasement.
+
+Interactions communes : boutons icônes vectorielles avec
+`aria-label` et infobulle `title`, appui long tactile et clic droit
+souris ouvrant le même menu contextuel que le bouton d'actions,
+sélection de l'entrée au passage.
+
+## Archives (`packages/archives`)
+
+Moteur partagé par le Gestionnaire de fichiers et le Convertisseur,
+sans duplication. Lecture : ZIP, 7z, RAR, TAR, TAR.GZ et GZIP.
+Écriture et conversion : ZIP, 7z, TAR, TAR.GZ et GZIP ; aucune
+création RAR. Mots de passe réellement supportés : ZIP AES et
+ZipCrypto en lecture, ZIP AES en écriture, 7z AES en lecture et
+écriture, en-têtes 7z chiffrés compris ; RAR protégé en lecture.
+TAR, TAR.GZ et GZIP n'ont pas de mot de passe : en demander un est
+une erreur explicite. Le mot de passe n'est jamais stocké ni
+journalisé ; dans le Gestionnaire il reste en mémoire pour l'archive
+ouverte seulement, dans le Convertisseur les champs sont effacés
+après le lot.
+
+Module optionnel étiqueté de 1 956 202 octets licences comprises,
+jamais précaché : zip.js 2.31.0 (BSD-3-Clause) et 7z-wasm 1.2.0,
+7-Zip 24.09 (LGPL-2.1-or-later, restriction unRAR), versions
+épinglées, hébergées localement, aucun CDN. Téléchargement explicite
+dans le cache partagé `pwavron-beta-archives-zip2.31.0-7z1.2.0`,
+utilisé par les deux applications et supprimable depuis chacune ;
+les service workers ne servent les moteurs que depuis ce cache, ou
+pendant le téléchargement explicite signalé par en-tête. Sécurité :
+chemins validés contre la traversée et les liens, limites d'entrées,
+de taille par entrée, de taille totale et de ratio contre les
+bombes, conflits annoncés avant extraction, aucun écrasement
+silencieux. Gestionnaire : parcourir une archive comme un dossier,
+extraire ici ou vers l'espace interne, créer une archive depuis une
+sélection, ajouter à une archive ZIP, 7z, TAR ou TAR.GZ existante
+par réécriture. Convertisseur : conversion d'archives entre les
+formats d'écriture, mot de passe d'entrée et de sortie indépendants.

@@ -1,16 +1,17 @@
 import { enregistrerServiceWorker } from "../../packages/core/service-worker.js";
-import { EXTENSIONS_TEXTE } from "../../packages/editeur/types.js";
 import { VERSION, libelleCanal } from "../../packages/core/index.js";
 import { creerStockage } from "../../packages/storage/index.js";
 import {
   NOM_CORBEILLE, capacitesFichiers, categorieFichier, choisirDossier,
   choisirFichiers, demanderAutorisation, exporterFichier, filtrerEntrees,
   formaterTaille, importerDans, memoriserDossier, mettreALaCorbeille,
-  normaliserErreur, ouvreurPour, ouvrirEspaceInterne, partagerFichier,
-  preparerOuverture, enregistrerOuvreurPourExtensions,
+  normaliserErreur, ouvrirEspaceInterne, partagerFichier,
   relireDossierMemorise, resoudreDossier, resoudreEntree, trierEntrees,
   validerNom,
 } from "../../packages/files/index.js";
+import {
+  actionsPourEntrees, declarerActionsIntegres, lancerActionInterApp,
+} from "../../packages/integrations/index.js";
 
 const $ = (id) => document.getElementById(id);
 const stockage = creerStockage("gestionnaire-fichiers");
@@ -18,16 +19,9 @@ const reglages = { vue: "liste", tri: "nom", caches: false, ...stockage.lire("re
 const sauver = () => stockage.ecrire("reglages", reglages);
 const capacites = capacitesFichiers();
 
-// L'Éditeur ouvre les fichiers texte et code : la demande est déposée en
-// stockage local même origine, l'Éditeur rouvre le dossier ou l'espace
-// interne et résout le chemin, enregistrement au même endroit ensuite.
-enregistrerOuvreurPourExtensions(EXTENSIONS_TEXTE, (entree) => {
-  preparerOuverture({
-    nom: entree.nom, segments: entree.segments,
-    source: racine?.type ?? "interne", racineNom: racine?.nom ?? "",
-  });
-  location.href = "../editeur/";
-});
+// Registre partagé d'actions inter-applications : Éditeur, Convertisseur,
+// archives, futurs lecteur multimédia et galerie déclarés indisponibles.
+declarerActionsIntegres();
 
 $("version").textContent = `Canal ${libelleCanal()} · version ${VERSION}`;
 $("capacite").textContent = capacites.dossierDirect
@@ -41,6 +35,24 @@ let pile = [];              // segments du dossier courant depuis la racine
 let entrees = [];           // entrées du dossier courant
 let selection = new Set();  // noms sélectionnés dans le dossier courant
 let pressePapiers = null;   // { mode: "copier"|"couper", racine, segments: [[...]] }
+let vueArchive = null;      // { entree, octets, format, entrees, pile, motDePasse }
+let contexteRetour = null;  // pile à restaurer après retour d'une autre app
+const CACHE_ARCHIVES = "pwavron-beta-archives-zip2.31.0-7z1.2.0";
+const FICHIERS_MODULE_ARCHIVES = [
+  "../../packages/archives/vendor/zip-2.31.0.js",
+  "../../packages/archives/vendor/zip-LICENSE.txt",
+  "../../packages/archives/vendor/7zz-1.2.0.js",
+  "../../packages/archives/vendor/7zz-1.2.0.wasm",
+  "../../packages/archives/vendor/7zz-License.txt",
+  "../../packages/archives/vendor/7zz-unRarLicense.txt",
+];
+const POIDS_MODULE_ARCHIVES = 1956202;
+const EXTENSIONS_ARCHIVES = ["zip", "7z", "tar", "tar.gz", "tgz", "gz", "rar"];
+const extensionArchive = (nom = "") => {
+  const bas = nom.toLowerCase();
+  return EXTENSIONS_ARCHIVES.find((ext) => bas.endsWith(`.${ext}`)) ?? null;
+};
+const formaterPoids = (octets) => `${(octets / 1048576).toFixed(2)} Mo`;
 
 function message(texte = "", erreur = false) {
   $("message").textContent = texte;
@@ -70,6 +82,8 @@ function dialogue({ titre, corps = "", champ = null, ok = "Valider", danger = fa
     $("dialogue-champ-label").hidden = champ === null;
     if (champ !== null) {
       $("dialogue-champ-nom").textContent = champ.nom;
+      $("dialogue-champ").type = champ.type ?? "text";
+      $("dialogue-champ").autocomplete = champ.type === "password" ? "off" : "";
       $("dialogue-champ").value = champ.valeur ?? "";
     }
     $("dialogue-ok").textContent = ok;
@@ -91,6 +105,12 @@ const confirmer = (titre, corps, ok, danger = false) =>
   dialogue({ titre, corps, ok, danger }).then((r) => r === true);
 const demanderNom = (titre, valeur = "") =>
   dialogue({ titre, champ: { nom: "Nom", valeur }, ok: "Valider" });
+const demanderMotDePasse = (titre, corps = "") => dialogue({
+  titre,
+  corps: corps || "<p>Mot de passe utilisé seulement pour cette opération, jamais stocké ni journalisé. Laisser vide si l'archive n'est pas protégée.</p>",
+  champ: { nom: "Mot de passe", valeur: "", type: "password" },
+  ok: "Continuer",
+});
 
 // --- Icônes vectorielles par catégorie ---
 const ICONES = {
@@ -135,6 +155,7 @@ async function rafraichir() {
     return;
   }
   const noms = [racine.nom, ...pile];
+  if (vueArchive) noms.push(vueArchive.entree.nom, ...vueArchive.pile);
   noms.forEach((nom, index) => {
     if (index > 0) {
       const sep = document.createElement("span");
@@ -143,17 +164,27 @@ async function rafraichir() {
     const bouton = document.createElement("button");
     bouton.type = "button";
     bouton.textContent = index > 0 && pile[index - 1] === NOM_CORBEILLE ? "Corbeille" : nom;
-    bouton.addEventListener("click", () => { pile = pile.slice(0, index); rafraichir(); });
+    bouton.title = nom;
+    bouton.addEventListener("click", () => {
+      if (!vueArchive || index <= pile.length) {
+        vueArchive = null;
+        pile = pile.slice(0, index);
+      } else {
+        vueArchive.pile = vueArchive.pile.slice(0, index - pile.length - 1);
+      }
+      rafraichir();
+    });
     ariane.append(bouton);
   });
   try {
-    entrees = await (await dossierCourant()).lister();
+    entrees = vueArchive ? entreesArchiveCourantes()
+      : await (await dossierCourant()).lister();
   } catch (erreur) {
     entrees = [];
     signaler(erreur);
   }
   afficher();
-  $("coller").disabled = !pressePapiers;
+  $("coller").disabled = !pressePapiers || Boolean(vueArchive);
 }
 
 function afficher() {
@@ -166,13 +197,14 @@ function afficher() {
   liste.replaceChildren();
   for (const entree of visibles) {
     const ligne = document.createElement("div");
-    ligne.className = "entree" + (entree.kind === "directory" ? " dossier" : "");
+    ligne.className = "entree" + (entree.kind === "directory" ? " dossier" : "")
+      + (selection.has(entree.nom) ? " selectionnee" : "");
     ligne.innerHTML = `
       <input type="checkbox" aria-label="Sélectionner ${echapper(entree.nom)}">
       ${icone(entree)}
       <span class="infos"><span class="nom">${echapper(entree.nom)}</span>
       <span class="detail">${echapper(detail(entree))}</span></span>
-      <button type="button" class="actions">Actions</button>`;
+      <button type="button" class="actions" title="Actions pour ${echapper(entree.nom)}" aria-label="Actions pour ${echapper(entree.nom)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="19" r="1.8" fill="currentColor"/></svg></button>`;
     const caseSel = ligne.querySelector("input");
     caseSel.checked = selection.has(entree.nom);
     caseSel.addEventListener("change", () => {
@@ -182,33 +214,99 @@ function afficher() {
     ligne.querySelector(".infos").addEventListener("click", () => ouvrirEntree(entree));
     ligne.querySelector(".icone").addEventListener("click", () => ouvrirEntree(entree));
     ligne.querySelector(".actions").addEventListener("click", () => actionsEntree(entree));
+    // Appui long tactile et clic droit souris : même menu contextuel.
+    let minuteurLong = null;
+    let appuiLongDeclenche = false;
+    const annulerLong = () => { if (minuteurLong) clearTimeout(minuteurLong); minuteurLong = null; };
+    ligne.addEventListener("pointerdown", (evenement) => {
+      if (evenement.pointerType === "mouse" && evenement.button !== 0) return;
+      appuiLongDeclenche = false;
+      annulerLong();
+      minuteurLong = setTimeout(() => {
+        appuiLongDeclenche = true;
+        if (!selection.has(entree.nom)) {
+          selection.add(entree.nom);
+          caseSel.checked = true;
+          ligne.classList.add("selectionnee");
+          afficherSelection();
+        }
+        if (navigator.vibrate) navigator.vibrate(12);
+        actionsEntree(entree);
+      }, 550);
+    });
+    for (const type of ["pointerup", "pointercancel", "pointermove", "pointerleave"]) {
+      ligne.addEventListener(type, annulerLong);
+    }
+    ligne.addEventListener("click", (evenement) => {
+      if (!appuiLongDeclenche) return;
+      evenement.preventDefault();
+      evenement.stopPropagation();
+      appuiLongDeclenche = false;
+    }, true);
+    ligne.addEventListener("contextmenu", (evenement) => {
+      evenement.preventDefault();
+      if (!selection.has(entree.nom)) {
+        selection.add(entree.nom);
+        caseSel.checked = true;
+        ligne.classList.add("selectionnee");
+        afficherSelection();
+      }
+      actionsEntree(entree);
+    });
     liste.append(ligne);
   }
   $("vide").hidden = visibles.length > 0;
   if (!visibles.length) {
     $("vide").textContent = entrees.length
       ? "Rien ne correspond ici. Essayez une autre recherche, ou affichez les fichiers cachés."
-      : "Ce dossier est vide.";
+      : vueArchive ? "Cette archive ou ce dossier d'archive est vide." : "Ce dossier est vide.";
   }
 }
 
 function afficherSelection() {
   $("barre-selection").hidden = selection.size === 0;
+  $("sel-extraire").hidden = !vueArchive;
+  $("sel-convertir").hidden = Boolean(vueArchive);
+  $("sel-archiver").hidden = Boolean(vueArchive);
   $("selection-info").textContent = selection.size
     ? `${selection.size} élément${selection.size > 1 ? "s" : ""} sélectionné${selection.size > 1 ? "s" : ""}`
     : "";
 }
 
+function lancerAction(actionId, cibles) {
+  stockage.ecrire("contexte-retour", {
+    source: racine?.type ?? "interne", racineNom: racine?.nom ?? "",
+    pile: [...pile], horodatage: Date.now(),
+  });
+  lancerActionInterApp(actionId, cibles, {
+    source: racine?.type ?? "interne",
+    racineNom: racine?.nom ?? "",
+    pile: [...pile],
+    retour: { app: "gestionnaire-fichiers", url: "../gestionnaire-fichiers/", pile: [...pile] },
+  });
+}
+
 function ouvrirEntree(entree) {
+  if (vueArchive) {
+    if (entree.kind === "directory") {
+      vueArchive.pile = [...vueArchive.pile, entree.nom];
+      rafraichir();
+    } else {
+      actionsEntree(entree);
+    }
+    return;
+  }
   if (entree.kind === "directory") {
     pile = [...pile, entree.nom];
     rafraichir();
     return;
   }
-  const ouvreur = ouvreurPour(entree.nom);
-  if (ouvreur) { ouvreur(entree); return; }
-  // Pas encore de lecteur pour ce type : informations et actions,
-  // message honnête. Les fichiers texte s'ouvrent dans l'Éditeur.
+  if (extensionArchive(entree.nom)) { parcourirArchive(entree); return; }
+  const actions = actionsPourEntrees([entree]);
+  if (actions.some((action) => action.id === "editer")) {
+    lancerAction("editer", [entree]);
+    return;
+  }
   informations(entree, true);
 }
 
@@ -225,35 +323,67 @@ async function informations(entree, sansLecteur = false) {
   lignes.push(["Emplacement", [racine.nom, ...entree.segments].join(" / ")]);
   const corps = `<dl>${lignes.map(([k, v]) => `<dt>${echapper(k)}</dt><dd>${echapper(v)}</dd>`).join("")}</dl>`
     + (sansLecteur
-      ? "<p>Ce type de fichier ne peut pas encore être ouvert dans la suite : les fichiers texte et code s'ouvrent dans l'Éditeur, les autres lecteurs arriveront avec Musique, Galerie et Documents. En attendant, vous pouvez l'exporter ou le partager.</p>"
+      ? "<p>Ce type de fichier ne peut pas encore être lu directement : les fichiers texte et code s'ouvrent dans l'Éditeur, les archives se parcourent ici, et Convertir reste disponible dans le menu. Lecteur multimédia et galerie sont préparés dans le registre d'intégrations, pas encore construits.</p>"
       : "");
   await dialogue({ titre: "Informations", corps, ok: "Fermer", annuler: "Retour" });
 }
 
 async function actionsEntree(entree) {
+  const cibles = selection.size > 1 && selection.has(entree.nom)
+    ? entrees.filter((candidate) => selection.has(candidate.nom))
+    : [entree];
+  const titre = cibles.length > 1 ? `${cibles.length} éléments sélectionnés` : entree.nom;
+  const boutons = [];
+  const bouton = (action, libelle, danger = false) =>
+    boutons.push(`<button type="button" data-action="${action}"${danger ? ' class="danger"' : ""}>${libelle}</button>`);
+  if (vueArchive) {
+    bouton("extraire", "Extraire ici");
+    bouton("extraire-vers", "Extraire vers…");
+    bouton("infos", "Informations");
+  } else {
+    const actions = actionsPourEntrees(cibles);
+    if (cibles.length === 1 && actions.some((a) => a.id === "editer")) {
+      bouton("ouvrir", "Ouvrir dans l’Éditeur");
+    }
+    if (actions.some((a) => a.id === "convertir")) bouton("convertir", "Convertir");
+    if (cibles.length === 1 && extensionArchive(entree.nom)) {
+      bouton("parcourir-archive", "Parcourir l’archive");
+      bouton("extraire", "Extraire ici");
+      bouton("extraire-vers", "Extraire vers…");
+    }
+    bouton("creer-archive", "Créer une archive");
+    if (cibles.some((cible) => cible.kind === "file")) {
+      bouton("ajouter-archive", "Ajouter à une archive…");
+    }
+    bouton("infos", "Informations");
+    if (cibles.length === 1) bouton("renommer", "Renommer");
+    bouton("copier", "Copier");
+    bouton("couper", "Couper");
+    if (cibles.every((cible) => cible.kind === "file")) {
+      bouton("exporter", "Exporter");
+      bouton("partager", "Partager");
+    }
+    bouton("supprimer", "Supprimer", true);
+  }
   const choix = await dialogue({
-    titre: entree.nom,
-    corps: `<p>${echapper(detail(entree))}</p>
-      <div class="dialogue-boutons">
-        ${entree.kind === "file" && ouvreurPour(entree.nom) ? '<button type="button" data-action="ouvrir">Ouvrir dans l’Éditeur</button>' : ""}
-        <button type="button" data-action="infos">Informations</button>
-        <button type="button" data-action="renommer">Renommer</button>
-        <button type="button" data-action="copier">Copier</button>
-        <button type="button" data-action="couper">Couper</button>
-        ${entree.kind === "file" ? '<button type="button" data-action="exporter">Exporter</button><button type="button" data-action="partager">Partager</button>' : ""}
-        <button type="button" data-action="supprimer" class="danger">Supprimer</button>
-      </div>`,
+    titre,
+    corps: `<p>${echapper(cibles.length > 1 ? "Actions sur la sélection" : detail(entree))}</p>
+      <div class="dialogue-boutons">${boutons.join("")}</div>`,
     ok: "Fermer",
     annuler: "Retour",
   });
-  // Les boutons d'action ferment le dialogue avec leur action comme valeur,
-  // résolue telle quelle par dialogue().
-  if (typeof choix === "string") await executerAction(choix, [entree]);
+  if (typeof choix === "string") await executerAction(choix, cibles);
 }
 
 async function executerAction(action, cibles) {
   try {
-    if (action === "ouvrir") { const ouvreur = ouvreurPour(cibles[0].nom); if (ouvreur) ouvreur(cibles[0]); }
+    if (action === "ouvrir") lancerAction("editer", cibles);
+    else if (action === "convertir") lancerAction("convertir", cibles.filter((c) => c.kind === "file"));
+    else if (action === "parcourir-archive") await parcourirArchive(cibles[0]);
+    else if (action === "extraire") await extraireCibles(cibles, "courant");
+    else if (action === "extraire-vers") await extraireCibles(cibles, "choisi");
+    else if (action === "creer-archive") await creerArchiveDepuis(cibles);
+    else if (action === "ajouter-archive") await ajouterAArchive(cibles);
     else if (action === "infos") await informations(cibles[0]);
     else if (action === "renommer") {
       const nouveau = await demanderNom("Renommer", cibles[0].nom);
@@ -283,6 +413,345 @@ async function executerAction(action, cibles) {
       await supprimer(cibles);
     }
   } catch (erreur) { signaler(erreur); }
+}
+
+
+// --- Archives : module optionnel partagé avec le Convertisseur ---
+
+let moteurArchivesCache = null;
+
+async function moduleArchivesInstalle() {
+  try {
+    const cache = await caches.open(CACHE_ARCHIVES);
+    for (const fichier of FICHIERS_MODULE_ARCHIVES) {
+      if (!(await cache.match(new URL(fichier, location.href)))) return false;
+    }
+    return true;
+  } catch { return false; }
+}
+
+async function assurerModuleArchives() {
+  if (await moduleArchivesInstalle()) return true;
+  const choix = await dialogue({
+    titre: "Module archives requis",
+    corps: `<p>ZIP, 7z, TAR, TAR.GZ, GZIP et RAR en lecture, mots de passe ZIP AES et 7z compris.</p>
+      <p>${formaterPoids(POIDS_MODULE_ARCHIVES)} · zip.js BSD-3-Clause · 7z-wasm LGPL-2.1-or-later (restriction unRAR : aucune création RAR). Téléchargé une fois, hébergé localement, aucun CDN, supprimable ensuite.</p>
+      <div class="dialogue-boutons"><button type="button" data-action="telecharger">Télécharger le module</button></div>`,
+    ok: "Annuler",
+    annuler: "Retour",
+  });
+  if (choix !== "telecharger") return false;
+  const cache = await caches.open(CACHE_ARCHIVES);
+  for (const fichier of FICHIERS_MODULE_ARCHIVES) {
+    const url = new URL(fichier, location.href);
+    const reponse = await fetch(url, { cache: "no-cache", headers: { "x-pwavron-module": "telechargement" } });
+    if (!reponse.ok) throw new Error(`Téléchargement du module archives impossible (${reponse.status}).`);
+    await cache.put(url, reponse);
+  }
+  message("Module archives installé, utilisable hors connexion.");
+  return true;
+}
+
+async function moteurArchives() {
+  if (!await assurerModuleArchives()) throw new Error("Module archives non téléchargé.");
+  moteurArchivesCache ??= await import("../../packages/archives/index.js");
+  return moteurArchivesCache;
+}
+
+async function gererModuleArchives() {
+  const installe = await moduleArchivesInstalle();
+  const choix = await dialogue({
+    titre: "Module archives",
+    corps: `<p>ZIP, 7z, TAR, TAR.GZ, GZIP et RAR en lecture. Mots de passe ZIP AES et 7z, en-têtes 7z chiffrés compris.</p>
+      <p>${formaterPoids(POIDS_MODULE_ARCHIVES)} · zip.js 2.31.0 BSD-3-Clause · 7z-wasm 1.2.0 LGPL-2.1-or-later, restriction unRAR. État : ${installe ? "installé" : "non installé"}.</p>
+      <div class="dialogue-boutons">${installe
+        ? '<button type="button" data-action="supprimer" class="danger">Supprimer le module</button>'
+        : '<button type="button" data-action="telecharger">Télécharger le module</button>'}</div>`,
+    ok: "Fermer",
+    annuler: "Retour",
+  });
+  if (choix === "telecharger") await assurerModuleArchives();
+  if (choix === "supprimer") {
+    const cache = await caches.open(CACHE_ARCHIVES);
+    for (const fichier of FICHIERS_MODULE_ARCHIVES) {
+      await cache.delete(new URL(fichier, location.href));
+    }
+    moteurArchivesCache = null;
+    message("Module archives supprimé.");
+  }
+}
+
+function normaliserEntreesArchive(resultat) {
+  const brutes = Array.isArray(resultat) ? resultat : (resultat?.entrees ?? []);
+  const parChemin = new Map();
+  for (const brute of brutes) {
+    const chemin = String(brute.chemin ?? brute.nom ?? "").replace(/\\/g, "/").replace(/^\/+/, "");
+    if (!chemin) continue;
+    const segments = chemin.split("/").filter(Boolean);
+    const dossier = Boolean(brute.dossier ?? brute.estDossier
+      ?? brute.kind === "directory" ?? chemin.endsWith("/"));
+    for (let i = 1; i < segments.length; i++) {
+      const parent = segments.slice(0, i).join("/");
+      if (!parChemin.has(parent)) {
+        parChemin.set(parent, { chemin: parent, segments: segments.slice(0, i),
+          nom: segments[i - 1], kind: "directory", taille: 0, archive: true });
+      }
+    }
+    parChemin.set(segments.join("/"), {
+      chemin: segments.join("/"), segments, nom: segments[segments.length - 1],
+      kind: dossier ? "directory" : "file", taille: brute.taille ?? brute.tailleDecompressee ?? 0,
+      modifieLe: brute.modifieLe ?? null, archive: true,
+      chiffre: Boolean(brute.chiffre),
+    });
+  }
+  return [...parChemin.values()];
+}
+
+function entreesArchiveCourantes() {
+  const prefixe = vueArchive.pile;
+  return vueArchive.entrees.filter((entree) =>
+    entree.segments.length === prefixe.length + 1
+    && prefixe.every((segment, index) => entree.segments[index] === segment));
+}
+
+async function lireOctetsEntree(entree) {
+  const fichier = await (await dossierCourant()).lireFichier(entree);
+  return new Uint8Array(await fichier.arrayBuffer());
+}
+
+async function parcourirArchive(entree) {
+  const archives = await moteurArchives();
+  const octets = await lireOctetsEntree(entree);
+  let motDePasse = "";
+  for (let essai = 0; essai < 3; essai++) {
+    try {
+      const resultat = await archives.listerArchive(octets, entree.nom,
+        { motDePasse: motDePasse || undefined });
+      if (resultat?.protege && !motDePasse) {
+        const saisi = await demanderMotDePasse("Archive protégée",
+          `<p>« ${echapper(entree.nom)} » contient des fichiers chiffrés. Mot de passe en mémoire pour cette archive seulement, jamais stocké ni journalisé.</p>`);
+        if (saisi === null) { message("Ouverture de l'archive annulée."); return; }
+        motDePasse = saisi;
+        // Relire pour valider le mot de passe avant d'ouvrir la vue.
+        await archives.listerArchive(octets, entree.nom, { motDePasse });
+      }
+      vueArchive = {
+        entree, octets, format: resultat?.format ?? extensionArchive(entree.nom),
+        entrees: normaliserEntreesArchive(resultat), pile: [],
+        motDePasse: motDePasse || undefined,
+      };
+      message(`Archive « ${entree.nom} » ouverte : ${vueArchive.entrees.filter((e) => e.kind === "file").length} fichier(s).`);
+      await rafraichir();
+      return;
+    } catch (erreur) {
+      const texte = normaliserErreur(erreur).message;
+      if (!/mot de passe|password|chiffr/i.test(texte) || essai === 2) throw erreur;
+      const saisi = await demanderMotDePasse("Archive protégée",
+        `<p>« ${echapper(entree.nom)} » demande un mot de passe. Il reste en mémoire pour cette archive seulement, jamais stocké ni journalisé.</p>`);
+      if (saisi === null) { message("Ouverture de l'archive annulée."); return; }
+      motDePasse = saisi;
+    }
+  }
+}
+
+async function collecterFichiers(cibles) {
+  const fichiers = [];
+  async function visiter(entree, prefixe) {
+    if (entree.kind === "file") {
+      const fichier = await racine.lireFichier(entree);
+      fichiers.push({ chemin: [...prefixe, entree.nom].join("/"),
+        donnees: new Uint8Array(await fichier.arrayBuffer()) });
+      return;
+    }
+    const dossier = await resoudreDossier(racine, entree.segments);
+    for (const enfant of await dossier.lister()) {
+      await visiter(enfant, [...prefixe, entree.nom]);
+    }
+  }
+  for (const cible of cibles) await visiter(cible, []);
+  return fichiers;
+}
+
+function nomArchivePropose(cibles, format) {
+  const base = cibles.length === 1
+    ? cibles[0].nom.replace(/\.[^.]+$/, "")
+    : "archive";
+  return `${base || "archive"}.${format}`;
+}
+
+async function creerArchiveDepuis(cibles) {
+  const archives = await moteurArchives();
+  const format = await dialogue({
+    titre: "Créer une archive",
+    corps: `<p>Format de l'archive. Mot de passe possible pour ZIP (AES) et 7z, en-têtes chiffrés compris pour 7z. TAR, TAR.GZ et GZIP n'ont pas de mot de passe.</p>
+      <div class="dialogue-boutons">
+        <button type="button" data-action="zip">ZIP</button>
+        <button type="button" data-action="7z">7z</button>
+        <button type="button" data-action="tar">TAR</button>
+        <button type="button" data-action="tar.gz">TAR.GZ</button>
+        <button type="button" data-action="gz">GZIP</button>
+      </div>`,
+    ok: "Annuler",
+    annuler: "Retour",
+  });
+  if (!["zip", "7z", "tar", "tar.gz", "gz"].includes(format)) return;
+  const nom = await demanderNom("Nom de l'archive", nomArchivePropose(cibles, format));
+  if (nom === null) return;
+  validerNom(nom);
+  let motDePasse;
+  let chiffrerEnTetes = false;
+  if (format === "zip" || format === "7z") {
+    const saisi = await demanderMotDePasse("Mot de passe de l'archive",
+      "<p>Laisser vide pour une archive sans mot de passe. Jamais stocké ni journalisé.</p>");
+    if (saisi === null) return;
+    motDePasse = saisi || undefined;
+    if (format === "7z" && motDePasse) {
+      chiffrerEnTetes = await confirmer("Chiffrer aussi les noms ?",
+        "<p>Avec les en-têtes chiffrés, même la liste des fichiers demande le mot de passe.</p>",
+        "Chiffrer les noms");
+    }
+  }
+  const dossier = await dossierCourant();
+  if (await dossier.existe(nom)) {
+    const ecraser = await confirmer("Écraser l'archive existante ?",
+      `<p>« ${echapper(nom)} » existe déjà ici.</p>`, "Écraser", true);
+    if (!ecraser) { message("Création annulée, rien n'a été écrasé."); return; }
+  }
+  const fichiers = await collecterFichiers(cibles);
+  const resultat = await archives.creerArchive(fichiers, format,
+    { motDePasse, chiffrerEnTetes });
+  const donnees = resultat instanceof Blob ? resultat
+    : new Blob([resultat.donnees ?? resultat]);
+  await dossier.ecrireFichier(nom, donnees, { ecraser: true });
+  message(`Archive « ${nom} » créée${motDePasse ? " avec mot de passe" : ""}.`);
+  await rafraichir();
+}
+
+async function ajouterAArchive(cibles) {
+  const archives = await moteurArchives();
+  const candidates = entrees.filter((entree) => entree.kind === "file"
+    && ["zip", "7z", "tar", "tar.gz", "tgz"].includes(extensionArchive(entree.nom))
+    && !cibles.some((cible) => cible.nom === entree.nom));
+  if (!candidates.length) {
+    message("Aucune archive modifiable dans ce dossier. Crée d'abord une archive ZIP, 7z, TAR ou TAR.GZ.", true);
+    return;
+  }
+  const choix = await dialogue({
+    titre: "Ajouter à une archive",
+    corps: `<p>Archive de destination. GZIP et RAR ne sont pas modifiables ici.</p>
+      <div class="dialogue-boutons">${candidates.map((entree) =>
+        `<button type="button" data-action="archive:${echapper(entree.nom)}">${echapper(entree.nom)}</button>`).join("")}</div>`,
+    ok: "Annuler",
+    annuler: "Retour",
+  });
+  if (typeof choix !== "string" || !choix.startsWith("archive:")) return;
+  const cible = candidates.find((entree) => entree.nom === choix.slice(8));
+  if (!cible) return;
+  const format = extensionArchive(cible.nom);
+  let motDePasse;
+  if (format === "zip" || format === "7z") {
+    const saisi = await demanderMotDePasse("Mot de passe de l'archive",
+      "<p>Laisser vide si elle n'est pas protégée. Jamais stocké ni journalisé.</p>");
+    if (saisi === null) return;
+    motDePasse = saisi || undefined;
+  }
+  const octets = await lireOctetsEntree(cible);
+  const fichiers = await collecterFichiers(cibles.filter((c) => c.nom !== cible.nom));
+  const resultat = await archives.ajouterArchive(octets, cible.nom, fichiers,
+    { motDePasse });
+  const donnees = resultat instanceof Blob ? resultat
+    : new Blob([resultat.donnees ?? resultat]);
+  await (await dossierCourant()).ecrireFichier(cible.nom, donnees, { ecraser: true });
+  message(`${fichiers.length} fichier(s) ajouté(s) à « ${cible.nom} ».`);
+  await rafraichir();
+}
+
+async function destinationExtraction(mode) {
+  if (mode === "courant") return dossierCourant();
+  const choix = await dialogue({
+    titre: "Extraire vers…",
+    corps: `<p>Destination de l'extraction.</p>
+      <div class="dialogue-boutons">
+        <button type="button" data-action="courant">Dossier de l'archive</button>
+        <button type="button" data-action="interne">Espace interne</button>
+      </div>`,
+    ok: "Annuler",
+    annuler: "Retour",
+  });
+  if (choix === "courant") return dossierCourant();
+  if (choix === "interne") return ouvrirEspaceInterne();
+  return null;
+}
+
+async function extraireCibles(cibles, mode) {
+  const archives = await moteurArchives();
+  let octets;
+  let nomArchive;
+  let motDePasse;
+  let chemins;
+  if (vueArchive) {
+    octets = vueArchive.octets;
+    nomArchive = vueArchive.entree.nom;
+    motDePasse = vueArchive.motDePasse;
+    chemins = cibles.flatMap((cible) => cible.kind === "directory"
+      ? vueArchive.entrees.filter((e) => e.kind === "file"
+          && e.chemin.startsWith(`${cible.chemin}/`)).map((e) => e.chemin)
+      : [cible.chemin]);
+  } else {
+    const cible = cibles[0];
+    octets = await lireOctetsEntree(cible);
+    nomArchive = cible.nom;
+    chemins = undefined;
+    const format = extensionArchive(cible.nom);
+    if (["zip", "7z", "rar"].includes(format)) {
+      const saisi = await demanderMotDePasse("Mot de passe de l'archive",
+        "<p>Laisser vide si elle n'est pas protégée. Jamais stocké ni journalisé.</p>");
+      if (saisi === null) return;
+      motDePasse = saisi || undefined;
+    }
+  }
+  const destination = await destinationExtraction(mode);
+  if (!destination) return;
+  const resultat = await archives.extraireArchive(octets, nomArchive,
+    { motDePasse, chemins });
+  const fichiers = (Array.isArray(resultat) ? resultat : (resultat?.entrees ?? resultat?.fichiers ?? [])).filter((f) => !f.dossier);
+  if (!fichiers.length) { message("Rien à extraire.", true); return; }
+  // Conflits annoncés avant toute écriture.
+  const conflits = [];
+  for (const fichier of fichiers) {
+    const segments = String(fichier.chemin).split("/").filter(Boolean);
+    let dossier = destination;
+    let existe = false;
+    for (const segment of segments.slice(0, -1)) {
+      if (!await dossier.existe(segment)) break;
+      dossier = await dossier.sousDossier(segment);
+      if (segment === segments[segments.length - 2]) {
+        existe = await dossier.existe(segments[segments.length - 1]);
+      }
+    }
+    if (segments.length === 1) existe = await destination.existe(segments[0]);
+    if (existe) conflits.push(fichier.chemin);
+  }
+  let ecraser = false;
+  if (conflits.length) {
+    ecraser = await confirmer("Écraser les fichiers existants ?",
+      `<p>Ces fichiers existent déjà à destination : ${conflits.map((n) => `« ${echapper(n)} »`).join(", ")}.</p>`,
+      "Écraser", true);
+    if (!ecraser) { message("Extraction annulée, rien n'a été écrasé."); return; }
+  }
+  for (const fichier of fichiers) {
+    const segments = String(fichier.chemin).split("/").filter(Boolean);
+    let dossier = destination;
+    for (const segment of segments.slice(0, -1)) {
+      dossier = await dossier.sousDossier(segment, { creer: true });
+    }
+    const donnees = fichier.donnees instanceof Blob ? fichier.donnees
+      : new Blob([fichier.donnees]);
+    await dossier.ecrireFichier(segments[segments.length - 1], donnees,
+      { ecraser: true });
+  }
+  message(`${fichiers.length} fichier(s) extrait(s) de « ${nomArchive} ».`);
+  if (!vueArchive) await rafraichir();
 }
 
 async function supprimer(cibles) {
@@ -344,7 +813,11 @@ async function coller() {
 // --- Sources ---
 async function ouvrirRacine(dossier, annonce) {
   racine = dossier;
-  pile = [];
+  vueArchive = null;
+  pile = contexteRetour?.source === dossier.type ? [...(contexteRetour.pile ?? [])] : [];
+  if (pile.length) annonce += ` Retour au dossier ${pile.join(" / ")}.`;
+  contexteRetour = null;
+  stockage.ecrire("contexte-retour", null);
   message(annonce);
   await rafraichir();
 }
@@ -440,6 +913,10 @@ $("vue").addEventListener("click", () => {
 });
 afficherVue();
 const ciblesSelection = () => entrees.filter((entree) => selection.has(entree.nom));
+$("sel-convertir").addEventListener("click", () => executerAction("convertir", ciblesSelection()));
+$("sel-archiver").addEventListener("click", () => executerAction("creer-archive", ciblesSelection()));
+$("sel-extraire").addEventListener("click", () => executerAction("extraire", ciblesSelection()));
+$("module-archives").addEventListener("click", () => gererModuleArchives().catch(signaler));
 $("sel-copier").addEventListener("click", () => executerAction("copier", ciblesSelection()));
 $("sel-couper").addEventListener("click", () => executerAction("couper", ciblesSelection()));
 $("sel-exporter").addEventListener("click", () => executerAction("exporter", ciblesSelection()));
@@ -448,6 +925,19 @@ $("sel-annuler").addEventListener("click", () => { selection.clear(); afficher()
 
 // Dossier mémorisé proposé à la réouverture, autorisation sur geste.
 (async () => {
+  const retour = stockage.lire("contexte-retour", null);
+  if (retour && Date.now() - (retour.horodatage ?? 0) < 3600000) {
+    contexteRetour = retour;
+    if (retour.source === "interne") {
+      try {
+        await ouvrirRacine(await ouvrirEspaceInterne(),
+          "Retour au Gestionnaire de fichiers.");
+        return;
+      } catch { contexteRetour = null; }
+    } else {
+      message("Retour au Gestionnaire : rouvre le dossier mémorisé pour retrouver le dossier d'origine.");
+    }
+  }
   const nom = stockage.lire("dossier-memorise", null);
   if (nom && capacites.dossierDirect) {
     $("rouvrir-dossier").hidden = false;

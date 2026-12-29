@@ -3,7 +3,13 @@
 
 import { VERSION, libelleCanal } from "../../packages/core/index.js";
 import { creerStockage } from "../../packages/storage/index.js";
-import { exporterFichier, formaterTaille } from "../../packages/files/index.js";
+import {
+  choisirFichiers, demanderAutorisation, exporterFichier, formaterTaille,
+  normaliserErreur, ouvrirEspaceInterne, relireDossierMemorise,
+  resoudreDossier, resoudreEntree, validerNom,
+} from "../../packages/files/index.js";
+import { CLE_DEMANDE_INTER_APP, lireDemandeInterApp }
+  from "../../packages/integrations/index.js";
 import { FORMATS, MODULES, MIME, extensionDe, formatDe, nomSortie, sortiesPour }
   from "../../packages/convertisseur/catalogue.js";
 import * as C from "../../packages/convertisseur/conversions.js";
@@ -11,19 +17,25 @@ import * as C from "../../packages/convertisseur/conversions.js";
 const $ = (id) => document.getElementById(id);
 const stockage = creerStockage("convertisseur");
 const CACHE_MODULES = "pwavron-beta-convertisseur-modules-v1";
+const CACHE_ARCHIVES = "pwavron-beta-archives-zip2.31.0-7z1.2.0";
+const cachePourModule = (id) => id === "archives" ? CACHE_ARCHIVES : CACHE_MODULES;
 const LIMITE_FICHIER = 512 * 1024 * 1024;
 
 $("version").textContent = `Canal ${libelleCanal()} · version ${VERSION}`;
 $("credits-texte").textContent =
   "Mediabunny et encodeurs MP3/FLAC/AAC (MPL-2.0), ImageMagick via magick-wasm "
   + "(Apache-2.0, délégués LGPL), pdf-lib (MIT), PDF.js (Apache-2.0), "
-  + "fflate, PapaParse, js-yaml et nanotar (MIT). Versions épinglées, "
+  + "fflate, PapaParse, js-yaml et nanotar (MIT), zip.js (BSD-3-Clause) "
+  + "et 7z-wasm (LGPL-2.1-or-later, lecture RAR seulement). Versions épinglées, "
   + "hébergées localement, aucun CDN. Détail dans docs/CREDITS.md du dépôt.";
 
 const file = []; // { fichier, sortie, etat, resultat, element... }
 let annulation = false;
 let conversionMediaEnCours = null;
 const moteurs = {};
+let contexteDemande = null;
+let sourceChargee = null; // { racine, pile, source, entrees }
+let enregistrementEnCours = null;
 
 function statut(message) { $("statut").textContent = message; }
 function formaterPoids(octets) {
@@ -36,7 +48,7 @@ function formaterPoids(octets) {
 async function moduleInstalle(id) {
   if (id === "base") return true;
   try {
-    const cache = await caches.open(CACHE_MODULES);
+    const cache = await caches.open(cachePourModule(id));
     for (const fichier of MODULES[id].fichiers) {
       if (!(await cache.match(new URL(fichier, location.href)))) return false;
     }
@@ -49,10 +61,10 @@ async function telechargerModule(id, bouton) {
   bouton.disabled = true;
   statut(`Téléchargement du module ${module.nom} (${formaterPoids(module.poidsOctets)})…`);
   try {
-    const cache = await caches.open(CACHE_MODULES);
+    const cache = await caches.open(cachePourModule(id));
     for (const fichier of module.fichiers) {
       const url = new URL(fichier, location.href);
-      const reponse = await fetch(url, { cache: "no-cache" });
+      const reponse = await fetch(url, { cache: "no-cache", headers: { "x-pwavron-module": "telechargement" } });
       if (!reponse.ok) throw new Error(`Téléchargement impossible (${reponse.status}).`);
       await cache.put(url, reponse);
     }
@@ -66,7 +78,7 @@ async function telechargerModule(id, bouton) {
 }
 
 async function supprimerModule(id) {
-  const cache = await caches.open(CACHE_MODULES);
+  const cache = await caches.open(cachePourModule(id));
   for (const fichier of MODULES[id].fichiers) {
     await cache.delete(new URL(fichier, location.href));
   }
@@ -201,14 +213,26 @@ function afficherFile() {
     select.addEventListener("change", () => { element.sortie = select.value; });
     droite.append(select);
     if (element.resultat) {
+      const enregistrer = document.createElement("button");
+      enregistrer.type = "button";
+      enregistrer.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M8 3v5h8V3M8 21v-7h8v7"/></svg><span>Enregistrer</span>';
+      enregistrer.title = "Enregistrer dans la destination choisie";
+      enregistrer.setAttribute("aria-label", `Enregistrer ${element.resultat.nom}`);
+      enregistrer.addEventListener("click", () => preparerEnregistrement(element));
       const telecharger = document.createElement("button");
-      telecharger.type = "button"; telecharger.textContent = "Télécharger";
+      telecharger.type = "button";
+      telecharger.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3"/></svg><span>Télécharger</span>';
+      telecharger.title = "Télécharger le résultat";
+      telecharger.setAttribute("aria-label", `Télécharger ${element.resultat.nom}`);
       telecharger.addEventListener("click", () =>
         exporterFichier(element.resultat.blob, element.resultat.nom));
-      droite.append(telecharger);
+      droite.append(enregistrer, telecharger);
     }
     const retirer = document.createElement("button");
-    retirer.type = "button"; retirer.textContent = "Retirer";
+    retirer.type = "button";
+    retirer.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg><span>Retirer</span>';
+    retirer.title = "Retirer de la file";
+    retirer.setAttribute("aria-label", `Retirer ${element.fichier.name}`);
     retirer.addEventListener("click", () => { file.splice(index, 1); afficherFile(); });
     droite.append(retirer);
     li.append(gauche, droite);
@@ -272,6 +296,10 @@ async function convertir(element) {
   if (famille === "Images") return convertirImageMagick(fichier, sortie);
   if (famille === "Audio" || famille === "Vidéo") {
     return convertirMedia(fichier, sortie, progres);
+  }
+  const formatsArchives = ["zip", "7z", "tar", "tar.gz", "gz", "rar"];
+  if (formatsArchives.includes(ext) && formatsArchives.includes(sortie)) {
+    return convertirArchive(fichier, sortie);
   }
   if (ext === "pdf") return convertirPdf(fichier, sortie, progres);
   if (sortie === "pdf") return texteVersPdf(await texteDuFichier(fichier, ext), fichier.name);
@@ -616,6 +644,198 @@ async function convertirPdf(fichier, sortie, progres) {
   return new Blob([C.ecrireZipStocke(entrees)], { type: MIME.zip });
 }
 
+
+// ---------- Intégrations Gestionnaire de fichiers ----------
+
+async function racinePourSource(source, { demander = false } = {}) {
+  if (source === "interne") return ouvrirEspaceInterne();
+  const racine = await relireDossierMemorise("gestionnaire-fichiers");
+  if (!racine) throw new Error("Aucun dossier du Gestionnaire n'est mémorisé. Ouvre-le d'abord dans le Gestionnaire de fichiers.");
+  if (!await demanderAutorisation(racine.handle)) {
+    if (!demander) throw new Error("Autorisation du dossier à redonner : touche « Fichiers » puis « Dossier du Gestionnaire ».");
+    throw new Error("Autorisation refusée pour le dossier du Gestionnaire.");
+  }
+  return racine;
+}
+
+async function chargerDemande(demande, { demander = false } = {}) {
+  const racine = await racinePourSource(demande.source, { demander });
+  const fichiers = [];
+  for (const info of demande.entrees ?? []) {
+    const { entree } = await resoudreEntree(racine, info.segments);
+    if (entree.kind !== "file") continue;
+    fichiers.push(await racine.lireFichier(entree));
+  }
+  if (!fichiers.length) throw new Error("Aucun fichier chargeable dans la demande du Gestionnaire.");
+  ajouterFichiers(fichiers);
+  contexteDemande = demande;
+  sourceChargee = { racine, pile: demande.pile ?? [], source: demande.source };
+  if (demande.source === "reel") $("destination").value = "gestionnaire";
+  else if (demande.source === "interne") $("destination").value = "interne";
+  $("barre-retour").hidden = false;
+  $("retour-info").textContent = `${fichiers.length} fichier(s) chargé(s) depuis ${demande.racineNom || "le Gestionnaire"}.`;
+  $("retour-gestionnaire").href = demande.retour?.url ?? "../gestionnaire-fichiers/";
+  try { localStorage.removeItem(CLE_DEMANDE_INTER_APP); } catch { /* sans gravité */ }
+  statut(`${fichiers.length} fichier(s) chargé(s) depuis le Gestionnaire. Choisis les formats de sortie puis Convertir.`);
+}
+
+async function listerRecursif(racine, pile = [], limite = 500) {
+  const resultat = [];
+  async function visiter(segments) {
+    if (resultat.length >= limite) return;
+    const dossier = await resoudreDossier(racine, segments);
+    for (const entree of await dossier.lister()) {
+      if (entree.nom.startsWith(".")) continue;
+      if (entree.kind === "directory") await visiter(entree.segments);
+      else if (formatDe(entree.nom)) resultat.push(entree);
+      if (resultat.length >= limite) return;
+    }
+  }
+  await visiter(pile);
+  return resultat;
+}
+
+async function afficherSource(source) {
+  const liste = $("source-liste");
+  liste.replaceChildren();
+  $("source-charger").disabled = true;
+  $("source-info").textContent = "Lecture…";
+  try {
+    const racine = await racinePourSource(source, { demander: true });
+    const pile = contexteDemande?.source === source ? (contexteDemande.pile ?? []) : [];
+    const entrees = await listerRecursif(racine, pile);
+    sourceChargee = { racine, pile, source, entrees };
+    $("source-info").textContent = entrees.length
+      ? `${entrees.length} fichier(s) convertible(s) dans ${racine.nom}${pile.length ? " / " + pile.join(" / ") : ""}. Coche ceux à charger.`
+      : `Aucun fichier convertible trouvé dans ${racine.nom}.`;
+    for (const entree of entrees) {
+      const ligne = document.createElement("label");
+      ligne.className = "source-entree";
+      const coche = document.createElement("input");
+      coche.type = "checkbox";
+      coche.dataset.segments = JSON.stringify(entree.segments);
+      coche.addEventListener("change", () => {
+        $("source-charger").disabled = ![...liste.querySelectorAll("input")]
+          .some((input) => input.checked);
+      });
+      const nom = document.createElement("span");
+      nom.textContent = entree.segments.join(" / ");
+      nom.title = nom.textContent;
+      const taille = document.createElement("small");
+      taille.textContent = formaterTaille(entree.taille);
+      ligne.append(coche, nom, taille);
+      liste.append(ligne);
+    }
+  } catch (erreur) {
+    $("source-info").textContent = normaliserErreur(erreur).message;
+  }
+}
+
+$("charger-gestionnaire").addEventListener("click", () => {
+  $("panneau-fichiers").hidden = false;
+  $("source-info").textContent = "Choisis la source.";
+});
+$("source-fermer").addEventListener("click", () => { $("panneau-fichiers").hidden = true; });
+$("source-gestionnaire").addEventListener("click", () => afficherSource("reel"));
+$("source-interne").addEventListener("click", () => afficherSource("interne"));
+$("source-import").addEventListener("click", () => {
+  $("panneau-fichiers").hidden = true;
+  $("entree-fichiers").click();
+});
+$("source-charger").addEventListener("click", async () => {
+  if (!sourceChargee?.racine) return;
+  try {
+    const coches = [...$("source-liste").querySelectorAll("input")]
+      .filter((input) => input.checked);
+    const fichiers = [];
+    for (const coche of coches) {
+      const segments = JSON.parse(coche.dataset.segments);
+      const { entree } = await resoudreEntree(sourceChargee.racine, segments);
+      fichiers.push(await sourceChargee.racine.lireFichier(entree));
+    }
+    ajouterFichiers(fichiers);
+    $("panneau-fichiers").hidden = true;
+    statut(`${fichiers.length} fichier(s) chargé(s).`);
+  } catch (erreur) {
+    statut(normaliserErreur(erreur).message, true);
+  }
+});
+
+function preparerEnregistrement(element) {
+  enregistrementEnCours = element;
+  $("enregistrer-nom").value = element.resultat.nom;
+  const destination = $("destination").value;
+  $("enregistrer-info").textContent = destination === "gestionnaire"
+    ? "Destination : dossier mémorisé du Gestionnaire de fichiers, dans le dossier d'origine si connu."
+    : destination === "interne"
+      ? "Destination : espace interne Pwavron."
+      : "Destination : téléchargement du navigateur.";
+  $("enregistrer-ecraser").hidden = true;
+  $("panneau-enregistrer").hidden = false;
+}
+
+async function enregistrerResultat(ecraser = false) {
+  const element = enregistrementEnCours;
+  if (!element?.resultat) return;
+  let nom;
+  try { nom = validerNom($("enregistrer-nom").value); }
+  catch (erreur) { $("enregistrer-info").textContent = normaliserErreur(erreur).message; return; }
+  const destination = $("destination").value;
+  try {
+    if (destination === "telechargement") {
+      exporterFichier(element.resultat.blob, nom);
+      $("panneau-enregistrer").hidden = true;
+      statut(`« ${nom} » téléchargé.`);
+      return;
+    }
+    const source = destination === "gestionnaire" ? "reel" : "interne";
+    const racine = sourceChargee?.source === source && sourceChargee.racine
+      ? sourceChargee.racine
+      : await racinePourSource(source, { demander: true });
+    const pile = contexteDemande?.source === source ? (contexteDemande.pile ?? []) : [];
+    const dossier = await resoudreDossier(racine, pile);
+    if (!ecraser && await dossier.existe(nom)) {
+      $("enregistrer-info").textContent = `« ${nom} » existe déjà dans ${[racine.nom, ...pile].join(" / ")}. Change le nom ou écrase explicitement.`;
+      $("enregistrer-ecraser").hidden = false;
+      return;
+    }
+    await dossier.ecrireFichier(nom, element.resultat.blob, { ecraser: true });
+    element.resultat.nom = nom;
+    $("panneau-enregistrer").hidden = true;
+    afficherFile();
+    statut(`« ${nom} » enregistré dans ${[racine.nom, ...pile].join(" / ")}.`);
+  } catch (erreur) {
+    $("enregistrer-info").textContent = normaliserErreur(erreur).message;
+  }
+}
+$("enregistrer-confirmer").addEventListener("click", () => enregistrerResultat(false));
+$("enregistrer-ecraser").addEventListener("click", () => enregistrerResultat(true));
+$("enregistrer-fermer").addEventListener("click", () => { $("panneau-enregistrer").hidden = true; });
+
+// ---------- Archives, même module partagé que le Gestionnaire ----------
+
+async function moteurArchives() {
+  if (!(await moduleInstalle("archives"))) {
+    ouvrirPanneau("modules");
+    throw new Error(`Module « ${MODULES.archives.nom} » requis (${formaterPoids(MODULES.archives.poidsOctets)}). Télécharge-le dans Modules, puis relance.`);
+  }
+  moteurs.archives ??= await import("../../packages/archives/index.js");
+  return moteurs.archives;
+}
+
+async function convertirArchive(fichier, sortie) {
+  const archives = await moteurArchives();
+  const octets = new Uint8Array(await fichier.arrayBuffer());
+  const resultat = await archives.convertirArchive(octets, fichier.name, sortie, {
+    motDePasseEntree: $("mdp-entree").value || undefined,
+    motDePasseSortie: $("mdp-sortie").value || undefined,
+    chiffrerEnTetes: $("mdp-entetes").checked,
+  });
+  const donnees = resultat instanceof Blob ? resultat
+    : new Blob([resultat.donnees ?? resultat], { type: MIME[sortie] });
+  return donnees;
+}
+
 // ---------- Lancement ----------
 
 $("convertir").addEventListener("click", async () => {
@@ -645,9 +865,25 @@ $("convertir").addEventListener("click", async () => {
   }
   $("annuler").hidden = true;
   $("convertir").disabled = false;
+  $("mdp-entree").value = "";
+  $("mdp-sortie").value = "";
   statut(annulation ? "Conversion annulée."
     : `Terminé : ${reussis} réussi(s)${echoues ? `, ${echoues} échec(s)` : ""}.`);
 });
+
+(async () => {
+  const demande = lireDemandeInterApp({ action: "convertir", consommer: false });
+  if (!demande) return;
+  contexteDemande = demande;
+  $("barre-retour").hidden = false;
+  $("retour-info").textContent = "Fichiers envoyés depuis le Gestionnaire de fichiers.";
+  $("retour-gestionnaire").href = demande.retour?.url ?? "../gestionnaire-fichiers/";
+  try {
+    await chargerDemande(demande);
+  } catch (erreur) {
+    statut(`${normaliserErreur(erreur).message} Touche « Fichiers » pour charger la sélection.`);
+  }
+})();
 
 if ("serviceWorker" in navigator) {
   import("../../packages/core/service-worker.js")

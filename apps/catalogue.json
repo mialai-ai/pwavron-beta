@@ -20,7 +20,7 @@
     },
     {
       "compatibilite": "chrome-renforce",
-      "description": "Vrais dossiers sous Chrome, espace interne ailleurs, corbeille prudente.",
+      "description": "Vrais dossiers sous Chrome, espace interne ailleurs, archives et intégrations entre applications.",
       "id": "gestionnaire-fichiers",
       "nom": "Gestionnaire de fichiers",
       "statut": "disponible",
@@ -38,7 +38,7 @@
     },
     {
       "compatibilite": "universelle",
-      "description": "Images, audio, vidéo, documents, données et archives, en local.",
+      "description": "Images, audio, vidéo, documents, données et archives avec mots de passe, en local, relié au Gestionnaire de fichiers.",
       "id": "convertisseur",
       "nom": "Convertisseur",
       "statut": "disponible",

@@ -146,11 +146,15 @@ test("gestionnaire : interface, logo, catalogue, aucun débordement", async () =
     assert.ok(largeur - 24 <= largeur);
     assert.ok(Math.min(120, largeur - 24) >= 100, `${largeur}px grille`);
   }
-  // Fichiers texte ouverts dans l'Éditeur, autres types : message honnête.
-  assert.match(js, /ouvreurPour/);
-  assert.match(js, /enregistrerOuvreurPourExtensions/);
+  // Intégrations : Éditeur, Convertisseur, archives, appui long, clic droit.
+  assert.match(js, /actionsPourEntrees/);
+  assert.match(js, /lancerActionInterApp/);
   assert.match(js, /Ouvrir dans l’Éditeur/);
-  assert.match(js, /ne peut pas encore être ouvert dans la suite/);
+  assert.match(js, /Convertir/);
+  assert.match(js, /parcourirArchive/);
+  assert.match(js, /pointerdown/);
+  assert.match(js, /contextmenu/);
+  assert.match(js, /ne peut pas encore être lu directement/);
   assert.match(js, /mettreALaCorbeille/);
   assert.match(js, /Supprimer définitivement/);
   assert.match(js, /Écraser les éléments existants/);

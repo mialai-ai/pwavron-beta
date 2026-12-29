@@ -125,13 +125,12 @@ du registre npm ; aucun CDN à l'exécution. Aucun module n'est précaché :
 téléchargement explicite avec poids et licence affichés, cache
 hors-ligne propre, supprimable.
 
-- **Données et archives** — fflate 0.8.4, PapaParse 5.7.2,
+- **Données et documents** — fflate 0.8.4, PapaParse 5.7.2,
   js-yaml 5.6.2, nanotar 0.3.0, tous MIT. Bundle : 120 994 octets
   (`packages/convertisseur/vendor/donnees-1.0.0.js`,
   SHA-256 `bdf640907e09d82be0ed84f802458f933fecd72bbbfd69c3e36c75eb88111c4b`).
   Licences à côté du bundle. fast-xml-parser écarté : DOMParser natif
-  et analyseur maison suffisent. 7z-wasm écarté pour l'instant :
-  LGPL-2.1-or-later avec restriction unRAR, environ 1,7 Mo.
+  et analyseur maison suffisent.
 - **Audio et vidéo** — Mediabunny 1.66.8 et encodeurs
   @mediabunny/mp3-encoder, flac-encoder, aac-encoder 1.66.8, MPL-2.0
   (LAME, libFLAC et encodeur AAC sous leurs licences dans le bundle).
@@ -163,3 +162,32 @@ hors-ligne propre, supprimable.
   officiel lourd et mémoire élevée sur téléphone, à évaluer comme
   module compatibilité Office séparé. La mise en page complexe n'est
   pas fidèlement reproduite, et l'application le dit.
+
+
+## Archives, module optionnel partagé
+
+Module partagé par le Gestionnaire de fichiers et le Convertisseur,
+jamais précaché : téléchargement explicite de 1 956 202 octets
+licences comprises dans le cache partagé
+`pwavron-beta-archives-zip2.31.0-7z1.2.0`, supprimable, aucun CDN.
+Intégrité des paquets vérifiée contre les empreintes SHA-512 du
+registre npm pour ces versions exactes.
+
+- **@zip.js/zip.js 2.31.0** — BSD-3-Clause. ZIP avec mot de passe :
+  AES et ZipCrypto en lecture, AES en écriture. Fichier :
+  `packages/archives/vendor/zip-2.31.0.js`, 215 959 octets,
+  SHA-256 `a42eb0b028421c8a3bed71f608b1d099f383f80a42a5754a115e8846936cea33`.
+  Licence : `zip-LICENSE.txt`. Projet :
+  https://github.com/gildas-lormeau/zip.js
+- **7z-wasm 1.2.0**, 7-Zip 24.09 — LGPL-2.1-or-later avec restriction
+  unRAR. 7z avec mot de passe et en-têtes chiffrés en lecture et
+  écriture, RAR en lecture seulement, aucune création RAR. Fichiers :
+  `packages/archives/vendor/7zz-1.2.0.js`, 82 918 octets, SHA-256
+  `f2010cb8d734cac7290a2b27278b30f2bbcd0d354f900173b4cad6b7d46a767a` ;
+  `packages/archives/vendor/7zz-1.2.0.wasm`, 1 651 931 octets,
+  SHA-256 `e16c6997e2eaa89575c0dd1f305074be629c3f4d87246244d37fd19debc8a285`.
+  Licences : `7zz-License.txt` et `7zz-unRarLicense.txt`. Projet :
+  https://github.com/use-strict/7z-wasm
+- TAR, TAR.GZ et GZIP : code Pwavron et CompressionStream du
+  navigateur, aucune brique tierce, pas de mot de passe dans ces
+  formats.

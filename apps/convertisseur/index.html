@@ -8,7 +8,7 @@
   <title>Convertisseur — Pwavron Bêta</title>
   <link rel="icon" type="image/png" href="assets/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=0.6.1-beta.1">
+  <link rel="stylesheet" href="styles.css?v=0.7.0-beta.1">
 </head>
 <body>
   <div class="app">
@@ -24,10 +24,15 @@
         <button type="button" id="modules-bouton" aria-pressed="false">Modules</button>
       </div>
       <div class="barre-outils">
-        <button type="button" id="choisir">Choisir des fichiers</button>
+        <button type="button" id="choisir" title="Importer des fichiers" aria-label="Importer des fichiers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3"/></svg><span>Importer</span></button>
+        <button type="button" id="charger-gestionnaire" title="Charger depuis le Gestionnaire de fichiers" aria-label="Charger depuis le Gestionnaire de fichiers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg><span>Fichiers</span></button>
         <button type="button" id="convertir" disabled>Convertir</button>
         <button type="button" id="annuler" hidden>Annuler</button>
-        <button type="button" id="vider" disabled>Vider</button>
+        <button type="button" class="bouton-icone" id="vider" disabled title="Vider la file" aria-label="Vider la file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg></button>
+      </div>
+      <div class="barre-retour" id="barre-retour" hidden>
+        <span id="retour-info"></span>
+        <a id="retour-gestionnaire" href="../gestionnaire-fichiers/">Retour aux Fichiers</a>
       </div>
       <div class="reglages-rapides">
         <label>Qualité <span id="qualite-valeur"></span>
@@ -52,6 +57,20 @@
             <option value="800">800 px</option>
           </select>
         </label>
+        <label>Destination des résultats
+          <select id="destination">
+            <option value="telechargement" selected>Téléchargement</option>
+            <option value="gestionnaire">Dossier du Gestionnaire</option>
+            <option value="interne">Espace interne</option>
+          </select>
+        </label>
+        <label>Mot de passe archive en entrée
+          <input type="password" id="mdp-entree" autocomplete="off" placeholder="Si protégée">
+        </label>
+        <label>Mot de passe archive en sortie
+          <input type="password" id="mdp-sortie" autocomplete="new-password" placeholder="ZIP / 7z seulement">
+        </label>
+        <label class="case"><span>Chiffrer aussi les noms (7z)</span><input type="checkbox" id="mdp-entetes"></label>
       </div>
     </header>
 
@@ -82,11 +101,38 @@
       <button type="button" id="modules-fermer">Fermer les modules</button>
     </section>
 
+    <section class="panneau" id="panneau-fichiers" hidden aria-label="Charger depuis le Gestionnaire de fichiers">
+      <h2>Charger des fichiers</h2>
+      <p class="doux">Dossier mémorisé du Gestionnaire, espace interne Pwavron ou import. Aucun fichier ne quitte l’appareil.</p>
+      <div class="dialogue-boutons">
+        <button type="button" id="source-gestionnaire">Dossier du Gestionnaire</button>
+        <button type="button" id="source-interne">Espace interne</button>
+        <button type="button" id="source-import">Importer</button>
+      </div>
+      <p class="doux" id="source-info"></p>
+      <div id="source-liste" class="source-liste"></div>
+      <div class="dialogue-boutons">
+        <button type="button" id="source-charger" disabled>Charger la sélection</button>
+        <button type="button" id="source-fermer">Fermer</button>
+      </div>
+    </section>
+
+    <section class="panneau" id="panneau-enregistrer" hidden aria-label="Enregistrer le résultat">
+      <h2>Enregistrer le résultat</h2>
+      <label>Nom du fichier <input type="text" id="enregistrer-nom"></label>
+      <p class="doux" id="enregistrer-info"></p>
+      <div class="dialogue-boutons">
+        <button type="button" id="enregistrer-confirmer">Enregistrer</button>
+        <button type="button" id="enregistrer-ecraser" class="danger" hidden>Écraser</button>
+        <button type="button" id="enregistrer-fermer">Annuler</button>
+      </div>
+    </section>
+
     <footer>
       <p>Attention : Code généré par IA · sans pub, sans compte, sans serveur</p>
     </footer>
   </div>
   <input type="file" id="entree-fichiers" multiple hidden>
-  <script type="module" src="app.js?v=0.6.1-beta.1"></script>
+  <script type="module" src="app.js?v=0.7.0-beta.1"></script>
 </body>
 </html>

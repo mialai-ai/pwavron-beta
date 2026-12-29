@@ -8,7 +8,7 @@
   <title>Éditeur — Pwavron Bêta</title>
   <link rel="icon" type="image/png" href="assets/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=0.6.1-beta.1">
+  <link rel="stylesheet" href="styles.css?v=0.7.0-beta.1">
 </head>
 <body>
   <div class="app">
@@ -20,6 +20,9 @@
           <h1>Éditeur <span class="badge">Bêta</span></h1>
           <p class="version" id="version"></p>
         </div>
+        <button type="button" class="bouton-icone" id="retour-fichiers" aria-label="Retour au Gestionnaire de fichiers" title="Retour au Gestionnaire de fichiers" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="m12 10-3 3 3 3M9 13h6"/></svg>
+        </button>
         <button type="button" class="bouton-icone" id="reglages-bouton" aria-pressed="false" aria-label="Réglages" title="Réglages">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5A3.5 3.5 0 1 0 12 15.5 3.5 3.5 0 1 0 12 8.5Z"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z"/></svg>
         </button>
@@ -129,6 +132,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="app.js?v=0.6.1-beta.1"></script>
+  <script type="module" src="app.js?v=0.7.0-beta.1"></script>
 </body>
 </html>

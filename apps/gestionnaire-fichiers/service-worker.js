@@ -1,13 +1,14 @@
 // Service worker Gestionnaire de fichiers bêta : coquille hors connexion.
 // Code original, aucune dépendance.
 
-const CACHE = "pwavron-beta-gestionnaire-fichiers-v7";
+const CACHE = "pwavron-beta-gestionnaire-fichiers-v8";
 const PREFIXE_CACHE = "pwavron-beta-gestionnaire-fichiers-";
+const CACHE_ARCHIVES = "pwavron-beta-archives-zip2.31.0-7z1.2.0";
 const COQUILLE = [
   ".",
   "index.html",
-  "styles.css?v=0.6.1-beta.1",
-  "app.js?v=0.6.1-beta.1",
+  "styles.css?v=0.7.0-beta.1",
+  "app.js?v=0.7.0-beta.1",
   "manifest.webmanifest",
   "assets/logo-gestionnaire-fichiers.png",
   "assets/icon-192.png",
@@ -16,7 +17,11 @@ const COQUILLE = [
   "../../packages/core/service-worker.js",
   "../../packages/storage/index.js",
   "../../packages/files/index.js",
+  "../../packages/integrations/index.js",
+  "../../packages/archives/index.js",
   "../../packages/editeur/types.js",
+  // Moteurs archives jamais précachés : module optionnel partagé,
+  // téléchargé explicitement dans CACHE_ARCHIVES, supprimable.
 ];
 
 // Stratégie de cache Pwavron, règle commune à toutes les applications
@@ -104,6 +109,15 @@ self.addEventListener("fetch", (evenement) => {
   evenement.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {
+      if (url.pathname.includes("/packages/archives/vendor/")) {
+        const cacheArchives = await caches.open(CACHE_ARCHIVES);
+        const enCache = await cacheArchives.match(evenement.request);
+        if (enCache) return enCache;
+        if (evenement.request.headers.get("x-pwavron-module") === "telechargement") {
+          return fetch(evenement.request, { cache: "no-cache" });
+        }
+        return new Response("Module archives non téléchargé", { status: 404 });
+      }
       return estImmuable(url)
         ? await cacheDabord(evenement, cache)
         : await reseauDabord(evenement, cache);

@@ -63,7 +63,9 @@ class ElementSimule {
       const spanNom = new ElementSimule("span"); spanNom.className = "nom"; spanNom.textContent = nom;
       const spanDetail = new ElementSimule("span"); spanDetail.className = "detail"; spanDetail.textContent = detail;
       infos.append(spanNom, spanDetail);
-      const actions = new ElementSimule("button"); actions.className = "actions"; actions.textContent = "Actions";
+      const actions = new ElementSimule("button"); actions.className = "actions";
+      actions.setAttribute("aria-label", `Actions pour ${nom}`);
+      actions.title = `Actions pour ${nom}`;
       this.append(caseSel, icone, infos, actions);
     } else {
       for (const [, action, classe, libelle] of html.matchAll(
@@ -83,10 +85,12 @@ class ElementSimule {
   addEventListener(type, fn, options = {}) {
     (this.ecouteurs[type] ??= []).push({ fn, once: Boolean(options.once) });
   }
-  emettre(type) {
+  emettre(type, evenement = {}) {
     const liste = [...(this.ecouteurs[type] ?? [])];
     this.ecouteurs[type] = liste.filter((e) => !e.once);
-    for (const { fn } of liste) fn();
+    for (const { fn } of liste) {
+      fn({ preventDefault() {}, stopPropagation() {}, target: this, ...evenement });
+    }
   }
   click() {
     if (this.disabled) return;
@@ -139,7 +143,9 @@ class FauxFichier {
     const self = this;
     return {
       async write(donnees) {
-        self.contenu = typeof donnees === "string" ? donnees : await donnees.text();
+        self.contenu = typeof donnees === "string" ? donnees
+          : donnees instanceof Uint8Array ? donnees
+          : new Uint8Array(await donnees.arrayBuffer());
       },
       async close() {},
     };
@@ -173,6 +179,15 @@ class FauxDossier {
   }
 }
 
+async function semerArchive(pwavron) {
+  const archives = await import("../packages/archives/index.js");
+  const zip = await archives.creerArchive([
+    { chemin: "dedans/bonjour.txt", donnees: new TextEncoder().encode("bonjour archive") },
+  ], "zip");
+  pwavron.ajouter(new FauxFichier("archive.zip", zip));
+  pwavron.ajouter(new FauxFichier("photo.png", "png"));
+}
+
 function semer() {
   const racineOpfs = new FauxDossier("");
   const pwavron = racineOpfs.ajouter(new FauxDossier("Pwavron"));
@@ -192,6 +207,9 @@ function semer() {
 const attendre = async () => {
   for (let i = 0; i < 30; i++) await new Promise((r) => setImmediate(r));
 };
+const attendreLong = async () => {
+  for (let i = 0; i < 200; i++) await new Promise((r) => setTimeout(r, 5));
+};
 
 test("menu d'actions : chaque bouton fonctionne, fichier, dossier, sélection", async () => {
   const html = await readFile(
@@ -202,6 +220,9 @@ test("menu d'actions : chaque bouton fonctionne, fichier, dossier, sélection", 
     element.hidden = /\bhidden\b/.test(attrs);
     element.type = attrs.match(/\btype="([^"]+)"/)?.[1] ?? "";
     element.value = attrs.match(/\bvalue="([^"]+)"/)?.[1] ?? "";
+    const aria = attrs.match(/\baria-label="([^"]+)"/)?.[1];
+    if (aria) element.setAttribute("aria-label", aria);
+    element.title = attrs.match(/\btitle="([^"]+)"/)?.[1] ?? "";
     parId.set(attrs.match(/\bid="([^"]+)"/)[1], element);
   }
   const $ = (id) => parId.get(id);
@@ -235,6 +256,16 @@ test("menu d'actions : chaque bouton fonctionne, fichier, dossier, sélection", 
     observe(cible) { this.cible = cible; observateursMutation.push(this); }
   };
   const racineOpfs = semer();
+  await semerArchive(racineOpfs.enfants.get("Pwavron"));
+  globalThis.caches = {
+    async open() {
+      return {
+        async match() { return { ok: true }; },
+        async put() {},
+        async delete() { return true; },
+      };
+    },
+  };
   Object.defineProperty(globalThis, "navigator", {
     value: {
       storage: { getDirectory: async () => racineOpfs },
@@ -243,7 +274,7 @@ test("menu d'actions : chaque bouton fonctionne, fichier, dossier, sélection", 
     },
     configurable: true,
   });
-  globalThis.location = { reload() {} };
+  globalThis.location = { href: new URL("../apps/gestionnaire-fichiers/", import.meta.url).href, reload() {} };
   URL.createObjectURL = () => "blob:simule";
   URL.revokeObjectURL = () => {};
   const vraiSetTimeout = globalThis.setTimeout;
@@ -360,7 +391,7 @@ test("menu d'actions : chaque bouton fonctionne, fichier, dossier, sélection", 
   // --- Dossier : boutons présents, pas d'exporter/partager inventés ---
   const boutonsDossier = await ouvrirActions("Documents");
   assert.deepEqual([...boutonsDossier.keys()],
-    ["infos", "renommer", "copier", "couper", "supprimer"]);
+    ["creer-archive", "infos", "renommer", "copier", "couper", "supprimer"]);
   boutonsDossier.get("infos").click();
   await attendre();
   assert.equal($("dialogue-titre").textContent, "Informations");
@@ -492,13 +523,90 @@ test("menu d'actions : chaque bouton fonctionne, fichier, dossier, sélection", 
   await attendre();
   assert.ok(!noms().includes(".cache.txt"));
 
+  // --- Clic droit : même menu, avec Convertir ---
+  ligne("photo.png").emettre("contextmenu");
+  await attendre();
+  assert.equal($("dialogue").open, true);
+  let actionsMenu = new Map($("dialogue-corps").querySelectorAll("[data-action]")
+    .map((bouton) => [bouton.dataset.action, bouton]));
+  assert.ok(actionsMenu.has("convertir") && actionsMenu.has("creer-archive"));
+  actionsMenu.get("convertir").click();
+  await attendre();
+  assert.equal(globalThis.location.href, "../convertisseur/");
+  let demande = JSON.parse(memoire.get("pwavron-beta:demande-inter-app"));
+  assert.equal(demande.action, "convertir");
+  assert.deepEqual(demande.entrees[0].segments, ["photo.png"]);
+  assert.equal(demande.retour.url, "../gestionnaire-fichiers/");
+  globalThis.location.href = new URL("../apps/gestionnaire-fichiers/", import.meta.url).href;
+  $("sel-annuler").click();
+  await attendre();
+
+  // --- Appui long tactile : sélection + menu contextuel ---
+  ligne("photo.png").emettre("pointerdown", { pointerType: "touch" });
+  await new Promise((r) => setTimeout(r, 650));
+  await attendre();
+  assert.equal($("dialogue").open, true);
+  assert.match($("selection-info").textContent, /1 élément/);
+  await annulerDialogue();
+  $("sel-annuler").click();
+  await attendre();
+
+  // --- Archive : parcourir, extraire, créer, ajouter ---
+  const boutonsArchive = await ouvrirActions("archive.zip");
+  for (const action of ["convertir", "parcourir-archive", "extraire",
+    "extraire-vers", "creer-archive", "ajouter-archive"]) {
+    assert.ok(boutonsArchive.has(action), `action archive ${action}`);
+  }
+  boutonsArchive.get("parcourir-archive").click();
+  await attendreLong();
+  assert.ok(noms().includes("dedans"), $("message").textContent);
+  await allerDans("dedans");
+  assert.ok(noms().includes("bonjour.txt"));
+  await cliquerAction("bonjour.txt", "extraire");
+  await attendreLong();
+  assert.match($("message").textContent, /extrait/);
+  await retourRacine();
+  assert.ok(noms().includes("dedans"), $("message").textContent); // extrait dans le dossier de l'archive
+
+  await cliquerAction("importe.txt", "creer-archive");
+  assert.equal($("dialogue-titre").textContent, "Créer une archive");
+  let formats = new Map($("dialogue-corps").querySelectorAll("[data-action]")
+    .map((bouton) => [bouton.dataset.action, bouton]));
+  formats.get("zip").click();
+  await attendre();
+  assert.equal($("dialogue-champ").value, "importe.zip");
+  await validerDialogue(); // nom
+  await attendre();
+  assert.equal($("dialogue-champ").type, "password");
+  await validerDialogue(); // mot de passe vide
+  await attendreLong();
+  assert.ok(noms().includes("importe.zip"), $("message").textContent);
+
+  await cliquerAction("nouveau.txt", "ajouter-archive");
+  let destinations = new Map($("dialogue-corps").querySelectorAll("[data-action]")
+    .map((bouton) => [bouton.dataset.action, bouton]));
+  destinations.get("archive:importe.zip").click();
+  await attendre();
+  await validerDialogue(); // mot de passe vide
+  await attendreLong();
+  assert.match($("message").textContent, /ajouté/);
+
+  // Module archives : panneau d'état, bouton icône accessible.
+  assert.match($("module-archives").getAttribute("aria-label") ?? "", /archives/);
+  $("module-archives").click();
+  await attendre();
+  assert.equal($("dialogue").open, true);
+  assert.match($("dialogue-corps").innerHTML, /installé/);
+  await validerDialogue();
+
   // Toucher un fichier texte : ouverture dans l'Éditeur, demande déposée
   // en stockage local même origine avec le chemin à résoudre.
   ligne("note-renommee.txt").querySelector(".infos").click();
   await attendre();
   assert.equal(globalThis.location.href, "../editeur/");
-  const enAttente = JSON.parse(memoire.get("pwavron-beta:ouverture-en-attente"));
+  const enAttente = JSON.parse(memoire.get("pwavron-beta:demande-inter-app"));
   assert.equal(enAttente.nom, "note-renommee.txt");
   assert.deepEqual(enAttente.segments, ["note-renommee.txt"]);
   assert.equal(enAttente.source, "interne");
+  assert.equal(enAttente.action, "editer");
 });
