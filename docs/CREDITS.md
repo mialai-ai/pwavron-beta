@@ -29,7 +29,7 @@ licences ci-dessous.
 Intégrité vérifiée à l'intégration le 2026-12-28 contre les empreintes
 SHA-512 publiées par le registre npm pour ces versions exactes.
 
-## Compagnon de musique
+## Accordeur et métronome
 
 - **Pitchy 4.1.0** — détection de hauteur de l'accordeur, chargée à la
   première utilisation du micro. Licence MIT. Poids : 18 545 octets

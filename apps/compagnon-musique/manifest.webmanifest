@@ -1,6 +1,6 @@
 {
   "background_color": "#0b0b12",
-  "description": "Métronome, accordeur et diapason piano. Sans serveur, hors connexion.",
+  "description": "Accordeur, métronome et diapason piano. Sans serveur, hors connexion.",
   "display": "standalone",
   "icons": [
     {
@@ -17,9 +17,9 @@
     }
   ],
   "lang": "fr",
-  "name": "Compagnon de musique — Pwavron Bêta",
+  "name": "Accordeur et métronome — Pwavron Bêta",
   "scope": ".",
-  "short_name": "Musique β",
+  "short_name": "Accordeur",
   "start_url": ".",
   "theme_color": "#0b0b12",
   "id": "./"

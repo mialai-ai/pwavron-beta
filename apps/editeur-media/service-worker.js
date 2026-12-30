@@ -7,21 +7,21 @@
 importScripts("../../packages/integrations/partage-sw.js");
 self.PwavronPartageSW.brancherPartageSysteme("editeur-media", ["png", "jpg", "jpeg", "gif", "webp", "avif", "svg", "bmp", "ico", "heic", "heif", "tiff", "tif", "apng", "mp4", "m4v", "webm", "mkv", "mov", "pdf"]);
 
-const CACHE = "pwavron-beta-editeur-media-v2";
+const CACHE = "pwavron-beta-editeur-media-v3";
 const PREFIXE_CACHE = "pwavron-beta-editeur-media-";
 const CACHE_MODULES = "pwavron-beta-convertisseur-modules-v1";
 const CACHE_ARCHIVES = "pwavron-beta-archives-zip2.31.0-7z1.2.0";
 const COQUILLE = [
   ".",
   "index.html",
-  "styles.css?v=0.11.0-beta.1",
-  "app.js?v=0.11.0-beta.1",
+  "styles.css?v=0.11.1-beta.1",
+  "app.js?v=0.11.1-beta.1",
   "manifest.webmanifest",
   "assets/logo-editeur-media.png",
   "assets/icon-192.png",
   "assets/icon-512.png",
   "../../packages/core/index.js",
-  "../../packages/core/design.css?v=0.11.0-beta.1",
+  "../../packages/core/design.css?v=0.11.1-beta.1",
   "../../packages/core/menu.js",
   "../../packages/core/service-worker.js",
   "../../packages/storage/index.js",

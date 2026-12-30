@@ -11,9 +11,9 @@
     },
     {
       "compatibilite": "universelle",
-      "description": "Métronome, accordeur et diapason piano.",
+      "description": "Accordeur, métronome et diapason piano.",
       "id": "compagnon-musique",
-      "nom": "Compagnon de musique",
+      "nom": "Accordeur et métronome",
       "statut": "disponible",
       "lien": "apps/compagnon-musique/",
       "icone": "apps/compagnon-musique/assets/logo-compagnon-musique.png"

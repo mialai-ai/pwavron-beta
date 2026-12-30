@@ -12,10 +12,10 @@ Site bêta : https://mialai-ai.github.io/pwavron-beta/
 
 ## État actuel
 
-Version bêta `0.11.0-beta.1` : portail catalogue, socle commun et module fichiers/dossiers partagé, avec sept applications :
+Version bêta `0.11.1-beta.1` : portail catalogue, socle commun et module fichiers/dossiers partagé, avec sept applications :
 
 - **Calculatrice** : simple en apparence, scientifique et formelle selon les options. Elle réutilise math.js et Nerdamer, épinglés et hébergés localement.
-- **Compagnon de musique** : métronome, accordeur au micro sur appui explicite et diapason sous forme de piano.
+- **Accordeur et métronome** : accordeur au micro sur appui explicite, métronome et diapason sous forme de piano.
 - **Gestionnaire de fichiers** : vrai dossier sous Chrome ou espace interne, corbeille, appui long et clic droit, archives ZIP/7z/TAR/GZIP avec mots de passe en module optionnel ; les fichiers texte s'ouvrent dans l'Éditeur, photos, audio et vidéo dans le Lecteur multimédia, un HTML se lit comme site local (CSS, JS, images et polices du dossier, sans réseau, cadre isolé), et Convertir envoie la sélection au Convertisseur.
 - **Éditeur** : texte, code, Markdown, présentation Marp, LaTeX et site HTML local avec aperçu, exécution JavaScript isolée et module Python optionnel avec matplotlib, téléchargé sur demande.
 - **Convertisseur** : images, audio, vidéo, documents LibreOffice/Microsoft/PDF, données et archives ZIP/7z/TAR/GZIP avec mots de passe, convertis en local ; chargement et enregistrement depuis le Gestionnaire de fichiers, moteurs lourds en modules optionnels téléchargés sur demande.

@@ -76,7 +76,7 @@ test("interface : onglets visibles, largeur bornée, piano présent", async () =
   }
 });
 
-test("logo propre au Compagnon de musique, catalogue à jour", async () => {
+test("logo propre à l’Accordeur et métronome, catalogue et nom à jour", async () => {
   const [html, manifesteBrut, catalogueBrut, logo] = await Promise.all([
     lire("apps/compagnon-musique/index.html"),
     lire("apps/compagnon-musique/manifest.webmanifest"),
@@ -89,9 +89,13 @@ test("logo propre au Compagnon de musique, catalogue à jour", async () => {
   assert.equal(logo.readUInt32BE(16), 1024);
   assert.equal(logo.readUInt32BE(20), 1024);
   const manifeste = JSON.parse(manifesteBrut);
+  assert.equal(manifeste.name, "Accordeur et métronome — Pwavron Bêta");
+  assert.equal(manifeste.short_name, "Accordeur");
   assert.deepEqual(manifeste.icons.map((i) => i.src), ["assets/icon-192.png", "assets/icon-512.png"]);
   const { applications } = JSON.parse(catalogueBrut);
   const app = applications.find((a) => a.id === "compagnon-musique");
+  assert.equal(app.nom, "Accordeur et métronome");
+  assert.equal(app.description, "Accordeur, métronome et diapason piano.");
   assert.equal(app.statut, "disponible");
   assert.equal(app.lien, "apps/compagnon-musique/");
   assert.equal(app.icone, "apps/compagnon-musique/assets/logo-compagnon-musique.png");
@@ -105,9 +109,9 @@ test("logo propre au Compagnon de musique, catalogue à jour", async () => {
   }
 });
 
-test("cache du Compagnon de musique : stratégie commune", async () => {
+test("cache de l’Accordeur et métronome : stratégie commune", async () => {
   const sw = await lire("apps/compagnon-musique/service-worker.js");
-  assert.match(sw, /pwavron-beta-compagnon-musique-v17/);
+  assert.match(sw, /pwavron-beta-compagnon-musique-v18/);
   assert.match(sw, /DELAI_RESEAU_MS = 2500/);
   assert.match(sw, /reseauDabord/);
   assert.match(sw, /cacheDabord/);

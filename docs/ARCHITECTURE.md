@@ -18,7 +18,7 @@ packages/musique/                Logique musicale et détection de hauteur épin
 packages/editeur/                Types, aperçus, exécution et moteurs épinglés de l'Éditeur
 packages/python/                 Module Python optionnel épinglé, jamais précaché
 apps/calculatrice/               Première application : Calculatrice
-apps/compagnon-musique/          Deuxième application : métronome, accordeur, diapason piano
+apps/compagnon-musique/          Deuxième application : Accordeur et métronome, diapason piano (URL historique conservée)
 apps/gestionnaire-fichiers/      Troisième application : gestionnaire de fichiers
 apps/editeur/                    Quatrième application : éditeur texte, code, Markdown, Marp, LaTeX
 apps/convertisseur/              Cinquième application : conversion locale multiformats
@@ -32,7 +32,7 @@ docs/                            Règles du projet et architecture
 ## Paquets partagés
 
 - `core` : canal, version, espace de noms des données, préférences communes.
-- `files` : module fichiers et dossiers partagé, détaillé ci-dessous. Utilisé par le Gestionnaire de fichiers, l'Éditeur et le Convertisseur, et prévu pour Musique, Galerie et Documents.
+- `files` : module fichiers et dossiers partagé, détaillé ci-dessous. Utilisé par le Gestionnaire de fichiers, l'Éditeur et le Convertisseur, et prévu pour l’Accordeur et métronome, la Galerie et les Documents.
 - `integrations` : registre partagé des actions inter-applications, détaillé ci-dessous.
 - `archives` : moteur partagé ZIP, 7z, TAR, TAR.GZ, GZIP et RAR en lecture, détaillé ci-dessous.
 - `storage` : lecture et écriture locales, cloisonnées par canal et par application.
@@ -69,7 +69,7 @@ Règle commune depuis la refonte du 2026-12-30, demandée par Miai : sur mobile,
 
 ## Logos par application
 
-Chaque application a son **logo distinct**, déclinaison de la famille poivron Pwavron : même orbite cyan-violet et satellite, mais couleur et symbole propres à l'application, lisibles en petite taille. Le logo général orange reste celui du portail et de la suite. Le logo propre est utilisé comme favicon, icônes PWA 192 et 512, en-tête de l'application et carte du catalogue (champ `icone` de `apps/catalogue.json`). Exemples : la Calculatrice, poivron rouge reconnaissable à tige verte avec écran « 42 × π » et symboles de calcul ; le Compagnon de musique, poivron jaune reconnaissable à tige verte avec orbite en portée de partition et notes de musique ; le Gestionnaire de fichiers, poivron vert reconnaissable à tige verte avec dossier jaune et document ; l'Éditeur, poivron violet reconnaissable à tige verte avec chevrons de code blancs. Les applications à venir reçoivent leur logo quand elles sont construites, pas avant. Chaque logo doit être de qualité professionnelle, vérifié visuellement en grande taille et en miniature 48 px : poivron immédiatement reconnaissable, aucun dessin approximatif.
+Chaque application a son **logo distinct**, déclinaison de la famille poivron Pwavron : même orbite cyan-violet et satellite, mais couleur et symbole propres à l'application, lisibles en petite taille. Le logo général orange reste celui du portail et de la suite. Le logo propre est utilisé comme favicon, icônes PWA 192 et 512, en-tête de l'application et carte du catalogue (champ `icone` de `apps/catalogue.json`). Exemples : la Calculatrice, poivron rouge reconnaissable à tige verte avec écran « 42 × π » et symboles de calcul ; l’Accordeur et métronome, poivron jaune reconnaissable à tige verte avec orbite en portée de partition et notes ; le Gestionnaire de fichiers, poivron vert reconnaissable à tige verte avec dossier jaune et document ; l'Éditeur, poivron violet reconnaissable à tige verte avec chevrons de code blancs. Les applications à venir reçoivent leur logo quand elles sont construites, pas avant. Chaque logo doit être de qualité professionnelle, vérifié visuellement en grande taille et en miniature 48 px : poivron immédiatement reconnaissable, aucun dessin approximatif.
 
 ## Module fichiers et dossiers (`packages/files`)
 
