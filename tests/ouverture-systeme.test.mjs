@@ -213,3 +213,53 @@ test("« Ouvrir avec » simulé : launchQueue livre les fichiers validés", asyn
   assert.deepEqual(recus[0].fichiers.map((f) => f.name), ["son.opus", "image.webp"]);
   assert.match(messages.join(" "), /programme\.exe/);
 });
+
+test("scopes : le portail ne capture plus les applications", async () => {
+  const base = "https://mialai-ai.github.io/pwavron-beta/";
+  const portail = JSON.parse(await readFile(
+    new URL("../manifest.webmanifest", import.meta.url), "utf8"));
+  // Scope réduit à la propre page du portail, start_url dedans.
+  assert.equal(portail.scope, "./index.html");
+  assert.equal(portail.start_url, "./index.html");
+  assert.equal(portail.id, "./index.html");
+  const scopePortail = new URL(portail.scope, base).pathname;
+  const dansPortail = (url) => new URL(url, base).pathname.startsWith(scopePortail);
+  assert.ok(dansPortail("index.html"));
+  assert.ok(!dansPortail("apps/editeur/"), "les applications sont hors du scope du portail");
+  assert.ok(!dansPortail("apps/convertisseur/"));
+
+  // Chaque application : scope limité à son dossier, id stable, aucun
+  // chevauchement entre applications, toutes hors du scope du portail.
+  const catalogue = JSON.parse(await readFile(
+    new URL("../apps/catalogue.json", import.meta.url), "utf8"));
+  const scopes = [];
+  for (const application of catalogue.applications.filter((a) => a.lien)) {
+    const manifeste = JSON.parse(await readFile(
+      new URL(`../apps/${application.id}/manifest.webmanifest`, import.meta.url), "utf8"));
+    assert.equal(manifeste.scope, ".", application.id);
+    assert.equal(manifeste.id, "./", application.id);
+    const scope = new URL(manifeste.scope, new URL(application.lien, base)).pathname;
+    assert.equal(scope, `/pwavron-beta/apps/${application.id}/`, application.id);
+    assert.ok(!scope.startsWith(scopePortail), application.id);
+    for (const autre of scopes) {
+      assert.ok(!scope.startsWith(autre) && !autre.startsWith(scope),
+        `${application.id} chevauche ${autre}`);
+    }
+    scopes.push(scope);
+    // Retour vers le portail dans son scope, pour le rouvrir installé.
+    const html = await readFile(
+      new URL(`../apps/${application.id}/index.html`, import.meta.url), "utf8");
+    assert.ok(html.includes('href="../../index.html"'), application.id);
+    // Lien du catalogue : vers le dossier de l'application, hors portail.
+    assert.equal(application.lien, `apps/${application.id}/`);
+    assert.ok(!dansPortail(application.lien), application.id);
+  }
+
+  // Service worker du portail : navigations vers apps/ laissées passer,
+  // catalogue et logos toujours servis pour le hors connexion.
+  const swPortail = await readFile(
+    new URL("../service-worker.js", import.meta.url), "utf8");
+  assert.match(swPortail, /request\.mode === "navigate"/);
+  assert.match(swPortail, /apps\\\//);
+  assert.ok(swPortail.includes('"apps/catalogue.json"'));
+});

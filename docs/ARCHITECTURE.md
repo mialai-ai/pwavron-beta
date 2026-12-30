@@ -241,6 +241,23 @@ après un changement du manifeste pour que le système écrive la
 nouvelle association ; c'est dit dans chaque application et sur le
 portail.
 
+Scopes et capture des liens : le manifeste du portail déclare
+`scope`, `start_url` et `id` à `./index.html` seulement. Le scope est
+un préfixe de chemin : celui du portail ne couvre donc ni `apps/` ni
+aucune application, dont chacune déclare `scope: "."` dans son dossier,
+plus spécifique et sans chevauchement entre applications. Un lien du
+catalogue vers `apps/<application>/` sort du portail installé et ouvre
+l'application installée quand elle existe, le navigateur sinon ; les
+retours « Portail » visent `../../index.html`, dans le scope du
+portail. Le service worker du portail, techniquement à la racine,
+laisse passer les navigations vers `apps/` et ne sert de son cache que
+la coquille du portail, le catalogue et les logos des cartes, pour le
+hors connexion. Chaque application est contrôlée par son propre
+service worker, au scope de son dossier. Changer le scope et l'`id` du
+portail change son identité installée : désinstaller puis réinstaller
+le portail est nécessaire pour que le nouveau périmètre prenne effet
+sur un appareil où l'ancien portail capturait les liens.
+
 ## Archives (`packages/archives`)
 
 Moteur partagé par le Gestionnaire de fichiers et le Convertisseur,

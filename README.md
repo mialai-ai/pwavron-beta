@@ -12,7 +12,7 @@ Site bêta : https://mialai-ai.github.io/pwavron-beta/
 
 ## État actuel
 
-Version bêta `0.9.0-beta.1` : portail catalogue, socle commun et module fichiers/dossiers partagé, avec six applications :
+Version bêta `0.9.1-beta.1` : portail catalogue, socle commun et module fichiers/dossiers partagé, avec six applications :
 
 - **Calculatrice** : simple en apparence, scientifique et formelle selon les options. Elle réutilise math.js et Nerdamer, épinglés et hébergés localement.
 - **Compagnon de musique** : métronome, accordeur au micro sur appui explicite et diapason sous forme de piano.
@@ -29,7 +29,11 @@ PWA), et dans le menu Partager d'Android après installation, fichiers,
 texte et lien selon l'application. Une réinstallation peut être
 nécessaire après une mise à jour pour que le système écrive les
 nouvelles associations. Tout reste local : aucun fichier reçu n'est
-envoyé sur le réseau.
+envoyé sur le réseau. Le périmètre du portail installé est limité à sa
+propre page : les liens du catalogue ouvrent chaque application
+installée séparément au lieu d'être capturés par le portail. Si les
+applications s'ouvrent encore dans le portail, désinstaller puis
+réinstaller le portail applique le nouveau périmètre.
 
 Voir [docs/CREDITS.md](docs/CREDITS.md) pour les briques tierces et leurs licences.
 

@@ -1,13 +1,13 @@
 // Service worker du portail bêta.
 // Code original, aucune dépendance.
 
-const CACHE = "pwavron-beta-portail-v20";
+const CACHE = "pwavron-beta-portail-v21";
 const PREFIXE_CACHE = "pwavron-beta-portail-";
 const COQUILLE = [
   ".",
   "index.html",
-  "styles.css?v=0.9.0-beta.1",
-  "app.js?v=0.9.0-beta.1",
+  "styles.css?v=0.9.1-beta.1",
+  "app.js?v=0.9.1-beta.1",
   "manifest.webmanifest",
   "apps/catalogue.json",
   "assets/logo-pwavron.png",
@@ -106,6 +106,12 @@ self.addEventListener("activate", (evenement) => {
 self.addEventListener("fetch", (evenement) => {
   const url = new URL(evenement.request.url);
   if (evenement.request.method !== "GET" || url.origin !== self.location.origin) return;
+  // Ne jamais capturer les applications : scope du manifeste réduit à
+  // index.html, et ce gestionnaire laisse passer apps/ pour que chaque
+  // application installée s'ouvre séparément, contrôlée par son propre
+  // service worker au scope plus spécifique.
+  if (evenement.request.mode === "navigate"
+    && /\/apps\/[^/]+\//.test(url.pathname)) return;
   evenement.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {

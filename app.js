@@ -60,7 +60,10 @@ function afficherCapacites() {
     + " Applications installées : « Ouvrir avec » sur Chrome et Edge de bureau seulement"
     + " (Android l'ignore pour les PWA), menu Partager sur Android après installation ;"
     + " une réinstallation peut être nécessaire après une mise à jour pour que le"
-    + " système écrive les nouvelles associations.";
+    + " système écrive les nouvelles associations. Le portail installé ne capture"
+    + " plus les liens des applications : si les applications s'ouvrent encore dans"
+    + " le portail, désinstalle puis réinstalle le portail pour appliquer son"
+    + " nouveau périmètre.";
 }
 
 afficherCatalogue();
