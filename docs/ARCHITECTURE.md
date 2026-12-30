@@ -12,10 +12,10 @@ packages/files/                  Accès fichiers et dossiers, replis
 packages/storage/                Données locales cloisonnées par canal
 packages/modules/                Registre des modules optionnels
 packages/media/                  Logique média partagée du Lecteur multimédia
-packages/editeur-media/          Filtres et logique pure de l’Éditeur média
+packages/editeur-media/          Filtres et logique pure de l’Éditeur photo et vidéo
 packages/calcul/                 Intégration des moteurs de calcul tiers épinglés
 packages/musique/                Logique musicale et détection de hauteur épinglée
-packages/editeur/                Types, aperçus, exécution et moteurs épinglés de l'Éditeur
+packages/editeur/                Types, aperçus, exécution et moteurs épinglés de l'Éditeur de code
 packages/python/                 Module Python optionnel épinglé, jamais précaché
 apps/calculatrice/               Première application : Calculatrice
 apps/compagnon-musique/          Deuxième application : Accordeur et métronome, diapason piano (URL historique conservée)
@@ -32,7 +32,7 @@ docs/                            Règles du projet et architecture
 ## Paquets partagés
 
 - `core` : canal, version, espace de noms des données, préférences communes.
-- `files` : module fichiers et dossiers partagé, détaillé ci-dessous. Utilisé par le Gestionnaire de fichiers, l'Éditeur et le Convertisseur, et prévu pour l’Accordeur et métronome, la Galerie et les Documents.
+- `files` : module fichiers et dossiers partagé, détaillé ci-dessous. Utilisé par le Gestionnaire de fichiers, l'Éditeur de code et le Convertisseur, et prévu pour l’Accordeur et métronome, la Galerie et les Documents.
 - `integrations` : registre partagé des actions inter-applications, détaillé ci-dessous.
 - `archives` : moteur partagé ZIP, 7z, TAR, TAR.GZ, GZIP et RAR en lecture, détaillé ci-dessous.
 - `storage` : lecture et écriture locales, cloisonnées par canal et par application.
@@ -69,7 +69,7 @@ Règle commune depuis la refonte du 2026-12-30, demandée par Miai : sur mobile,
 
 ## Logos par application
 
-Chaque application a son **logo distinct**, déclinaison de la famille poivron Pwavron : même orbite cyan-violet et satellite, mais couleur et symbole propres à l'application, lisibles en petite taille. Le logo général orange reste celui du portail et de la suite. Le logo propre est utilisé comme favicon, icônes PWA 192 et 512, en-tête de l'application et carte du catalogue (champ `icone` de `apps/catalogue.json`). Exemples : la Calculatrice, poivron rouge reconnaissable à tige verte avec écran « 42 × π » et symboles de calcul ; l’Accordeur et métronome, poivron jaune reconnaissable à tige verte avec orbite en portée de partition et notes ; le Gestionnaire de fichiers, poivron vert reconnaissable à tige verte avec dossier jaune et document ; l'Éditeur, poivron violet reconnaissable à tige verte avec chevrons de code blancs. Les applications à venir reçoivent leur logo quand elles sont construites, pas avant. Chaque logo doit être de qualité professionnelle, vérifié visuellement en grande taille et en miniature 48 px : poivron immédiatement reconnaissable, aucun dessin approximatif.
+Chaque application a son **logo distinct**, déclinaison de la famille poivron Pwavron : même orbite cyan-violet et satellite, mais couleur et symbole propres à l'application, lisibles en petite taille. Le logo général orange reste celui du portail et de la suite. Le logo propre est utilisé comme favicon, icônes PWA 192 et 512, en-tête de l'application et carte du catalogue (champ `icone` de `apps/catalogue.json`). Exemples : la Calculatrice, poivron rouge reconnaissable à tige verte avec écran « 42 × π » et symboles de calcul ; l’Accordeur et métronome, poivron jaune reconnaissable à tige verte avec orbite en portée de partition et notes ; le Gestionnaire de fichiers, poivron vert reconnaissable à tige verte avec dossier jaune et document ; l'Éditeur de code, poivron violet reconnaissable à tige verte avec chevrons de code blancs. Les applications à venir reçoivent leur logo quand elles sont construites, pas avant. Chaque logo doit être de qualité professionnelle, vérifié visuellement en grande taille et en miniature 48 px : poivron immédiatement reconnaissable, aucun dessin approximatif.
 
 ## Module fichiers et dossiers (`packages/files`)
 
@@ -112,9 +112,9 @@ import/export, sans faux semblant. Une autre application l'utilisera ainsi :
 détecter les capacités, proposer le dossier mémorisé ou le choix d'un
 dossier, puis travailler sur `DossierPwavron` sans connaître la source.
 
-## Éditeur et module Python optionnel
+## Éditeur de code et module Python optionnel
 
-L'Éditeur (`apps/editeur/`, logique partagée dans `packages/editeur/`)
+L'Éditeur de code (`apps/editeur/`, logique partagée dans `packages/editeur/`)
 édite texte et code sur CodeMirror 6 épinglé et précaché, avec repli
 textarea si le moteur ne démarre pas. Aperçus chargés à la demande
 seulement, jamais précachés : Markdown assaini (marked + DOMPurify,
@@ -135,7 +135,7 @@ dans la console. Aucun accès aux fichiers réels pour le code exécuté.
 
 Ouverture depuis le Gestionnaire de fichiers : le registre
 d'intégrations dépose la demande en stockage local même origine,
-l'Éditeur rouvre le dossier mémorisé ou l'espace interne, résout le
+l'Éditeur de code rouvre le dossier mémorisé ou l'espace interne, résout le
 chemin et enregistre au même endroit, sans écrasement silencieux si le
 fichier a changé ailleurs. Un bouton dossier ramène au Gestionnaire,
 avec confirmation si des modifications ne sont pas enregistrées.
@@ -171,7 +171,7 @@ application déclare une action avec `enregistrerActionInterApp` :
 identifiant, application, libellé, URL relative, extensions,
 catégories ou familles acceptées, sélection multiple ou dossiers
 acceptés, priorité et disponibilité. `declarerActionsIntegres()`
-déclare les actions de la suite : `editer` vers l'Éditeur,
+déclare les actions de la suite : `editer` vers l'Éditeur de code,
 `convertir` vers le Convertisseur, `parcourir-archive` dans le
 Gestionnaire, `lire-media` et `voir-galerie` vers le Lecteur
 multimédia. Le Gestionnaire construit
@@ -217,7 +217,7 @@ manifestes et les service workers par
   ignore ce membre du manifeste : sur Android, une PWA ne peut pas
   apparaître dans « Ouvrir avec ». Les fichiers arrivent par
   `window.launchQueue`, consommé dès le démarrage de l'application.
-  Types déclarés, exactement ce que chaque application ouvre : Éditeur
+  Types déclarés, exactement ce que chaque application ouvre : Éditeur de code
   texte, code, Markdown, LaTeX, Marp, HTML ; Lecteur multimédia photo,
   audio, vidéo, GIF, SVG (pas AVI, non lu) ; Convertisseur les familles
   de son catalogue ; Gestionnaire de fichiers archives ZIP, 7z, RAR,
@@ -233,10 +233,10 @@ manifestes et les service workers par
   l'URL, aucun envoi réseau. L'application consomme le dépôt au
   démarrage, charge les fichiers dans la bonne vue, puis supprime le
   cache ; un partage non consommé périme après une heure. Texte et lien
-  partagés aussi vers l'Éditeur (nouveau document) et le Convertisseur
+  partagés aussi vers l'Éditeur de code (nouveau document) et le Convertisseur
   (fichier texte convertible).
 
-Réception par application : Éditeur en onglets, HTML seul lu comme
+Réception par application : Éditeur de code en onglets, HTML seul lu comme
 document avec aperçu dans le cadre isolé existant ; Lecteur en mémoire,
 premier média ouvert dans sa vue ; Convertisseur déjà dans la file avec
 formats de sortie proposés ; Gestionnaire importé dans l'espace interne
@@ -359,12 +359,12 @@ qui ne sert que les pages construites par le moteur.
 Deux portes d'entrée, aucune duplication : le Gestionnaire de fichiers
 touche un HTML et l'ouvre par l'action `lire-site` du registre
 d'intégrations (menu contextuel aussi, retour au dossier, rechargement
-depuis le disque), et l'Éditeur sert le même moteur d'aperçu site pour
+depuis le disque), et l'Éditeur de code sert le même moteur d'aperçu site pour
 le fichier en cours d'édition, ressources voisines relues dans le
 dossier d'origine, rechargement après enregistrement. Ce n'est pas un
 média : rien dans le Lecteur multimédia.
 
-## Éditeur média (`apps/editeur-media`, `packages/editeur-media`)
+## Éditeur photo et vidéo (`apps/editeur-media`, `packages/editeur-media`)
 
 Image, vidéo légère, GIF, WebP animé et APNG en local, esprit Image
 Toolbox à la demande de Miai : inspiration fonctionnelle seulement,

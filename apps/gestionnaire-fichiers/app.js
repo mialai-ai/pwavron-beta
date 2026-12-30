@@ -26,7 +26,7 @@ const reglages = { vue: "liste", tri: "nom", caches: false, ...stockage.lire("re
 const sauver = () => stockage.ecrire("reglages", reglages);
 const capacites = capacitesFichiers();
 
-// Registre partagé d'actions inter-applications : Éditeur, Convertisseur,
+// Registre partagé d'actions inter-applications : Éditeur de code, Convertisseur,
 // archives, futurs lecteur multimédia et galerie déclarés indisponibles.
 declarerActionsIntegres();
 
@@ -493,7 +493,7 @@ async function informations(entree, sansLecteur = false) {
   lignes.push(["Emplacement", [racine.nom, ...entree.segments].join(" / ")]);
   const corps = `<dl>${lignes.map(([k, v]) => `<dt>${echapper(k)}</dt><dd>${echapper(v)}</dd>`).join("")}</dl>`
     + (sansLecteur
-      ? "<p>Ce type de fichier ne peut pas encore être lu directement : texte et code s'ouvrent dans l'Éditeur, photos, audio et vidéo dans le Lecteur multimédia, un HTML se lit comme site local, les archives se parcourent ici, et Convertir reste disponible dans le menu.</p>"
+      ? "<p>Ce type de fichier ne peut pas encore être lu directement : texte et code s'ouvrent dans l'Éditeur de code, photos, audio et vidéo dans le Lecteur multimédia, un HTML se lit comme site local, les archives se parcourent ici, et Convertir reste disponible dans le menu.</p>"
       : "");
   await dialogue({ titre: "Informations", corps, ok: "Fermer", annuler: "Retour" });
 }
@@ -513,12 +513,12 @@ async function actionsEntree(entree) {
   } else {
     const actions = actionsPourEntrees(cibles);
     if (cibles.length === 1 && actions.some((a) => a.id === "editer")) {
-      bouton("ouvrir", "Ouvrir dans l’Éditeur");
+      bouton("ouvrir", "Ouvrir dans l’Éditeur de code");
     }
     if (cibles.length === 1 && actions.some((a) => a.id === "lire-site")) bouton("lire-site", "Lire le site");
     if (actions.some((a) => a.id === "lire-media")) bouton("lire-media", "Lire");
     if (actions.some((a) => a.id === "voir-galerie")) bouton("voir-galerie", "Voir");
-    if (actions.some((a) => a.id === "editer-media")) bouton("editer-media", "Éditer le média");
+    if (actions.some((a) => a.id === "editer-media")) bouton("editer-media", "Retoucher");
     if (actions.some((a) => a.id === "convertir")) bouton("convertir", "Convertir");
     if (cibles.length === 1 && extensionArchive(entree.nom)) {
       bouton("parcourir-archive", "Parcourir l’archive");

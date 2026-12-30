@@ -1,4 +1,4 @@
-// Construction des documents d'aperçu de l'Éditeur Pwavron.
+// Construction des documents d'aperçu de l'Éditeur de code Pwavron.
 // Code original, aucune dépendance : les moteurs (marked, Marp, LaTeX.js)
 // sont injectés par l'application après chargement paresseux.
 

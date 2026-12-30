@@ -146,10 +146,10 @@ test("gestionnaire : interface, logo, catalogue, aucun débordement", async () =
     assert.ok(largeur - 24 <= largeur);
     assert.ok(Math.min(120, largeur - 24) >= 100, `${largeur}px grille`);
   }
-  // Intégrations : Éditeur, Convertisseur, archives, appui long, clic droit.
+  // Intégrations : Éditeur de code, Convertisseur, archives, appui long, clic droit.
   assert.match(js, /actionsPourEntrees/);
   assert.match(js, /lancerActionInterApp/);
-  assert.match(js, /Ouvrir dans l’Éditeur/);
+  assert.match(js, /Ouvrir dans l’Éditeur de code/);
   assert.match(js, /Convertir/);
   assert.match(js, /parcourirArchive/);
   assert.match(js, /pointerdown/);

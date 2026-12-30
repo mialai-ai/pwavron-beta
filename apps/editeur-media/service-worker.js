@@ -1,4 +1,4 @@
-// Service worker Éditeur média bêta : coquille hors connexion.
+// Service worker Éditeur photo et vidéo bêta : coquille hors connexion.
 // Code original, aucune dépendance.
 
 // Partage système (menu Partager Android) : interception locale du
@@ -7,21 +7,21 @@
 importScripts("../../packages/integrations/partage-sw.js");
 self.PwavronPartageSW.brancherPartageSysteme("editeur-media", ["png", "jpg", "jpeg", "gif", "webp", "avif", "svg", "bmp", "ico", "heic", "heif", "tiff", "tif", "apng", "mp4", "m4v", "webm", "mkv", "mov", "pdf"]);
 
-const CACHE = "pwavron-beta-editeur-media-v5";
+const CACHE = "pwavron-beta-editeur-media-v6";
 const PREFIXE_CACHE = "pwavron-beta-editeur-media-";
 const CACHE_MODULES = "pwavron-beta-convertisseur-modules-v1";
 const CACHE_ARCHIVES = "pwavron-beta-archives-zip2.31.0-7z1.2.0";
 const COQUILLE = [
   ".",
   "index.html",
-  "styles.css?v=0.11.3-beta.1",
-  "app.js?v=0.11.3-beta.1",
+  "styles.css?v=0.11.4-beta.1",
+  "app.js?v=0.11.4-beta.1",
   "manifest.webmanifest",
   "assets/logo-editeur-media.png",
   "assets/icon-192.png",
   "assets/icon-512.png",
   "../../packages/core/index.js",
-  "../../packages/core/design.css?v=0.11.3-beta.1",
+  "../../packages/core/design.css?v=0.11.4-beta.1",
   "../../packages/core/menu.js",
   "../../packages/core/service-worker.js",
   "../../packages/storage/index.js",
@@ -125,7 +125,7 @@ self.addEventListener("fetch", (evenement) => {
     try {
       // Modules optionnels : servis depuis leur propre cache, rempli
       // seulement après téléchargement explicite, supprimable sans
-      // toucher à la coquille de l’Éditeur média.
+      // toucher à la coquille de l’Éditeur photo et vidéo.
       if (url.pathname.includes("/packages/archives/vendor/")) {
         const cacheArchives = await caches.open(CACHE_ARCHIVES);
         const enCache = await cacheArchives.match(evenement.request);

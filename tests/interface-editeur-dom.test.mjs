@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-// DOM simulé minimal pour exécuter le vrai app.js de l'Éditeur, ouvrir un
+// DOM simulé minimal pour exécuter le vrai app.js de l'Éditeur de code, ouvrir un
 // fichier déposé par le Gestionnaire de fichiers, puis cliquer chaque
 // bouton un par un en vérifiant l'effet. CodeMirror ne peut pas démarrer
 // dans ce DOM simulé : le repli textarea de l'application est exercé,
@@ -159,7 +159,7 @@ const attendre = async () => {
   for (let i = 0; i < 60; i++) await new Promise((r) => setImmediate(r));
 };
 
-test("éditeur : ouverture depuis le Gestionnaire, chaque bouton fonctionne", async () => {
+test("éditeur de code : ouverture depuis le Gestionnaire, chaque bouton fonctionne", async () => {
   const html = await readFile(
     new URL("../apps/editeur/index.html", import.meta.url), "utf8");
   const parId = new Map();
@@ -251,7 +251,7 @@ test("éditeur : ouverture depuis le Gestionnaire, chaque bouton fonctionne", as
   assert.equal($("retour-fichiers").hidden, false);
   // Refonte épurée : socle partagé lié, menu trois points groupé,
   // actions secondaires déplacées, barre principale icônes + vues.
-  assert.match(html, /packages\/core\/design\.css\?v=0\.11\.3-beta\.1/);
+  assert.match(html, /packages\/core\/design\.css\?v=0\.11\.4-beta\.1/);
   const debutMenu = html.indexOf('id="panneau-actions"');
   const finMenu = html.indexOf("</header>");
   assert.ok(debutMenu > 0 && debutMenu < finMenu);

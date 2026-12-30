@@ -1,4 +1,4 @@
-// Détection du type d'un fichier texte pour l'Éditeur Pwavron.
+// Détection du type d'un fichier texte pour l'Éditeur de code Pwavron.
 // Code original, aucune dépendance.
 
 export const TYPES = {

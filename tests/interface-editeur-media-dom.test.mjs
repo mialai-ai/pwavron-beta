@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-// DOM simulé minimal : exécute le vrai app.js de l'Éditeur média et
+// DOM simulé minimal : exécute le vrai app.js de l'Éditeur photo et vidéo et
 // clique chaque outil du catalogue avec de vrais petits fichiers.
 
 class ContexteSimule {
@@ -100,13 +100,13 @@ const PNG = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAA
 const GIF = Uint8Array.from(atob("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"), c => c.charCodeAt(0));
 const MP4 = new Uint8Array([0,0,0,24,...new TextEncoder().encode("ftypisom"),0,0,2,0,...new TextEncoder().encode("isomiso2")]);
 
-test("éditeur média : catalogue, chaque outil cliqué, image GIF vidéo réels", async () => {
+test("éditeur photo et vidéo : catalogue, chaque outil cliqué, image GIF vidéo réels", async () => {
   const html = await readFile(new URL("../apps/editeur-media/index.html", import.meta.url), "utf8");
   const css = await readFile(new URL("../apps/editeur-media/styles.css", import.meta.url), "utf8");
   assert.match(css, /\.app\{[^}]*grid-template-columns:minmax\(0,1fr\)/s);
   assert.doesNotMatch(css, /100vw/);
   const cssDesign = await readFile(new URL("../packages/core/design.css", import.meta.url), "utf8");
-  assert.ok(html.indexOf("styles.css?v=") < html.indexOf("design.css?v=0.11.3-beta.1"),
+  assert.ok(html.indexOf("styles.css?v=") < html.indexOf("design.css?v=0.11.4-beta.1"),
     "design.css chargé après styles.css");
   assert.match(html, /id="menu-plus-bouton" data-menu-plus="menu-plus-editeur"[^>]*aria-label="Plus d’options"/);
   const panneauMenu = html.slice(html.indexOf('id="menu-plus-editeur"'),
@@ -174,7 +174,7 @@ test("éditeur média : catalogue, chaque outil cliqué, image GIF vidéo réels
 
   await import(new URL("../apps/editeur-media/app.js?dom-simule=1", import.meta.url));
   await attendre();
-  assert.match($("version").textContent, /0\.11\.3-beta\.1/);
+  assert.match($("version").textContent, /0\.11\.4-beta\.1/);
   // Icônes Ouvrir/Enregistrer/Convertir : effet visible même sans fichier.
   $("convertir").click(); await attendre(5);
   assert.match($("statut").textContent, /Ouvre d'abord/);

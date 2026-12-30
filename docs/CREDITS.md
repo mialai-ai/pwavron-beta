@@ -65,7 +65,7 @@ versions exactes.
   module `packages/files` enveloppe directement l'API native de Chrome,
   avec espace interne OPFS et import/export en replis.
 
-## Éditeur
+## Éditeur de code
 
 Bundles construits le 2026-12-29 avec esbuild depuis les paquets npm
 épinglés ci-dessous, intégrité des paquets vérifiée contre les
@@ -209,7 +209,7 @@ registre npm pour ces versions exactes.
   Modules optionnels jamais précachés, caches partagés avec le
   Convertisseur et le Gestionnaire de fichiers.
 
-## Éditeur média
+## Éditeur photo et vidéo
 
 - **Image Toolbox** (T8RIN/ImageToolbox, Apache-2.0) — inspiration
   fonctionnelle seulement, inventaire consulté le 2026-12-30 à la

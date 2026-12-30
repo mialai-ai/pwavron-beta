@@ -212,7 +212,7 @@ function changerVue(nouvelle) {
   if (vue === "apercu") rendreApercu();
 }
 
-// --- Éditeur CodeMirror, repli textarea si le moteur ne démarre pas ---
+// --- Éditeur de code CodeMirror, repli textarea si le moteur ne démarre pas ---
 let cm = null; // { module, view, compartiments }
 let minuteurBrouillon = null;
 let minuteurApercu = null;
@@ -438,7 +438,7 @@ async function ecrireDansSource(doc) {
   if (actuel && doc.source.modifieLe && actuel.modifieLe
       && actuel.modifieLe > doc.source.modifieLe + 1000) {
     if (!await confirmer("Le fichier a changé ailleurs",
-      `<p>« ${echapperHtml(doc.nom)} » a été modifié hors de l'Éditeur depuis son ouverture. Écraser quand même ?</p>`,
+      `<p>« ${echapperHtml(doc.nom)} » a été modifié hors de l'Éditeur de code depuis son ouverture. Écraser quand même ?</p>`,
       "Écraser")) return false;
   }
   const entree = await parent.ecrireFichier(doc.nom, new Blob([doc.contenu], { type: "text/plain" }), { ecraser: true });

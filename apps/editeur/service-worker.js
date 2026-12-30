@@ -1,4 +1,4 @@
-// Service worker Éditeur bêta : coquille hors connexion.
+// Service worker Éditeur de code bêta : coquille hors connexion.
 // Code original, aucune dépendance.
 
 // Partage système (menu Partager Android) : interception locale du
@@ -7,21 +7,21 @@
 importScripts("../../packages/integrations/partage-sw.js");
 self.PwavronPartageSW.brancherPartageSysteme("editeur", ["txt", "text", "log", "ini", "cfg", "conf", "env", "gitignore", "ts", "tsx", "jsx", "java", "kt", "kts", "c", "h", "cpp", "cxx", "hpp", "cs", "rs", "go", "php", "rb", "pl", "lua", "r", "swift", "toml", "sql", "md", "markdown", "mdown", "tex", "latex", "sty", "cls", "bib", "py", "pyw", "js", "mjs", "cjs", "html", "htm", "xhtml", "css", "scss", "less", "json", "jsonc", "xml", "svg", "yml", "yaml", "sh", "bash", "zsh", "csv", "tsv"]);
 
-const CACHE = "pwavron-beta-editeur-v15";
+const CACHE = "pwavron-beta-editeur-v16";
 const PREFIXE_CACHE = "pwavron-beta-editeur-";
 const CACHE_PYTHON = "pwavron-beta-python-314.0.8";
 const COQUILLE = [
   ".",
   "index.html",
-  "styles.css?v=0.11.3-beta.1",
-  "app.js?v=0.11.3-beta.1",
-  "python-worker.js?v=0.11.3-beta.1",
+  "styles.css?v=0.11.4-beta.1",
+  "app.js?v=0.11.4-beta.1",
+  "python-worker.js?v=0.11.4-beta.1",
   "manifest.webmanifest",
   "assets/logo-editeur.png",
   "assets/icon-192.png",
   "assets/icon-512.png",
   "../../packages/core/index.js",
-  "../../packages/core/design.css?v=0.11.3-beta.1",
+  "../../packages/core/design.css?v=0.11.4-beta.1",
   "../../packages/core/menu.js",
   "../../packages/core/service-worker.js",
   "../../packages/storage/index.js",
@@ -128,7 +128,7 @@ self.addEventListener("fetch", (evenement) => {
     try {
       // Module Python optionnel : servi depuis son propre cache, rempli
       // seulement après téléchargement explicite, supprimable sans
-      // toucher à la coquille de l'Éditeur.
+      // toucher à la coquille de l'Éditeur de code.
       if (url.pathname.includes("/packages/python/vendor/")) {
         return await cacheDabord(evenement, await caches.open(CACHE_PYTHON));
       }

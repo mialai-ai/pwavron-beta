@@ -12,7 +12,7 @@
 // - les ressources manquantes ou trop grosses sont listées lisiblement.
 //
 // Deux portes d'entrée, un seul moteur : le Gestionnaire de fichiers
-// (action « Lire le site ») et l'Éditeur (aperçu site du fichier en
+// (action « Lire le site ») et l'Éditeur de code (aperçu site du fichier en
 // cours d'édition).
 
 import { resoudreEntree } from "../files/index.js";

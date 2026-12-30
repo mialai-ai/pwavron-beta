@@ -93,7 +93,7 @@ export function extensionFichier(nom) {
 const ouvreurs = new Map();
 const ouvreursParExtension = new Map();
 export function enregistrerOuvreur(categorie, ouvreur) { ouvreurs.set(categorie, ouvreur); }
-// Ouvreur fin par extensions, prioritaire sur la catégorie : l'Éditeur
+// Ouvreur fin par extensions, prioritaire sur la catégorie : l'Éditeur de code
 // ouvre les fichiers texte sans revendiquer PDF ou DOCX, par exemple.
 export function enregistrerOuvreurPourExtensions(extensions, ouvreur) {
   for (const extension of extensions) ouvreursParExtension.set(extension.toLowerCase(), ouvreur);
@@ -104,7 +104,7 @@ export function ouvreurPour(nom) {
 }
 
 // Passage d'un fichier d'une application à une autre (Gestionnaire de
-// fichiers vers Éditeur) : un handle ne voyage pas dans une URL, donc la
+// fichiers vers Éditeur de code) : un handle ne voyage pas dans une URL, donc la
 // demande est déposée en stockage local même origine ; l'application
 // cible rouvre le dossier mémorisé ou l'espace interne et résout le
 // chemin. Aucune donnée ne quitte l'appareil.

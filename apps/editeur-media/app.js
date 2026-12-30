@@ -1,4 +1,4 @@
-// Éditeur média Pwavron bêta : image, vidéo légère, GIF et animation.
+// Éditeur photo et vidéo Pwavron bêta : image, vidéo légère, GIF et animation.
 // Code original ; moteurs tiers épinglés en modules optionnels partagés.
 // Inspiration fonctionnelle Image Toolbox (Apache-2.0), aucun code repris.
 

@@ -31,7 +31,7 @@
       "compatibilite": "chrome-renforce",
       "description": "Texte, code, Markdown, Marp et LaTeX, aperçu et exécution Python et JavaScript en local.",
       "id": "editeur",
-      "nom": "Éditeur",
+      "nom": "Éditeur de code",
       "statut": "disponible",
       "lien": "apps/editeur/",
       "icone": "apps/editeur/assets/logo-editeur.png"
@@ -58,7 +58,7 @@
       "compatibilite": "chrome-renforce",
       "description": "Image, vidéo légère, GIF et animation : filtres, dessin, assemblage, filigranes, EXIF, codes et outils par lots.",
       "id": "editeur-media",
-      "nom": "Éditeur média",
+      "nom": "Éditeur photo et vidéo",
       "statut": "disponible",
       "lien": "apps/editeur-media/",
       "icone": "apps/editeur-media/assets/logo-editeur-media.png"

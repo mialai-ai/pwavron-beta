@@ -252,7 +252,7 @@ function afficherFile() {
     if (["Images", "Vidéo"].includes(element.format?.famille)) {
       const editer = document.createElement("button");
       editer.type = "button"; editer.textContent = "Éditer média";
-      editer.title = "Ouvrir dans l’Éditeur média";
+      editer.title = "Ouvrir dans l’Éditeur photo et vidéo";
       editer.addEventListener("click", async () => {
         try {
           const interne = await ouvrirEspaceInterne();

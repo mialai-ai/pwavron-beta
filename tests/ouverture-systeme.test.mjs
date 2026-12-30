@@ -19,7 +19,7 @@ const APPLICATIONS = Object.keys(DECLARATIONS_SYSTEME);
 test("déclarations : types exacts par application", () => {
   const editeur = extensionsSysteme("editeur");
   for (const ext of ["txt", "md", "tex", "html", "py", "js", "css", "json"]) {
-    assert.ok(editeur.includes(ext), `Éditeur doit ouvrir .${ext}`);
+    assert.ok(editeur.includes(ext), `Éditeur de code doit ouvrir .${ext}`);
   }
   const lecteur = extensionsSysteme("lecteur-multimedia");
   for (const ext of ["png", "jpg", "gif", "svg", "mp3", "opus", "mp4", "mkv", "webp"]) {
@@ -160,7 +160,7 @@ test("partage Android simulé : dépôt cloisonné, redirection sans contenu, co
   assert.equal(await consommerPartage("editeur", cachesImpl), null);
 });
 
-test("partage texte et lien vers l'Éditeur, refus propre si rien de valide", async () => {
+test("partage texte et lien vers l'Éditeur de code, refus propre si rien de valide", async () => {
   const cachesImpl = fauxCaches();
   const { selfSimule, ecouteurs } = await serviceWorkerPartage(cachesImpl);
   selfSimule.PwavronPartageSW.brancherPartageSysteme(

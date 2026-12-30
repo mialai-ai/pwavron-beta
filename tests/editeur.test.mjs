@@ -36,7 +36,7 @@ test("éditeur : registre d'ouvreurs par extension, sans revendiquer PDF", () =>
   assert.equal(ouvreurPour("rapport.pdf"), null);
 });
 
-test("éditeur : demande d'ouverture Gestionnaire vers Éditeur, consommée une fois", () => {
+test("éditeur : demande d'ouverture Gestionnaire vers Éditeur de code, consommée une fois", () => {
   const memoire = new Map();
   globalThis.localStorage = {
     getItem: (c) => memoire.get(c) ?? null,

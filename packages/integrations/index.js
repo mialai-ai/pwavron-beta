@@ -80,7 +80,7 @@ export function declarerActionsIntegres() {
   if (integreesDeclarees) return actionsEnregistrees();
   integreesDeclarees = true;
   enregistrerActionInterApp({
-    id: "editer", app: "editeur", libelle: "Ouvrir dans l’Éditeur",
+    id: "editer", app: "editeur", libelle: "Ouvrir dans l’Éditeur de code",
     verbe: "éditer", url: "../editeur/", priorite: 10,
     extensions: EXTENSIONS_TEXTE,
   });
@@ -102,8 +102,8 @@ export function declarerActionsIntegres() {
     extensions: ["html", "htm"],
   });
   enregistrerActionInterApp({
-    id: "editer-media", app: "editeur-media", libelle: "Éditer le média",
-    verbe: "éditer le média", url: "../editeur-media/", priorite: 12,
+    id: "editer-media", app: "editeur-media", libelle: "Retoucher",
+    verbe: "retoucher", url: "../editeur-media/", priorite: 12,
     accepterPlusieurs: true, categories: ["image", "video"],
     extensions: ["gif", "apng", "pdf"],
   });
@@ -136,7 +136,7 @@ export function preparerDemandeInterApp({
       kind: entree.kind ?? "file",
       segments: [...(entree.segments ?? [entree.nom])],
     })),
-    // Compatibilité avec l'ancien passage Gestionnaire -> Éditeur.
+    // Compatibilité avec l'ancien passage Gestionnaire -> Éditeur de code.
     nom: entrees[0]?.nom ?? "",
     segments: [...(entrees[0]?.segments ?? [])],
     source,

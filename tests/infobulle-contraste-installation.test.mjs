@@ -104,8 +104,8 @@ test("infobulle : appui long affiche nom et description, sans déclencher l'acti
     "Effacer le dernier caractère", // Calculatrice
     "Diminuer le tempo", // Accordeur
     "Convertir", // Convertisseur
-    "Exécuter", // Éditeur
-    "Comparer avant et après", // Éditeur média
+    "Exécuter", // Éditeur de code
+    "Comparer avant et après", // Éditeur photo et vidéo
     "Lire ou pause", // Lecteur
   ];
   for (const nom of noms) {
@@ -238,7 +238,7 @@ test("contraste lecture/pause : cause prouvée et paires lisibles clair et sombr
   assert.ok(contraste("#f4f2ea", "#171722") >= 4.5);
   assert.ok(contraste("#ffffff", "#2a2a3d") >= 4.5);
   // Actifs corrigés, infobulle, icônes génériques des deux thèmes.
-  assert.ok(contraste("#ffffff", "#7c3aed") >= 4.5, "actif Éditeur");
+  assert.ok(contraste("#ffffff", "#7c3aed") >= 4.5, "actif Éditeur de code");
   assert.ok(contraste("#ffffff", "#0e7490") >= 4.5, "actif Lecteur");
   assert.ok(contraste("#ffffff", "#232336") >= 4.5, "titre infobulle");
   assert.ok(contraste("#d7d7e6", "#232336") >= 4.5, "description infobulle");

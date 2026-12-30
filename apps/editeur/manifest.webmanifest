@@ -1,6 +1,6 @@
 {
   "background_color": "#0b0b12",
-  "description": "Éditeur : texte, code, Markdown, Marp, LaTeX, aperçu et exécution Python et JavaScript en local. Sans serveur, hors connexion.",
+  "description": "Éditeur de code : texte, code, Markdown, Marp, LaTeX, aperçu et exécution Python et JavaScript en local. Sans serveur, hors connexion.",
   "display": "standalone",
   "icons": [
     {
@@ -17,9 +17,9 @@
     }
   ],
   "lang": "fr",
-  "name": "Éditeur — Pwavron Bêta",
+  "name": "Éditeur de code — Pwavron Bêta",
   "scope": ".",
-  "short_name": "Éditeur β",
+  "short_name": "Code",
   "start_url": ".",
   "theme_color": "#0b0b12",
   "file_handlers": [

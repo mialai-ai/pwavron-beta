@@ -12,20 +12,20 @@ Site bêta : https://mialai-ai.github.io/pwavron-beta/
 
 ## État actuel
 
-Version bêta `0.11.3-beta.1` : portail catalogue, socle commun et module fichiers/dossiers partagé, avec sept applications :
+Version bêta `0.11.4-beta.1` : portail catalogue, socle commun et module fichiers/dossiers partagé, avec sept applications :
 
 - **Calculatrice** : simple en apparence, scientifique et formelle selon les options. Elle réutilise math.js et Nerdamer, épinglés et hébergés localement.
 - **Accordeur et métronome** : accordeur au micro sur appui explicite, métronome et diapason sous forme de piano.
-- **Gestionnaire de fichiers** : vrai dossier sous Chrome ou espace interne, corbeille, appui long et clic droit, archives ZIP/7z/TAR/GZIP avec mots de passe en module optionnel ; les fichiers texte s'ouvrent dans l'Éditeur, photos, audio et vidéo dans le Lecteur multimédia, un HTML se lit comme site local (CSS, JS, images et polices du dossier, sans réseau, cadre isolé), et Convertir envoie la sélection au Convertisseur.
-- **Éditeur** : texte, code, Markdown, présentation Marp, LaTeX et site HTML local avec aperçu, exécution JavaScript isolée et module Python optionnel avec matplotlib, téléchargé sur demande.
+- **Gestionnaire de fichiers** : vrai dossier sous Chrome ou espace interne, corbeille, appui long et clic droit, archives ZIP/7z/TAR/GZIP avec mots de passe en module optionnel ; les fichiers texte s'ouvrent dans l'Éditeur de code, photos, audio et vidéo dans le Lecteur multimédia, un HTML se lit comme site local (CSS, JS, images et polices du dossier, sans réseau, cadre isolé), et Convertir envoie la sélection au Convertisseur.
+- **Éditeur de code** : texte, code, Markdown, présentation Marp, LaTeX et site HTML local avec aperçu, exécution JavaScript isolée et module Python optionnel avec matplotlib, téléchargé sur demande.
 - **Convertisseur** : images, audio, vidéo, documents LibreOffice/Microsoft/PDF, données et archives ZIP/7z/TAR/GZIP avec mots de passe, convertis en local ; chargement et enregistrement depuis le Gestionnaire de fichiers, moteurs lourds en modules optionnels téléchargés sur demande.
-- **Éditeur média** : image, vidéo légère, GIF, WebP animé et APNG, esprit Image Toolbox ; 102 filtres, dessin et annotation, recadrage, assemblage, collage, photomosaïque, palette, filigranes, EXIF, codes-barres, stéganographie, PDF images, traitement par lots et vidéo découper/recadrer/vitesse/audio/sous-titres/planche contact. IA et OCR reportés honnêtement sans modèle libre audité.
+- **Éditeur photo et vidéo** : image, vidéo légère, GIF, WebP animé et APNG, esprit Image Toolbox ; 102 filtres, dessin et annotation, recadrage, assemblage, collage, photomosaïque, palette, filigranes, EXIF, codes-barres, stéganographie, PDF images, traitement par lots et vidéo découper/recadrer/vitesse/audio/sous-titres/planche contact. IA et OCR reportés honnêtement sans modèle libre audité.
 - **Lecteur multimédia** : photos, audio et vidéo locaux depuis le dossier du Gestionnaire, l'espace interne ou l'import ; albums, playlists, file d'attente, paroles, sous-titres, favoris et médias dans les archives, avec les mêmes modules optionnels partagés.
 
 Interface mobile épurée, inspiration Material : barre supérieure compacte, boutons icônes, actions secondaires dans un menu trois points en feuille du bas, tâche principale occupant l'essentiel de l'écran, aucune fonction retirée.
 
-Intégration système des applications installées : l'Éditeur, le Lecteur
-multimédia, l'Éditeur média, le Convertisseur et le Gestionnaire de fichiers apparaissent
+Intégration système des applications installées : l'Éditeur de code, le Lecteur
+multimédia, l'Éditeur photo et vidéo, le Convertisseur et le Gestionnaire de fichiers apparaissent
 dans « Ouvrir avec » pour leurs types de fichiers sur Chrome et Edge de
 bureau seulement (Chrome Android ignore l'association de fichiers des
 PWA), et dans le menu Partager d'Android après installation, fichiers,

@@ -1,4 +1,4 @@
-// Éditeur image / vidéo / GIF Pwavron — logique pure, sans dépendance externe.
+// Éditeur photo et vidéo Pwavron — logique pure, sans dépendance externe.
 //
 // Tout ce module travaille sur des tampons RGBA (`Uint8ClampedArray`, 4 octets
 // par pixel, ordre R,V,B,A) ou sur des octets de fichiers (`Uint8Array`).

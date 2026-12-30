@@ -900,7 +900,7 @@ async function menuMedia(item) {
   ajouter("infos", "Informations");
   ajouter("partager", "Partager");
   ajouter("exporter", "Exporter");
-  if (["photo", "video"].includes(item.type)) ajouter("editer-media", "Éditer le média");
+  if (["photo", "video"].includes(item.type)) ajouter("editer-media", "Retoucher");
   if (item.type !== "archive") ajouter("convertir", "Convertir");
   ajouter("supprimer", "Mettre à la corbeille", true);
   ajouter("fermer", "Fermer");

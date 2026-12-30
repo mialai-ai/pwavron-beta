@@ -1,4 +1,4 @@
-// Exécution isolée de code pour l'Éditeur Pwavron.
+// Exécution isolée de code pour l'Éditeur de code Pwavron.
 // Code original, aucune dépendance. JavaScript tourne dans un worker
 // jetable sans réseau ; Python tourne dans un worker Pyodide séparé
 // (apps/editeur/python-worker.js). Arrêter = terminer le worker.

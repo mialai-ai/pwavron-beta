@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b0b12">
-  <meta name="description" content="Éditeur image, vidéo légère et GIF Pwavron bêta, local et hors connexion.">
-  <title>Éditeur média — Pwavron Bêta</title>
+  <meta name="description" content="Éditeur photo et vidéo : image, vidéo légère et GIF Pwavron bêta, local et hors connexion.">
+  <title>Éditeur photo et vidéo — Pwavron Bêta</title>
   <link rel="icon" type="image/png" href="assets/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=0.11.3-beta.1">
-  <link rel="stylesheet" href="../../packages/core/design.css?v=0.11.3-beta.1">
+  <link rel="stylesheet" href="styles.css?v=0.11.4-beta.1">
+  <link rel="stylesheet" href="../../packages/core/design.css?v=0.11.4-beta.1">
   <script>addEventListener("beforeinstallprompt",(e)=>{e.preventDefault();window.__pwavronInviteInstallation=e;});</script>
 </head>
 <body>
@@ -17,8 +17,8 @@
   <header>
     <div class="ligne-titre">
       <a class="retour" href="../../index.html" aria-label="Retour au portail" title="Retour au portail">←</a>
-      <img class="logo-app" src="assets/logo-editeur-media.png" alt="Logo Éditeur média, poivron magenta reconnaissable, pinceau blanc, tige verte">
-      <div class="titre"><h1>Éditeur média <span class="badge">Bêta</span></h1><p class="version" id="version"></p></div>
+      <img class="logo-app" src="assets/logo-editeur-media.png" alt="Logo Éditeur photo et vidéo, poivron magenta reconnaissable, pinceau blanc, tige verte">
+      <div class="titre"><h1>Éditeur photo et vidéo <span class="badge">Bêta</span></h1><p class="version" id="version"></p></div>
       <button type="button" class="bouton-icone" id="annuler" title="Annuler" aria-label="Annuler"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h9a7 7 0 0 1 0 14h-3"/></svg></button>
       <button type="button" class="bouton-icone" id="retablir" title="Rétablir" aria-label="Rétablir"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9h-9a7 7 0 0 0 0 14h3"/></svg></button>
       <button type="button" class="menu-plus-bouton" id="menu-plus-bouton" data-menu-plus="menu-plus-editeur" aria-haspopup="menu" aria-expanded="false" title="Plus d’options" aria-label="Plus d’options"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></button>
@@ -87,6 +87,6 @@
   <footer><p>Attention : Code généré par IA · sans pub, sans compte, sans serveur</p></footer>
 </div>
 <input type="file" id="entree-fichiers" multiple hidden accept="image/*,video/*,.gif,.webp,.apng,.png,.jpg,.jpeg,.avif,.svg,.bmp,.ico,.heic,.heif,.tiff,.tif,.mp4,.m4v,.webm,.mkv,.mov,.pdf,.cube,.srt,.vtt,.mp3,.opus,.ogg,.wav,.flac,.m4a,.aac">
-<script type="module" src="app.js?v=0.11.3-beta.1"></script>
+<script type="module" src="app.js?v=0.11.4-beta.1"></script>
 </body>
 </html>
