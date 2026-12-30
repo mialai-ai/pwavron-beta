@@ -4,6 +4,7 @@
 // le site lu d'accéder au parent, au stockage ou aux données Pwavron.
 
 import { enregistrerServiceWorker } from "../../packages/core/service-worker.js";
+import { initialiserInfobullesBoutons } from "../../packages/core/menu.js";
 import { VERSION, libelleCanal } from "../../packages/core/index.js";
 import {
   demanderAutorisation, etatAutorisation, normaliserErreur,
@@ -124,4 +125,5 @@ globalThis.addEventListener?.("message", (evenement) => {
 
 demande = lireDemandeInterApp({ action: "lire-site" });
 charger();
+initialiserInfobullesBoutons();
 enregistrerServiceWorker();

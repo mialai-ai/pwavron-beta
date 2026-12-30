@@ -1,5 +1,5 @@
 import { enregistrerServiceWorker } from "../../packages/core/service-worker.js";
-import { initialiserMenusPlus } from "../../packages/core/menu.js";
+import { initialiserInfobullesBoutons, initialiserInstallationPwa, initialiserMenusPlus } from "../../packages/core/menu.js";
 import { VERSION, libelleCanal } from "../../packages/core/index.js";
 import { creerStockage } from "../../packages/storage/index.js";
 import {
@@ -230,6 +230,7 @@ function afficher() {
     const ligne = document.createElement("div");
     ligne.className = "entree" + (entree.kind === "directory" ? " dossier" : "")
       + (selection.has(entree.nom) ? " selectionnee" : "");
+    ligne.dataset.appuiLong = "personnalise";
     ligne.innerHTML = `
       <input type="checkbox" aria-label="Sélectionner ${echapper(entree.nom)}">
       ${icone(entree)}
@@ -271,6 +272,7 @@ function afficher() {
     let appuiLongDeclenche = false;
     const annulerLong = () => { if (minuteurLong) clearTimeout(minuteurLong); minuteurLong = null; };
     ligne.addEventListener("pointerdown", (evenement) => {
+      if (evenement.target?.closest?.("button, input")) return;
       if (evenement.pointerType === "mouse" && evenement.button !== 0) return;
       appuiLongDeclenche = false;
       annulerLong();
@@ -1154,5 +1156,7 @@ brancherOuvertureSysteme("gestionnaire-fichiers", async ({ fichiers, source }) =
 
 // Menu trois points partagé : affichage, module archives et aide.
 initialiserMenusPlus();
+initialiserInstallationPwa();
+initialiserInfobullesBoutons();
 
 enregistrerServiceWorker();

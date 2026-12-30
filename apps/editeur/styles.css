@@ -1,7 +1,7 @@
 :root {
   color-scheme: dark;
   --fond: #0b0b12; --surface: #171722; --surface-2: #222233;
-  --texte: #f4f2ea; --doux: #b9b6c9; --accent: #8b5cf6; --accent-2: #37c8d9;
+  --texte: #f4f2ea; --doux: #b9b6c9; --accent: #7c3aed; --accent-2: #37c8d9;
   --danger: #ff6b5e;
 }
 * { box-sizing: border-box; }

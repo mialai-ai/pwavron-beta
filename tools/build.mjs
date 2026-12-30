@@ -26,6 +26,6 @@ for (const fichier of fichiers) {
 }
 await writeFile(
   join(dist, "version.json"),
-  JSON.stringify({ canal: "beta", version: "0.11.2-beta.1" }, null, 2) + "\n",
+  JSON.stringify({ canal: "beta", version: "0.11.3-beta.1" }, null, 2) + "\n",
 );
 console.log("Site bêta construit dans dist/");

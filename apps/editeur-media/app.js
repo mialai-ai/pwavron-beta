@@ -3,7 +3,7 @@
 // Inspiration fonctionnelle Image Toolbox (Apache-2.0), aucun code repris.
 
 import { VERSION, libelleCanal } from "../../packages/core/index.js";
-import { initialiserMenusPlus } from "../../packages/core/menu.js";
+import { initialiserInfobullesBoutons, initialiserInstallationPwa, initialiserMenusPlus } from "../../packages/core/menu.js";
 import { creerStockage } from "../../packages/storage/index.js";
 import {
   choisirDossier, choisirFichiers, demanderAutorisation, exporterFichier,
@@ -257,6 +257,7 @@ function afficherFichiers() {
   for (const item of items) {
     const bouton = document.createElement("button"); bouton.type = "button";
     bouton.className = "fichier" + (item.id === actifId ? " selectionne" : "");
+    bouton.dataset.appuiLong = "personnalise";
     bouton.title = item.nom; bouton.setAttribute("aria-label", `Ouvrir ${item.nom}`);
     if (item.kind === "image" || item.kind === "animation") {
       const img = document.createElement("img"); img.src = item.url; img.alt = ""; bouton.append(img);
@@ -1722,6 +1723,8 @@ async function traiterDemande() {
   }catch(e){statut(`${normaliserErreur(e).message} Ouvre le fichier avec Ouvrir.`);}
 }
 initialiserMenusPlus();
+initialiserInstallationPwa();
+initialiserInfobullesBoutons();
 afficherFamilles();afficherOutils();afficherFichiers();majHistorique();
 traiterDemande();
 brancherOuvertureSysteme("editeur-media",async({fichiers,source})=>{

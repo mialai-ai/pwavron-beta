@@ -1,7 +1,7 @@
 import { enregistrerServiceWorker } from "./packages/core/service-worker.js";
 import { VERSION, libelleCanal } from "./packages/core/index.js";
 import { capacitesFichiers } from "./packages/files/index.js";
-import { initialiserMenusPlus } from "./packages/core/menu.js";
+import { initialiserInfobullesBoutons, initialiserInstallationPwa, initialiserMenusPlus } from "./packages/core/menu.js";
 
 document.getElementById("version").textContent =
   `Canal ${libelleCanal()} · version ${VERSION}`;
@@ -71,6 +71,8 @@ function afficherCapacites() {
 }
 
 initialiserMenusPlus();
+initialiserInstallationPwa();
+initialiserInfobullesBoutons();
 afficherCatalogue();
 afficherCapacites();
 

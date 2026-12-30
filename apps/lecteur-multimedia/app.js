@@ -4,7 +4,7 @@
 // Aucun code ni asset de ces projets n'est repris.
 
 import { VERSION, libelleCanal } from "../../packages/core/index.js";
-import { initialiserMenusPlus } from "../../packages/core/menu.js";
+import { initialiserInfobullesBoutons, initialiserInstallationPwa, initialiserMenusPlus } from "../../packages/core/menu.js";
 import { creerStockage } from "../../packages/storage/index.js";
 import {
   choisirDossier, demanderAutorisation, exporterFichier, formaterTaille,
@@ -569,6 +569,7 @@ function carteMedia(item) {
   const carte = document.createElement("button");
   carte.type = "button";
   carte.className = `carte${selection.has(cleMedia(item)) ? " selectionnee" : ""}`;
+  carte.dataset.appuiLong = "personnalise";
   carte.setAttribute("aria-label", `${item.titre || item.nom}, ${item.type}`);
   carte.title = item.nom;
   const visuel = document.createElement("span");
@@ -1690,6 +1691,8 @@ async function completerBibliotheque(dossier, source, libelle) {
 }
 
 initialiserMenusPlus();
+initialiserInstallationPwa();
+initialiserInfobullesBoutons();
 definirOnglet(["photo", "audio", "video", "tous"].includes(onglet) ? onglet : "photo");
 afficherFile();
 traiterDemande();

@@ -8,8 +8,9 @@
   <title>Accordeur et métronome — Pwavron Bêta</title>
   <link rel="icon" type="image/png" href="assets/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=0.11.2-beta.1">
-  <link rel="stylesheet" href="../../packages/core/design.css?v=0.11.2-beta.1">
+  <link rel="stylesheet" href="styles.css?v=0.11.3-beta.1">
+  <link rel="stylesheet" href="../../packages/core/design.css?v=0.11.3-beta.1">
+  <script>addEventListener("beforeinstallprompt",(e)=>{e.preventDefault();window.__pwavronInviteInstallation=e;});</script>
 </head>
 <body>
   <div class="app">
@@ -42,9 +43,9 @@
           <div class="points" id="points" aria-hidden="true"></div>
         </div>
         <div class="rangee">
-          <button type="button" class="touche" id="bpm-moins" aria-label="Diminuer le tempo">−</button>
+          <button type="button" class="touche" id="bpm-moins" aria-label="Diminuer le tempo" title="Diminuer le tempo">−</button>
           <input id="bpm-curseur" type="range" min="30" max="240" step="1" value="80" aria-label="Tempo en battements par minute">
-          <button type="button" class="touche" id="bpm-plus" aria-label="Augmenter le tempo">+</button>
+          <button type="button" class="touche" id="bpm-plus" aria-label="Augmenter le tempo" title="Augmenter le tempo">+</button>
           <button type="button" class="touche large" id="tap">Tap</button>
         </div>
         <div class="grille-reglages">
@@ -135,6 +136,6 @@
     </div>
     <p>Détection de hauteur : <a href="https://github.com/ianprime0509/pitchy" rel="noopener">Pitchy</a> 4.1.0 et fft.js 4.0.4, licences MIT, hébergés localement (environ 32 Ko). Métronome, diapason, interface et intégration Pwavron : code original, AGPL-3.0-or-later.</p>
   </section>
-  <script type="module" src="app.js?v=0.11.2-beta.1"></script>
+  <script type="module" src="app.js?v=0.11.3-beta.1"></script>
 </body>
 </html>

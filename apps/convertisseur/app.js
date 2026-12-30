@@ -2,7 +2,7 @@
 // Code original ; moteurs tiers épinglés en modules optionnels.
 
 import { VERSION, libelleCanal } from "../../packages/core/index.js";
-import { initialiserMenusPlus } from "../../packages/core/menu.js";
+import { initialiserInfobullesBoutons, initialiserInstallationPwa, initialiserMenusPlus } from "../../packages/core/menu.js";
 import { creerStockage } from "../../packages/storage/index.js";
 import {
   choisirDossier, choisirFichiers, demanderAutorisation, exporterFichier,
@@ -151,6 +151,8 @@ function fermerMenuPlus() {
 // Modules en feuille du bas mobile (packages/core/menu.js). Les champs
 // de réglage ne referment pas le menu, seules les actions le font.
 initialiserMenusPlus();
+initialiserInstallationPwa();
+initialiserInfobullesBoutons();
 $("catalogue-bouton").addEventListener("click", () => {
   fermerMenuPlus(); ouvrirPanneau("catalogue");
 });

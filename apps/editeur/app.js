@@ -1,5 +1,5 @@
 import { enregistrerServiceWorker } from "../../packages/core/service-worker.js";
-import { initialiserMenusPlus } from "../../packages/core/menu.js";
+import { initialiserInfobullesBoutons, initialiserInstallationPwa, initialiserMenusPlus } from "../../packages/core/menu.js";
 import { VERSION, libelleCanal } from "../../packages/core/index.js";
 import { creerStockage } from "../../packages/storage/index.js";
 import {
@@ -819,6 +819,8 @@ function brancherBoutons() {
   // Menu trois points groupé partagé : feuille du bas mobile,
   // déroulant bureau, Échap et clic extérieur (packages/core/menu.js).
   initialiserMenusPlus();
+initialiserInstallationPwa();
+initialiserInfobullesBoutons();
   $("enregistrer-sous").addEventListener("click", () => {
     fermerMenuActions(); enregistrerSous();
   });

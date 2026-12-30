@@ -93,7 +93,7 @@ section[role="tabpanel"] { display: flex; flex-direction: column; gap: 10px; min
 .touche-blanche.actif { background: var(--accent); }
 .touche-noire {
   position: absolute; top: 0; height: 58%; width: 8.5%; z-index: 2;
-  border-radius: 0 0 10px 10px; border: 1px solid #000; background: #171722; color: var(--texte);
+  border-radius: 0 0 10px 10px; border: 1px solid #000; background: #171722; color: #f4f2ea;
   font: inherit; font-size: .72rem; font-weight: 700; display: flex; align-items: flex-end; justify-content: center;
   padding-bottom: 8px; touch-action: none; user-select: none; -webkit-user-select: none;
 }

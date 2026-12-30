@@ -1,5 +1,5 @@
 import { enregistrerServiceWorker } from "../../packages/core/service-worker.js";
-import { initialiserMenusPlus } from "../../packages/core/menu.js";
+import { initialiserInfobullesBoutons, initialiserInstallationPwa, initialiserMenusPlus } from "../../packages/core/menu.js";
 import { VERSION, libelleCanal } from "../../packages/core/index.js";
 import { creerStockage } from "../../packages/storage/index.js";
 import {
@@ -278,6 +278,7 @@ function construirePiano() {
   $("octave").textContent = `Octave ${reglages.octave}`;
 }
 function brancherTouche(touche, midi) {
+  touche.dataset.appuiLong = "personnalise";
   touche.addEventListener("pointerdown", (e) => { e.preventDefault(); touche.setPointerCapture(e.pointerId); demarrerNotePiano(midi, touche); });
   for (const evenement of ["pointerup", "pointercancel", "lostpointercapture"]) {
     touche.addEventListener(evenement, () => arreterNotePiano(midi));
@@ -314,6 +315,8 @@ $("credits-fermer").addEventListener("click", () => {
   $("menu-credits").setAttribute("aria-expanded", "false");
 });
 initialiserMenusPlus();
+initialiserInstallationPwa();
+initialiserInfobullesBoutons();
 
 // Mise à jour franche et vérifiée à l'ouverture et au retour au
 // premier plan : voir packages/core/service-worker.js.

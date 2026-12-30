@@ -86,7 +86,26 @@ header .retour {
 .bouton-icone:hover, .menu-plus-bouton:hover,
 .bouton-icone[aria-pressed="true"], .menu-plus-bouton[aria-expanded="true"] {
   background: var(--pw-surface-2);
+  color: var(--pw-texte);
 }
+/* Bouton principal (lecture/pause du Lecteur) : le survol du socle ne doit
+   jamais écraser son fond clair en gardant son icône sombre, sinon sombre
+   sur sombre illisible, surtout avec le survol collant tactile. */
+.bouton-icone.principal,
+.bouton-icone.principal:hover,
+.bouton-icone.principal:active,
+.bouton-icone.principal[aria-pressed="true"] {
+  background: var(--pw-accent-2);
+  color: #04222a;
+  border-color: var(--pw-accent-2);
+}
+button[aria-pressed="true"]:hover,
+.menu-plus button[aria-pressed="true"]:hover { filter: brightness(1.08); }
+button:focus-visible, a:focus-visible {
+  outline: 3px solid var(--pw-accent-2);
+  outline-offset: 2px;
+}
+button:disabled { opacity: 0.65; }
 
 /* Barres d'outils : une seule rangée compacte, jamais de retour à la ligne
    qui mange l'écran sur mobile. */
@@ -256,4 +275,95 @@ footer p { margin: 0; }
     width: min(360px, calc(100vw - 32px));
     border-radius: 20px;
   }
+}
+
+/* Infobulle d'appui long : nom et courte description du bouton, lisible
+   au-dessus du doigt, bornée à l'écran, jamais interactive. */
+.infobulle-bouton {
+  position: fixed;
+  left: 50%;
+  top: 76px;
+  z-index: 120;
+  max-width: min(300px, calc(100vw - 24px));
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: #232336;
+  color: #ffffff;
+  box-shadow: var(--pw-ombre);
+  pointer-events: none;
+  transform: translateX(0);
+}
+.infobulle-bouton strong {
+  display: block;
+  font-size: 0.92rem;
+  line-height: 1.25;
+}
+.infobulle-bouton span {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: #d7d7e6;
+}
+
+/* Thème clair système : mêmes variables génériques que les applications,
+   surfaces claires et texte sombre toujours appariés. Les zones média,
+   console et aperçu gardent leur fond sombre intentionnel avec un texte
+   clair explicite. */
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --pw-surface: #ffffff;
+    --pw-surface-2: #eceef6;
+    --pw-texte: #191924;
+    --pw-texte-doux: #4b4b63;
+    --pw-ombre: 0 10px 32px rgb(25 25 36 / 22%);
+    --fond: #f5f5fa;
+    --surface: #ffffff;
+    --surface-2: #eceef6;
+    --texte: #191924;
+    --texte-doux: #4b4b63;
+    --doux: #4b4b63;
+    --discret: #4b4b63;
+    --bordure: #c9c9da;
+    --accent-2: #0e7490;
+    --danger: #b42318;
+    --ok: #137333;
+  }
+  button, select, input, textarea { border-color: #c9c9da; }
+  .menu-plus button:hover, .menu-plus a:hover { background: rgb(25 25 36 / 7%); }
+  .panneau, dialog { background: var(--surface); color: var(--texte); }
+  /* Accent vif utilisé comme texte : version sombre lisible sur clair. */
+  .carte h3 a, .grille-formelle button { color: #b45309; }
+  /* Lecture/pause en clair : fond cyan soutenu, icône blanche. */
+  .bouton-icone.principal,
+  .bouton-icone.principal:hover,
+  .bouton-icone.principal:active,
+  .bouton-icone.principal[aria-pressed="true"] {
+    background: #0e7490;
+    color: #ffffff;
+    border-color: #0e7490;
+  }
+  /* Fonds sombres intentionnels : texte clair explicite, jamais hérité. */
+  #console-sortie, .comparaison { color: #f4f2ea; }
+  .affichage.flash { background: #fef3c7; color: #191924; }
+  .corde.proche { color: #137333; border-color: #137333; }
+  .visionneuse-barre { color: #f4f2ea; }
+  .visionneuse-barre .bouton-icone { color: #f4f2ea; }
+  .visionneuse-barre .bouton-icone:hover { background: #2a2a3d; color: #ffffff; }
+  .visionneuse-barre .bouton-icone.principal,
+  .visionneuse-barre .bouton-icone.principal:hover {
+    background: #37c8d9;
+    color: #04222a;
+    border-color: #37c8d9;
+  }
+}
+
+/* Installation PWA dans le menu trois points, instructions en repli. */
+.menu-plus .installer-pwa { font-weight: 700; }
+.menu-plus .menu-texte {
+  margin: 4px 12px 10px;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--pw-texte-doux);
 }

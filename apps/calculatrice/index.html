@@ -9,8 +9,9 @@
   <link rel="icon" type="image/svg+xml" href="assets/logo-calculatrice.svg">
   <link rel="icon" type="image/png" href="assets/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=0.11.2-beta.1">
-  <link rel="stylesheet" href="../../packages/core/design.css?v=0.11.2-beta.1">
+  <link rel="stylesheet" href="styles.css?v=0.11.3-beta.1">
+  <link rel="stylesheet" href="../../packages/core/design.css?v=0.11.3-beta.1">
+  <script>addEventListener("beforeinstallprompt",(e)=>{e.preventDefault();window.__pwavronInviteInstallation=e;});</script>
 </head>
 <body>
   <div class="app">
@@ -37,7 +38,7 @@
           <label class="sr" for="expression">Expression</label>
           <input id="expression" type="text" inputmode="none" autocomplete="off"
                  autocapitalize="off" spellcheck="false" placeholder="0">
-          <button type="button" id="retour-arriere" aria-label="Effacer le dernier caractère">⌫</button>
+          <button type="button" id="retour-arriere" aria-label="Effacer le dernier caractère" title="Effacer le dernier caractère">⌫</button>
         </div>
         <p class="resultat" id="resultat" aria-live="polite"></p>
       </section>
@@ -114,6 +115,6 @@
     <ul id="historique"></ul>
   </section>
 
-  <script type="module" src="app.js?v=0.11.2-beta.1"></script>
+  <script type="module" src="app.js?v=0.11.3-beta.1"></script>
 </body>
 </html>
