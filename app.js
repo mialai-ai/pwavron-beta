@@ -54,7 +54,10 @@ async function afficherCatalogue() {
 
 function afficherCapacites() {
   const capacites = capacitesFichiers();
-  document.getElementById("capacites").textContent = (capacites.dossierDirect
+  document.getElementById("capacites").textContent = capacites.dossierDirect
+    ? "Accès direct aux dossiers disponible ici."
+    : "Accès direct aux dossiers indisponible ici.";
+  document.getElementById("aide-capacites").textContent = (capacites.dossierDirect
     ? "Accès direct aux dossiers disponible dans ce navigateur."
     : "Accès direct aux dossiers indisponible ici : les applications utiliseront la sélection de fichiers.")
     + " Applications installées : « Ouvrir avec » sur Chrome et Edge de bureau seulement"

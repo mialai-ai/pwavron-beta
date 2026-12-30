@@ -213,6 +213,12 @@ $("modules-bouton").addEventListener("click", () => {
   $("modules-bouton").setAttribute("aria-pressed", String(ouvrir));
   if (ouvrir) afficherModules();
 });
+$("credits-bouton").addEventListener("click", () => {
+  $("panneau-modules").hidden = false;
+  $("modules-bouton").setAttribute("aria-pressed", "true");
+  $("credits-details").open = true;
+  afficherModules();
+});
 $("modules-fermer").addEventListener("click", () => {
   $("panneau-modules").hidden = true;
   $("modules-bouton").setAttribute("aria-pressed", "false");
@@ -252,8 +258,9 @@ async function chargerRacine(nouvelleRacine, source, libelle) {
   medias = resultat.medias.map((item) => ({ ...item, source }));
   selection.clear(); modeSelection = false;
   libererUrls();
-  await enrichirAudio();
   afficher();
+  // Métadonnées audio après l'affichage, jamais avant.
+  void enrichirAudio().then(() => afficher());
   const compte = (type) => medias.filter((m) => m.type === type).length;
   statut(`${compte("photo")} photo(s), ${compte("audio")} audio(s), ${compte("video")} vidéo(s), `
     + `${compte("archive")} archive(s) depuis ${libelle}.`
@@ -331,8 +338,8 @@ async function importerFichiers(fichiers) {
   medias = items;
   selection.clear(); modeSelection = false;
   libererUrls();
-  await enrichirAudio();
   afficher();
+  void enrichirAudio().then(() => afficher());
   statut(`${items.length} média(s) importé(s), en mémoire seulement. Rien n'a été envoyé.`);
 }
 $("entree-fichiers").addEventListener("change", (e) => importerFichiers([...e.target.files]));
@@ -594,9 +601,86 @@ async function supprimerItems(items) {
     const cles = new Set(items.map(cleMedia));
     medias = medias.filter((item) => !cles.has(cleMedia(item)));
     selection.clear(); modeSelection = false;
+    await retirerDesVues(cles);
     afficher();
     statut("Déplacé vers la corbeille du Gestionnaire.");
   } catch (erreur) { signaler(erreur); }
+}
+// Après une mise à la corbeille, les vues ouvertes tenaient encore des
+// instantanés (photosCourantes, videosCourantes, fileAudio) et le DOM
+// de la visionneuse : l'image supprimée restait affichée. On purge
+// tout l'état dérivé et on navigue vers l'élément suivant, ou on
+// ferme la vue s'il n'en reste aucun.
+async function retirerDesVues(cles) {
+  for (const cle of cles) { favoris.delete(cle); delete positions[cle]; }
+  historique = historique.filter((cle) => !cles.has(cle));
+  for (const nom of Object.keys(playlists)) {
+    playlists[nom] = playlists[nom].filter((cle) => !cles.has(cle));
+  }
+  sauvegarder();
+
+  const photoAffichee = photosCourantes[photoIndex];
+  photosCourantes = photosCourantes.filter((item) => !cles.has(cleMedia(item)));
+  if (photoAffichee && cles.has(cleMedia(photoAffichee))) {
+    if (!photosCourantes.length) {
+      arreterDiaporama();
+      $("photo-image").src = "";
+      $("photo-titre").textContent = "";
+      $("photo-compteur").textContent = "";
+      $("visionneuse-photo").hidden = true;
+    } else {
+      photoIndex = Math.min(photoIndex, photosCourantes.length - 1);
+      await afficherPhoto();
+    }
+  } else if (photosCourantes.length) {
+    photoIndex = Math.min(photoIndex, photosCourantes.length - 1);
+    $("photo-compteur").textContent = `${photoIndex + 1} / ${photosCourantes.length}`;
+  }
+
+  const videoAffichee = videosCourantes[videoIndex];
+  videosCourantes = videosCourantes.filter((item) => !cles.has(cleMedia(item)));
+  if (videoAffichee && cles.has(cleMedia(videoAffichee))) {
+    $("video").pause();
+    if (!videosCourantes.length) {
+      $("video").src = "";
+      $("video-titre").textContent = "";
+      $("video-compteur").textContent = "";
+      $("visionneuse-video").hidden = true;
+    } else {
+      videoIndex = Math.min(videoIndex, videosCourantes.length - 1);
+      await afficherVideo();
+    }
+  } else if (videosCourantes.length) {
+    videoIndex = Math.min(videoIndex, videosCourantes.length - 1);
+    $("video-compteur").textContent = `${videoIndex + 1} / ${videosCourantes.length}`;
+  }
+
+  const audioEnCours = fileAudio[indexAudio];
+  fileAudio = fileAudio.filter((item) => !cles.has(cleMedia(item)));
+  if (audioEnCours && cles.has(cleMedia(audioEnCours))) {
+    const audio = $("audio");
+    audio.pause();
+    audio.src = "";
+    if (!fileAudio.length) {
+      indexAudio = -1;
+      $("lecteur-audio").hidden = true;
+      $("audio-titre").textContent = "Aucun titre";
+      $("audio-artiste").textContent = "";
+    } else {
+      indexAudio = Math.min(indexAudio, fileAudio.length - 1);
+      const suivant = fileAudio[indexAudio];
+      $("audio-titre").textContent = suivant.titre || suivant.nom;
+      $("audio-artiste").textContent =
+        [suivant.artiste, suivant.album].filter(Boolean).join(" · ") || suivant.dossier;
+      $("panneau-audio-titre").textContent = suivant.titre || suivant.nom;
+      audio.src = await urlDe(suivant);
+    }
+  } else if (fileAudio.length) {
+    indexAudio = Math.min(indexAudio, fileAudio.length - 1);
+  }
+  ordreAleatoire = aleatoire && fileAudio.length
+    ? melangerFile(fileAudio, Math.max(0, indexAudio)) : null;
+  afficherFile();
 }
 async function ajouterAPlaylist(items) {
   const audios = items.filter((i) => i.type === "audio");
@@ -1404,13 +1488,32 @@ async function traiterDemande() {
         return;
       }
     }
-    await chargerRacine(dossier, demande.source, demande.racineNom || dossier.nom);
-    const cles = new Set(demande.entrees.map((e) => e.segments.join("/")));
-    const cibles = medias.filter((item) => cles.has(item.segments.join("/")));
+    // Ouverture directe : la cible est résolue par ses segments et
+    // affichée immédiatement, sans balayer toute la bibliothèque ni
+    // lire les métadonnées. Le scan complet suit en arrière-plan et
+    // complète albums, navigation et file quand il aboutit.
+    racine = dossier;
+    sourceBibliotheque = demande.source;
+    const cibles = [];
+    for (const entreeDemande of demande.entrees) {
+      try {
+        const { entree } = await resoudreEntree(dossier, entreeDemande.segments);
+        const type = typeMedia(entree.nom);
+        if (!type || type === "paroles" || type === "sous-titres") continue;
+        cibles.push({
+          ...entree, type, titre: titreDepuisNom(entree.nom),
+          dossier: entree.segments.slice(0, -1).join("/") || "Racine",
+          cle: entree.segments.join("/"), source: demande.source,
+        });
+      } catch { /* cible disparue, les autres restent ouvrables */ }
+    }
     if (!cibles.length) {
       statut("Média demandé introuvable dans le dossier rouvert.");
+      void chargerRacine(dossier, demande.source, demande.racineNom || dossier.nom);
       return;
     }
+    medias = cibles;
+    selection.clear(); modeSelection = false;
     const premier = cibles[0];
     definirOnglet(premier.type === "archive" ? "tous" : premier.type);
     if (premier.type === "audio" && cibles.length > 1) {
@@ -1418,7 +1521,46 @@ async function traiterDemande() {
       indexAudio = 0;
       lireAudioIndex(0);
     } else ouvrirMedia(premier);
+    void completerBibliotheque(dossier, demande.source, demande.racineNom || dossier.nom);
   } catch (erreur) { signaler(erreur); }
+}
+
+// Scan complet en arrière-plan après une ouverture directe : fusionne
+// la bibliothèque sans fermer la vue ouverte ni perdre la position.
+async function completerBibliotheque(dossier, source, libelle) {
+  try {
+    const resultat = await balayerBibliotheque(dossier);
+    if (racine !== dossier) return; // autre source ouverte entre-temps
+    const photoOuverte = photosCourantes[photoIndex];
+    const videoOuverte = videosCourantes[videoIndex];
+    const audioEnCours = fileAudio[indexAudio];
+    medias = resultat.medias.map((item) => ({ ...item, source }));
+    if (photoOuverte && !$("visionneuse-photo").hidden) {
+      photosCourantes = medias.filter((m) => m.type === "photo");
+      const index = photosCourantes.findIndex((m) => cleMedia(m) === cleMedia(photoOuverte));
+      if (index >= 0) {
+        photoIndex = index;
+        $("photo-compteur").textContent = `${photoIndex + 1} / ${photosCourantes.length}`;
+      }
+    }
+    if (videoOuverte && !$("visionneuse-video").hidden) {
+      videosCourantes = medias.filter((m) => m.type === "video");
+      const index = videosCourantes.findIndex((m) => cleMedia(m) === cleMedia(videoOuverte));
+      if (index >= 0) {
+        videoIndex = index;
+        $("video-compteur").textContent = `${videoIndex + 1} / ${videosCourantes.length}`;
+      }
+    }
+    if (audioEnCours && fileAudio.length <= 1) {
+      const audios = medias.filter((m) => m.type === "audio");
+      const index = audios.findIndex((m) => cleMedia(m) === cleMedia(audioEnCours));
+      if (index >= 0) { fileAudio = audios; indexAudio = index; afficherFile(); }
+    }
+    afficher();
+    void enrichirAudio().then(() => afficher());
+    const compte = (type) => medias.filter((m) => m.type === type).length;
+    statut(`${compte("photo")} photo(s), ${compte("audio")} audio(s), ${compte("video")} vidéo(s) depuis ${libelle}.`);
+  } catch { /* la vue directe reste utilisable sans bibliothèque */ }
 }
 
 definirOnglet(["photo", "audio", "video", "tous"].includes(onglet) ? onglet : "photo");

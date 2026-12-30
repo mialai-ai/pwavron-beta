@@ -143,6 +143,7 @@ test("lecteur multimédia : chaque bouton fonctionne, photo audio vidéo réels"
   const racineOpfs = new FauxDossier("");
   const pwavron = racineOpfs.ajouter(new FauxDossier("Pwavron"));
   pwavron.ajouter(new FauxFichier("photo.png", PNG_1PX));
+  pwavron.ajouter(new FauxFichier("photo2.png", PNG_1PX));
   pwavron.ajouter(new FauxFichier("chanson.wav", wav()));
   pwavron.ajouter(new FauxFichier("chanson.lrc", "[00:00.00]Bonjour\n[00:02.00]Monde"));
   pwavron.ajouter(new FauxFichier("film.mp4", MP4));
@@ -196,7 +197,7 @@ test("lecteur multimédia : chaque bouton fonctionne, photo audio vidéo réels"
 
   await import(new URL("../apps/lecteur-multimedia/app.js?dom-simule=1", import.meta.url));
   await attendre();
-  assert.match($("version").textContent, /0\.9\.1-beta\.1/);
+  assert.match($("version").textContent, /0\.9.2-beta\.1/);
   // Demande du Gestionnaire : bibliothèque chargée, photo ouverte, retour visible.
   assert.equal($("retour-gestionnaire").hidden, false);
   assert.equal($("visionneuse-photo").hidden, false);
@@ -346,4 +347,46 @@ test("lecteur multimédia : chaque bouton fonctionne, photo audio vidéo réels"
   boutonTexte($("dialogue-boutons"), "Convertir").click();
   await attendre(20);
   assert.equal(urlNavigation, "../convertisseur/");
+
+  // Corbeille depuis la visionneuse : l'image supprimée ne doit plus
+  // être affichée ni listée, navigation vers la suivante, puis
+  // fermeture propre quand c'était la dernière.
+  $("onglet-photo").click();
+  await attendre(20);
+  $("vue").value = "toutes"; $("vue").emettre("change");
+  await attendre(20);
+  const carteNom = (nom) => $("groupes").descendants()
+    .find((e) => e.className.includes("carte") && e.title === nom);
+  carteNom("photo.png").click();
+  await attendre(20);
+  assert.equal($("visionneuse-photo").hidden, false);
+  assert.match($("photo-titre").textContent, /^photo$/);
+  $("photo-menu").click();
+  await attendre(20);
+  boutonTexte($("dialogue-boutons"), "Mettre à la corbeille").click();
+  await attendre(20);
+  boutonTexte($("dialogue-boutons"), "Mettre à la corbeille").click();
+  await attendre();
+  assert.equal($("visionneuse-photo").hidden, false);
+  assert.match($("photo-titre").textContent, /^photo2$/);
+  assert.equal($("photo-compteur").textContent, "1 / 1");
+  assert.equal(carteNom("photo.png"), undefined);
+  $("photo-menu").click();
+  await attendre(20);
+  boutonTexte($("dialogue-boutons"), "Mettre à la corbeille").click();
+  await attendre(20);
+  boutonTexte($("dialogue-boutons"), "Mettre à la corbeille").click();
+  await attendre();
+  assert.equal($("visionneuse-photo").hidden, true);
+  assert.equal($("photo-image").src, "");
+  assert.equal(carteNom("photo2.png"), undefined);
+
+  // Pied de page réduit : crédits dans le panneau, bouton Crédits.
+  assert.doesNotMatch(html, /<footer>[^<]*<p>[^<]*inspirations/);
+  $("credits-bouton").click();
+  await attendre(20);
+  assert.equal($("panneau-modules").hidden, false);
+  assert.equal($("credits-details").open, true);
+  $("modules-fermer").click();
+  assert.equal($("panneau-modules").hidden, true);
 });

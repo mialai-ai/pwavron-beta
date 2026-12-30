@@ -25,12 +25,25 @@ const capacites = capacitesFichiers();
 declarerActionsIntegres();
 
 $("version").textContent = `Canal ${libelleCanal()} · version ${VERSION}`;
+// Ligne courte en permanence, détails honnêtes dans le panneau Aide :
+// le texte complet prenait la moitié de l'écran du téléphone.
 $("capacite").textContent = capacites.dossierDirect
-  ? "Vrais dossiers de l'appareil disponibles dans ce navigateur : choisissez un dossier, Pwavron ne voit que celui-là. Chrome bloque certains dossiers sensibles ou système."
-  : "Ce navigateur ne permet pas d'ouvrir un vrai dossier de l'appareil (fonction Chrome). L'espace interne Pwavron et l'import de fichiers restent disponibles, sans faux semblant.";
+  ? "Vrais dossiers disponibles ici."
+  : "Vrais dossiers indisponibles ici (fonction Chrome).";
 $("choisir-dossier").disabled = !capacites.dossierDirect;
 $("espace-interne").disabled = !capacites.espaceInterne;
-$("capacite").textContent += " Intégration système : « Ouvrir avec » une archive sur Chrome et Edge de bureau seulement (Android l'ignore pour les PWA), menu Partager sur Android après installation ; une réinstallation peut être nécessaire après une mise à jour pour que le système écrive les nouvelles associations.";
+$("aide-bouton").addEventListener("click", () => {
+  dialogue({
+    titre: "Aide",
+    corps: `<p>${capacites.dossierDirect
+      ? "Vrais dossiers de l'appareil disponibles dans ce navigateur : choisissez un dossier, Pwavron ne voit que celui-là. Chrome bloque certains dossiers sensibles ou système."
+      : "Ce navigateur ne permet pas d'ouvrir un vrai dossier de l'appareil (fonction Chrome). L'espace interne Pwavron et l'import de fichiers restent disponibles, sans faux semblant."}</p>`
+      + "<p>Intégration système : « Ouvrir avec » une archive sur Chrome et Edge de bureau seulement (Android l'ignore pour les PWA), menu Partager sur Android après installation ; une réinstallation peut être nécessaire après une mise à jour pour que le système écrive les nouvelles associations.</p>"
+      + "<p>Les suppressions déplacent vers une corbeille « .pwavron-corbeille » dans le dossier ouvert, rien n'est détruit sans confirmation explicite depuis la corbeille.</p>"
+      + "<p>Crédits et licences : module fichiers et interface Pwavron, code original, AGPL-3.0-or-later. Archives : module optionnel partagé avec le Convertisseur, zip.js 2.31.0 (BSD-3-Clause, ZIP AES) et 7z-wasm 1.2.0 (LGPL-2.1-or-later, restriction unRAR : lecture RAR seulement, aucune création), environ 1,95 Mo, téléchargé seulement sur demande. browser-fs-access (Apache-2.0) a été audité puis écarté : il masque les handles de dossier nécessaires ici.</p>",
+    ok: "Fermer", annuler: "Retour",
+  });
+});
 
 let racine = null;          // DossierPwavron racine ouverte
 let pile = [];              // segments du dossier courant depuis la racine
@@ -304,6 +317,10 @@ function ouvrirEntree(entree) {
     return;
   }
   if (extensionArchive(entree.nom)) { parcourirArchive(entree); return; }
+  // Aperçu rapide intégré : regarder un fichier ne change pas
+  // d'application, c'était le plus lent. L'application complète reste
+  // à un toucher dans l'aperçu et dans le menu contextuel.
+  if (typeApercu(entree)) { ouvrirApercu(entree); return; }
   const actions = actionsPourEntrees([entree]);
   const actionOuverture = ["lire-site", "editer", "lire-media", "voir-galerie"]
     .find((id) => actions.some((action) => action.id === id));
@@ -312,6 +329,115 @@ function ouvrirEntree(entree) {
     return;
   }
   informations(entree, true);
+}
+
+
+// --- Aperçu rapide intégré au Gestionnaire ---
+const EXTENSIONS_TEXTE_APERCU = new Set(["txt", "md", "js", "mjs", "ts", "css", "json",
+  "py", "java", "kt", "c", "h", "cpp", "rs", "go", "sh", "xml", "yml", "yaml", "toml",
+  "csv", "log", "ini", "cfg"]);
+function typeApercu(entree) {
+  if (entree.kind !== "file") return null;
+  const categorie = categorieFichier(entree.nom);
+  if (["image", "audio", "video"].includes(categorie)) return categorie;
+  const extension = entree.nom.split(".").pop()?.toLowerCase() ?? "";
+  if (EXTENSIONS_TEXTE_APERCU.has(extension)) return "texte";
+  return null;
+}
+let apercuListe = [], apercuIndex = 0, apercuZoom = 1, apercuUrl = null;
+async function ouvrirApercu(entree) {
+  const type = typeApercu(entree);
+  apercuListe = entrees.filter((candidate) => typeApercu(candidate) === type);
+  if (!apercuListe.some((candidate) => candidate.nom === entree.nom)) apercuListe = [entree];
+  apercuIndex = Math.max(0, apercuListe.findIndex((candidate) => candidate.nom === entree.nom));
+  $("apercu").hidden = false;
+  await afficherApercu();
+}
+async function afficherApercu() {
+  const entree = apercuListe[apercuIndex];
+  if (!entree) return;
+  const type = typeApercu(entree);
+  apercuZoom = 1;
+  $("apercu-titre").textContent = entree.nom;
+  $("apercu-compteur").textContent = `${apercuIndex + 1} / ${apercuListe.length}`;
+  $("apercu-ouvrir-app").textContent = type === "texte" ? "Éditer" : "Ouvrir dans le Lecteur";
+  $("apercu-zoom").hidden = type !== "image";
+  for (const id of ["apercu-image", "apercu-video", "apercu-audio", "apercu-texte", "apercu-erreur"]) {
+    $(id).hidden = true;
+  }
+  $("apercu-video").pause?.();
+  $("apercu-audio").pause?.();
+  if (apercuUrl) { URL.revokeObjectURL(apercuUrl); apercuUrl = null; }
+  try {
+    const fichier = await (await dossierCourant()).lireFichier(entree);
+    if (type === "texte") {
+      const texte = await fichier.slice(0, 512 * 1024).text();
+      $("apercu-texte").textContent = texte
+        + (fichier.size > 512 * 1024 ? "\n… (aperçu tronqué, Éditer pour tout voir)" : "");
+      $("apercu-texte").hidden = false;
+      return;
+    }
+    apercuUrl = URL.createObjectURL(fichier);
+    const element = $(`apercu-${type === "image" ? "image" : type}`);
+    element.src = apercuUrl;
+    if (type === "image") {
+      element.alt = entree.nom;
+      element.style.transform = "";
+      element.onerror = () => {
+        element.hidden = true;
+        $("apercu-erreur").textContent =
+          "Format non affichable ici (HEIC/TIFF par exemple) : « Ouvrir dans le Lecteur » sait le lire.";
+        $("apercu-erreur").hidden = false;
+      };
+    }
+    element.hidden = false;
+    if (type === "audio" || type === "video") element.play?.().catch(() => {});
+  } catch (erreur) {
+    $("apercu-erreur").textContent = normaliserErreur(erreur).message;
+    $("apercu-erreur").hidden = false;
+  }
+}
+function apercuVoisin(pas) {
+  if (!apercuListe.length) return;
+  apercuIndex = (apercuIndex + pas + apercuListe.length) % apercuListe.length;
+  afficherApercu();
+}
+function fermerApercu() {
+  $("apercu-video").pause?.();
+  $("apercu-audio").pause?.();
+  if (apercuUrl) { URL.revokeObjectURL(apercuUrl); apercuUrl = null; }
+  $("apercu").hidden = true;
+}
+$("apercu-fermer").addEventListener("click", fermerApercu);
+$("apercu-precedent").addEventListener("click", () => apercuVoisin(-1));
+$("apercu-suivant").addEventListener("click", () => apercuVoisin(1));
+$("apercu-zoom").addEventListener("click", () => {
+  apercuZoom = apercuZoom > 1 ? 1 : 2.5;
+  $("apercu-image").style.transform = `scale(${apercuZoom})`;
+});
+$("apercu-ouvrir-app").addEventListener("click", () => {
+  const entree = apercuListe[apercuIndex];
+  if (!entree) return;
+  const type = typeApercu(entree);
+  fermerApercu();
+  lancerAction(type === "texte" ? "editer"
+    : type === "image" ? "voir-galerie" : "lire-media", [entree]);
+});
+{
+  let xDepart = null, dernierToucher = 0;
+  const scene = $("apercu-scene");
+  scene.addEventListener("pointerdown", (e) => { xDepart = e.clientX; });
+  scene.addEventListener("pointerup", (e) => {
+    const maintenant = Date.now();
+    if (xDepart !== null && Math.abs(e.clientX - xDepart) > 55 && apercuZoom === 1) {
+      apercuVoisin(e.clientX < xDepart ? 1 : -1);
+    } else if (maintenant - dernierToucher < 300
+      && typeApercu(apercuListe[apercuIndex]) === "image") {
+      $("apercu-zoom").click();
+    }
+    dernierToucher = maintenant;
+    xDepart = null;
+  });
 }
 
 async function informations(entree, sansLecteur = false) {

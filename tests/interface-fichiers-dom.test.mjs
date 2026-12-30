@@ -16,7 +16,7 @@ class ElementSimule {
     this.children = [];
     this.ecouteurs = {};
     this.attributs = {};
-    this.dataset = {};
+    this.dataset = {}; this.style = {};
     this.hidden = false;
     this.disabled = false;
     this.checked = false;
@@ -186,6 +186,7 @@ async function semerArchive(pwavron) {
   ], "zip");
   pwavron.ajouter(new FauxFichier("archive.zip", zip));
   pwavron.ajouter(new FauxFichier("photo.png", "png"));
+  pwavron.ajouter(new FauxFichier("photo2.png", "png2"));
 }
 
 function semer() {
@@ -312,6 +313,20 @@ test("menu d'actions : chaque bouton fonctionne, fichier, dossier, sélection", 
   $("espace-interne").click();
   await attendre();
   assert.ok(noms().includes("note.txt") && noms().includes("Documents"));
+  // Aide : ligne de capacité courte en permanence, détails complets
+  // en un toucher dans le dialogue, crédits compris.
+  assert.ok($("capacite").textContent.length < 60, "capacité permanente courte");
+  assert.doesNotMatch($("capacite").textContent, /Ouvrir avec/);
+  $("aide-bouton").click();
+  await attendre();
+  assert.equal($("dialogue").open, true);
+  assert.equal($("dialogue-titre").textContent, "Aide");
+  assert.match($("dialogue-corps").innerHTML, /Ouvrir avec/);
+  assert.match($("dialogue-corps").innerHTML, /réinstallation/);
+  assert.match($("dialogue-corps").innerHTML, /Crédits et licences/);
+  await validerDialogue();
+  assert.equal($("dialogue").open, false);
+
   assert.ok(!noms().includes(".cache.txt")); // cachés masqués par défaut
 
   // --- Fichier : Informations, puis Fermer du dialogue d'informations ---
@@ -599,9 +614,14 @@ test("menu d'actions : chaque bouton fonctionne, fichier, dossier, sélection", 
   assert.match($("dialogue-corps").innerHTML, /installé/);
   await validerDialogue();
 
-  // Toucher un fichier texte : ouverture dans l'Éditeur, demande déposée
-  // en stockage local même origine avec le chemin à résoudre.
+  // Toucher un fichier texte : aperçu rapide intégré, sans changer
+  // d'application ; bouton Éditer ensuite, demande déposée en stockage
+  // local même origine avec le chemin à résoudre.
   ligne("note-renommee.txt").querySelector(".infos").click();
+  await attendre();
+  assert.equal($("apercu").hidden, false);
+  assert.equal($("apercu-ouvrir-app").textContent, "Éditer");
+  $("apercu-ouvrir-app").click();
   await attendre();
   assert.equal(globalThis.location.href, "../editeur/");
   const enAttente = JSON.parse(memoire.get("pwavron-beta:demande-inter-app"));
@@ -609,4 +629,41 @@ test("menu d'actions : chaque bouton fonctionne, fichier, dossier, sélection", 
   assert.deepEqual(enAttente.segments, ["note-renommee.txt"]);
   assert.equal(enAttente.source, "interne");
   assert.equal(enAttente.action, "editer");
+
+  // Aperçu rapide intégré : toucher une image l'affiche dans le
+  // Gestionnaire, sans ouvrir le Lecteur ; balayage, zoom, fermeture,
+  // puis bouton application complète seulement sur demande.
+  await retourRacine();
+  const urlAvant = globalThis.location.href;
+  ligne("photo.png").querySelector(".infos").click();
+  await attendreLong();
+  assert.equal($("apercu").hidden, false);
+  assert.equal($("apercu-titre").textContent, "photo.png");
+  assert.equal($("apercu-image").hidden, false);
+  assert.equal(globalThis.location.href, urlAvant);
+  $("apercu-suivant").click();
+  await attendreLong();
+  assert.equal($("apercu-titre").textContent, "photo2.png");
+  assert.equal($("apercu-compteur").textContent, "2 / 2");
+  $("apercu-precedent").click();
+  await attendreLong();
+  assert.equal($("apercu-titre").textContent, "photo.png");
+  $("apercu-zoom").click();
+  assert.match($("apercu-image").style.transform, /scale\(2\.5\)/);
+  $("apercu-fermer").click();
+  assert.equal($("apercu").hidden, true);
+  assert.ok(noms().includes("photo.png"));
+  ligne("note-renommee.txt").querySelector(".infos").click();
+  await attendreLong();
+  assert.equal($("apercu").hidden, false);
+  assert.match($("apercu-texte").textContent, /contenu de note/);
+  assert.equal($("apercu-ouvrir-app").textContent, "Éditer");
+  $("apercu-fermer").click();
+  ligne("photo.png").querySelector(".infos").click();
+  await attendreLong();
+  assert.equal($("apercu-ouvrir-app").textContent, "Ouvrir dans le Lecteur");
+  $("apercu-ouvrir-app").click();
+  await attendreLong();
+  assert.equal($("apercu").hidden, true);
+  assert.match(globalThis.location.href, /lecteur-multimedia/);
 });

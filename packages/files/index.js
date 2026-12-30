@@ -281,9 +281,25 @@ export async function resoudreDossier(racine, segments) {
 export async function resoudreEntree(racine, segments) {
   const parent = await resoudreDossier(racine, segments.slice(0, -1));
   const nom = segments[segments.length - 1];
-  const entree = (await parent.lister()).find((candidate) => candidate.nom === nom);
-  if (!entree) throw new ErreurFichiers(`« ${nom} » est introuvable.`, "introuvable");
-  return { parent, entree };
+  // Résolution directe par handle : lister le parent lisait les
+  // métadonnées de chaque fichier du dossier, très lent sur un gros
+  // album. Repli sur le listage si le handle direct échoue.
+  try {
+    const handle = await parent.handle.getFileHandle(nom);
+    const entree = { nom, kind: "file", handle, parent, segments: [...parent.segments, nom] };
+    try {
+      const fichier = await handle.getFile();
+      entree.taille = fichier.size;
+      entree.modifieLe = fichier.lastModified;
+      entree.typeMime = fichier.type;
+    } catch { /* métadonnées indisponibles */ }
+    return { parent, entree };
+  } catch { /* peut-être un dossier, ou absent : vérifier ci-dessous */ }
+  try {
+    const handle = await parent.handle.getDirectoryHandle(nom);
+    return { parent, entree: { nom, kind: "directory", handle, parent, segments: [...parent.segments, nom] } };
+  } catch { /* absent */ }
+  throw new ErreurFichiers(`« ${nom} » est introuvable.`, "introuvable");
 }
 
 export const NOM_CORBEILLE = ".pwavron-corbeille";

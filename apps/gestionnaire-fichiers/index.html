@@ -8,7 +8,7 @@
   <title>Gestionnaire de fichiers — Pwavron Bêta</title>
   <link rel="icon" type="image/png" href="assets/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=0.9.1-beta.1">
+  <link rel="stylesheet" href="styles.css?v=0.9.2-beta.1">
 </head>
 <body>
   <div class="app">
@@ -21,7 +21,7 @@
           <p class="version" id="version"></p>
         </div>
       </div>
-      <p class="capacite" id="capacite"></p>
+      <p class="capacite"><span id="capacite"></span> <button type="button" id="aide-bouton" title="Aide, intégration système et crédits" aria-label="Aide, intégration système et crédits">Aide</button></p>
       <div class="barre-sources">
         <button type="button" id="choisir-dossier">Choisir un dossier</button>
         <button type="button" id="rouvrir-dossier" hidden>Rouvrir le dossier mémorisé</button>
@@ -67,12 +67,28 @@
       <p class="vide" id="vide" hidden></p>
     </main>
 
+
+    <section class="apercu" id="apercu" hidden aria-label="Aperçu rapide">
+      <div class="apercu-barre">
+        <button type="button" id="apercu-fermer" title="Fermer l’aperçu" aria-label="Fermer l’aperçu">✕</button>
+        <strong id="apercu-titre"></strong><span id="apercu-compteur"></span>
+        <button type="button" id="apercu-ouvrir-app">Ouvrir dans le Lecteur</button>
+      </div>
+      <div class="apercu-scene" id="apercu-scene">
+        <img id="apercu-image" alt="" hidden>
+        <video id="apercu-video" controls playsinline hidden></video>
+        <audio id="apercu-audio" controls hidden></audio>
+        <pre id="apercu-texte" hidden></pre>
+        <p id="apercu-erreur" hidden></p>
+      </div>
+      <div class="apercu-barre bas">
+        <button type="button" id="apercu-precedent" title="Précédent" aria-label="Précédent">‹</button>
+        <button type="button" id="apercu-zoom" title="Zoom" aria-label="Zoom">Zoom</button>
+        <button type="button" id="apercu-suivant" title="Suivant" aria-label="Suivant">›</button>
+      </div>
+    </section>
     <footer>
       <p>Attention : Code généré par IA · sans pub, sans compte, sans serveur</p>
-      <details class="credits">
-        <summary>Crédits et licences</summary>
-        <p>Module fichiers et interface Pwavron : code original, AGPL-3.0-or-later. Archives : module optionnel partagé avec le Convertisseur, zip.js 2.31.0 (BSD-3-Clause, ZIP AES) et 7z-wasm 1.2.0 (LGPL-2.1-or-later, restriction unRAR : lecture RAR seulement, aucune création), environ 1,95 Mo, téléchargé seulement sur demande. browser-fs-access (Apache-2.0) a été audité puis écarté : il masque les handles de dossier nécessaires ici. Les suppressions déplacent vers une corbeille « .pwavron-corbeille » dans le dossier ouvert, rien n'est détruit sans confirmation explicite depuis la corbeille.</p>
-      </details>
     </footer>
   </div>
 
@@ -90,6 +106,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="app.js?v=0.9.1-beta.1"></script>
+  <script type="module" src="app.js?v=0.9.2-beta.1"></script>
 </body>
 </html>

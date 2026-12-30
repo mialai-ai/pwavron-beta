@@ -8,7 +8,7 @@
   <title>Pwavron — Bêta</title>
   <link rel="icon" href="assets/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=0.9.1-beta.1">
+  <link rel="stylesheet" href="styles.css?v=0.9.2-beta.1">
 </head>
 <body>
   <header class="entete">
@@ -21,10 +21,7 @@
   </header>
 
   <main>
-    <p class="etat">
-      Structure initiale : le portail et le socle commun sont en place,
-      les applications arrivent ensuite, une par une.
-    </p>
+    <p class="etat">Applications installables une par une, données locales.</p>
     <section aria-labelledby="titre-applications">
       <h2 id="titre-applications">Applications envisagées</h2>
       <ul class="grille" id="applications"></ul>
@@ -32,6 +29,7 @@
     <section aria-labelledby="titre-capacites">
       <h2 id="titre-capacites">Sur cet appareil</h2>
       <p id="capacites"></p>
+      <details class="aide"><summary>Aide et intégration système</summary><p id="aide-capacites"></p></details>
     </section>
   </main>
 
@@ -40,6 +38,6 @@
     <p>Licence AGPL-3.0-or-later. Aucune donnée ne quitte cet appareil.</p>
   </footer>
 
-  <script type="module" src="app.js?v=0.9.1-beta.1"></script>
+  <script type="module" src="app.js?v=0.9.2-beta.1"></script>
 </body>
 </html>
