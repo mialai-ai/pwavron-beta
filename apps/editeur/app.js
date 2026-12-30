@@ -1,4 +1,5 @@
 import { enregistrerServiceWorker } from "../../packages/core/service-worker.js";
+import { initialiserMenusPlus } from "../../packages/core/menu.js";
 import { VERSION, libelleCanal } from "../../packages/core/index.js";
 import { creerStockage } from "../../packages/storage/index.js";
 import {
@@ -86,9 +87,14 @@ const demanderNom = (titre, valeur = "") =>
 
 function statut(texte = "", erreur = false) {
   $("statut").textContent = texte;
+  $("statut").title = texte;
   $("statut").classList.toggle("erreur", erreur);
 }
 function signaler(erreur) { statut(normaliserErreur(erreur).message, true); }
+function fermerMenuActions() {
+  $("panneau-actions").hidden = true;
+  $("menu-actions").setAttribute("aria-expanded", "false");
+}
 
 // --- Documents et onglets ---
 let compteur = 0;
@@ -164,7 +170,7 @@ function majBarres() {
   const doc = docActif();
   const type = doc ? TYPES[doc.type] : null;
   $("executer").hidden = !type?.execution;
-  $("executer").textContent = type?.execution === "python" ? "▶ Python" : "▶ JS";
+  $("executer-libelle").textContent = type?.execution === "python" ? "Python" : "JS";
   $("executer").title = type?.execution === "python" ? "Exécuter Python" : "Exécuter JavaScript";
   $("executer").setAttribute("aria-label", $("executer").title);
   $("vue-apercu").disabled = !type?.apercu;
@@ -174,19 +180,23 @@ function majBarres() {
   $("zone-edition").hidden = vue !== "edition";
   $("zone-apercu").hidden = vue !== "apercu";
   $("zone-console").hidden = vue !== "console";
-  $("barre-apercu").hidden = vue !== "apercu" || !type?.apercu;
   const marp = doc?.type === "marp";
+  // Barre aperçu compacte : navigation diapositives seulement, en
+  // aperçu Marp. Présenter, exports et mode vivent dans le menu ⋯.
+  $("barre-apercu").hidden = vue !== "apercu" || !marp;
   const toutes = reglages.modeMarp === "toutes";
   $("choix-mode-marp").hidden = !marp;
   $("mode-marp-une").setAttribute("aria-pressed", String(!toutes));
   $("mode-marp-toutes").setAttribute("aria-pressed", String(toutes));
   $("diapo-precedente").hidden = !marp || toutes;
   $("diapo-suivante").hidden = !marp || toutes;
-  $("presenter").hidden = !marp;
+  $("presenter").hidden = vue !== "apercu" || !marp;
   $("recharger-apercu").hidden = vue !== "apercu" || doc?.type !== "html";
   $("exporter-html").hidden = vue !== "apercu" || !type?.apercu;
   $("imprimer").hidden = vue !== "apercu" || !type?.apercu;
   $("diapo-info").hidden = !marp;
+  $("groupe-apercu").hidden = !marp && $("recharger-apercu").hidden
+    && $("exporter-html").hidden && $("imprimer").hidden;
   if (marp && toutes && diapoTotal) {
     $("diapo-info").textContent = `${diapoTotal} diapositives`;
   }
@@ -722,6 +732,7 @@ function brancherReglages() {
   $("reglage-apercu-auto").checked = reglages.apercuAuto;
   $("police-valeur").textContent = `${reglages.police} px`;
   $("reglages-bouton").addEventListener("click", () => {
+    fermerMenuActions();
     const panneau = $("panneau-reglages");
     panneau.hidden = !panneau.hidden;
     $("reglages-bouton").setAttribute("aria-pressed", String(!panneau.hidden));
@@ -730,7 +741,7 @@ function brancherReglages() {
   $("reglages-fermer").addEventListener("click", () => {
     $("panneau-reglages").hidden = true;
     $("reglages-bouton").setAttribute("aria-pressed", "false");
-    $("reglages-bouton").focus();
+    $("menu-actions").focus();
   });
   $("reglage-police").addEventListener("input", () => {
     reglages.police = Number($("reglage-police").value);
@@ -783,24 +794,9 @@ function brancherBoutons() {
   });
   $("ouvrir").addEventListener("click", ouvrir);
   $("enregistrer").addEventListener("click", enregistrer);
-  const fermerMenuActions = () => {
-    $("panneau-actions").hidden = true;
-    $("menu-actions").setAttribute("aria-expanded", "false");
-  };
-  $("menu-actions").addEventListener("click", () => {
-    const ouvrirMenu = $("panneau-actions").hidden;
-    $("panneau-actions").hidden = !ouvrirMenu;
-    $("menu-actions").setAttribute("aria-expanded", String(ouvrirMenu));
-  });
-  document.addEventListener?.("click", (evenement) => {
-    const cible = evenement.target;
-    if (!$("panneau-actions").hidden
-      && cible !== $("menu-actions") && !$("panneau-actions").contains?.(cible)
-      && !$("menu-actions").contains?.(cible)) fermerMenuActions();
-  });
-  document.addEventListener?.("keydown", (evenement) => {
-    if (evenement.key === "Escape") fermerMenuActions();
-  });
+  // Menu trois points groupé partagé : feuille du bas mobile,
+  // déroulant bureau, Échap et clic extérieur (packages/core/menu.js).
+  initialiserMenusPlus();
   $("enregistrer-sous").addEventListener("click", () => {
     fermerMenuActions(); enregistrerSous();
   });
@@ -816,6 +812,7 @@ function brancherBoutons() {
     finExecution("Exécution arrêtée.");
   });
   $("rechercher").addEventListener("click", async () => {
+    fermerMenuActions();
     changerVue("edition");
     if (cm) { cm.module.openSearchPanel(cm.view); cm.view.focus(); return; }
     const terme = await dialogue({
@@ -831,6 +828,7 @@ function brancherBoutons() {
   });
   for (const [id, mode] of [["mode-marp-une", "une"], ["mode-marp-toutes", "toutes"]]) {
     $(id).addEventListener("click", () => {
+      fermerMenuActions();
       reglages.modeMarp = mode;
       sauverReglages();
       majBarres();
@@ -839,12 +837,16 @@ function brancherBoutons() {
   }
   $("diapo-precedente").addEventListener("click", () => versDiapo("pwavron-marp-precedent"));
   $("diapo-suivante").addEventListener("click", () => versDiapo("pwavron-marp-suivant"));
-  $("recharger-apercu").addEventListener("click", () => rendreApercu());
+  $("recharger-apercu").addEventListener("click", () => {
+    fermerMenuActions(); rendreApercu();
+  });
   $("presenter").addEventListener("click", async () => {
+    fermerMenuActions();
     try { await $("zone-apercu").requestFullscreen(); }
     catch { statut("Plein écran refusé par le navigateur ; les boutons Diapositive restent utilisables.", true); }
   });
   $("exporter-html").addEventListener("click", async () => {
+    fermerMenuActions();
     await rendreApercu();
     const doc = docActif();
     exporterFichier(new Blob([dernierApercuHtml], { type: "text/html" }),
@@ -852,6 +854,7 @@ function brancherBoutons() {
     statut("Aperçu exporté en HTML autonome.");
   });
   $("imprimer").addEventListener("click", async () => {
+    fermerMenuActions();
     await rendreApercu();
     try { $("apercu").contentWindow.print(); }
     catch { statut("Impression refusée ici ; exportez en HTML puis imprimez depuis le navigateur.", true); }
@@ -902,7 +905,7 @@ async function demarrer() {
           $("retour-fichiers").hidden = false;
           $("retour-fichiers").dataset.url = enAttente.retour.url;
         }
-        statut(`« ${entree.nom} » ouvert depuis le Gestionnaire de fichiers. Bouton dossier pour y retourner.`);
+        statut(`« ${entree.nom} » ouvert depuis le Gestionnaire de fichiers. Retour dans le menu ⋯.`);
         return;
       }
       statut("Accès au dossier non redonné : fichier non ouvert, rien n'a été modifié.", true);
@@ -927,6 +930,7 @@ async function demarrer() {
 }
 
 $("retour-fichiers").addEventListener("click", async () => {
+  fermerMenuActions();
   if (documents.some((doc) => doc.modifie)) {
     const ok = await confirmer("Retourner aux Fichiers ?",
       "<p>Des modifications ne sont pas enregistrées dans le fichier d'origine. Elles restent en brouillon local, mais retourner maintenant peut les faire oublier.</p>",

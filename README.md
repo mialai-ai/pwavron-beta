@@ -12,7 +12,7 @@ Site bêta : https://mialai-ai.github.io/pwavron-beta/
 
 ## État actuel
 
-Version bêta `0.10.0-beta.1` : portail catalogue, socle commun et module fichiers/dossiers partagé, avec sept applications :
+Version bêta `0.11.0-beta.1` : portail catalogue, socle commun et module fichiers/dossiers partagé, avec sept applications :
 
 - **Calculatrice** : simple en apparence, scientifique et formelle selon les options. Elle réutilise math.js et Nerdamer, épinglés et hébergés localement.
 - **Compagnon de musique** : métronome, accordeur au micro sur appui explicite et diapason sous forme de piano.
@@ -21,6 +21,8 @@ Version bêta `0.10.0-beta.1` : portail catalogue, socle commun et module fichie
 - **Convertisseur** : images, audio, vidéo, documents LibreOffice/Microsoft/PDF, données et archives ZIP/7z/TAR/GZIP avec mots de passe, convertis en local ; chargement et enregistrement depuis le Gestionnaire de fichiers, moteurs lourds en modules optionnels téléchargés sur demande.
 - **Éditeur média** : image, vidéo légère, GIF, WebP animé et APNG, esprit Image Toolbox ; 102 filtres, dessin et annotation, recadrage, assemblage, collage, photomosaïque, palette, filigranes, EXIF, codes-barres, stéganographie, PDF images, traitement par lots et vidéo découper/recadrer/vitesse/audio/sous-titres/planche contact. IA et OCR reportés honnêtement sans modèle libre audité.
 - **Lecteur multimédia** : photos, audio et vidéo locaux depuis le dossier du Gestionnaire, l'espace interne ou l'import ; albums, playlists, file d'attente, paroles, sous-titres, favoris et médias dans les archives, avec les mêmes modules optionnels partagés.
+
+Interface mobile épurée, inspiration Material : barre supérieure compacte, boutons icônes, actions secondaires dans un menu trois points en feuille du bas, tâche principale occupant l'essentiel de l'écran, aucune fonction retirée.
 
 Intégration système des applications installées : l'Éditeur, le Lecteur
 multimédia, l'Éditeur média, le Convertisseur et le Gestionnaire de fichiers apparaissent

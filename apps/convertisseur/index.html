@@ -8,69 +8,81 @@
   <title>Convertisseur — Pwavron Bêta</title>
   <link rel="icon" type="image/png" href="assets/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=0.10.0-beta.1">
+  <link rel="stylesheet" href="styles.css?v=0.11.0-beta.1">
+  <link rel="stylesheet" href="../../packages/core/design.css?v=0.11.0-beta.1">
 </head>
 <body>
   <div class="app">
     <header>
       <div class="ligne-titre">
-        <a class="retour" href="../../index.html" aria-label="Retour au portail" title="Retour au portail">←</a>
+        <a class="retour" href="../../index.html" aria-label="Retour au portail" title="Retour au portail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg></a>
         <img class="logo-app" src="assets/logo-convertisseur.png" alt="Logo Convertisseur, poivron bleu reconnaissable, flèches de conversion en orbite dégradée, tige verte">
         <div class="titre">
           <h1>Convertisseur <span class="badge">Bêta</span></h1>
           <p class="version" id="version"></p>
         </div>
-        <button type="button" id="catalogue-bouton" aria-pressed="false">Formats</button>
-        <button type="button" id="modules-bouton" aria-pressed="false">Modules</button>
+        <button type="button" class="menu-plus-bouton" id="menu-plus-bouton" data-menu-plus="panneau-menu" aria-haspopup="menu" aria-expanded="false" aria-label="Plus d'actions et réglages" title="Plus d'actions et réglages">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>
+        </button>
       </div>
       <div class="barre-outils">
         <button type="button" id="choisir" title="Importer des fichiers" aria-label="Importer des fichiers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3"/></svg><span>Importer</span></button>
         <button type="button" id="charger-gestionnaire" title="Charger depuis le Gestionnaire de fichiers" aria-label="Charger depuis le Gestionnaire de fichiers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg><span>Fichiers</span></button>
-        <button type="button" id="convertir" disabled>Convertir</button>
-        <button type="button" id="annuler" hidden>Annuler</button>
+        <button type="button" class="garder-libelle" id="convertir" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13m0 0-4-4m4 4-4 4M20 15H7m0 0 4 4m-4-4 4-4"/></svg><span>Convertir</span></button>
+        <button type="button" class="garder-libelle" id="annuler" hidden><span>Annuler</span></button>
         <button type="button" class="bouton-icone" id="vider" disabled title="Vider la file" aria-label="Vider la file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg></button>
       </div>
       <div class="barre-retour" id="barre-retour" hidden>
         <span id="retour-info"></span>
-        <a id="retour-gestionnaire" href="../gestionnaire-fichiers/">Retour aux Fichiers</a>
+        <a id="retour-gestionnaire" href="../gestionnaire-fichiers/" title="Retour au Gestionnaire de fichiers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg><span>Fichiers</span></a>
       </div>
-      <div class="reglages-rapides">
-        <label>Qualité <span id="qualite-valeur"></span>
-          <input type="range" id="qualite" min="10" max="100" step="5" value="85">
-        </label>
-        <label>Débit audio
-          <select id="debit">
-            <option value="64000">64 kbit/s</option>
-            <option value="96000">96 kbit/s</option>
-            <option value="128000" selected>128 kbit/s</option>
-            <option value="192000">192 kbit/s</option>
-            <option value="256000">256 kbit/s</option>
-            <option value="320000">320 kbit/s</option>
-          </select>
-        </label>
-        <label>Largeur max image
-          <select id="largeur-max">
-            <option value="0" selected>Originale</option>
-            <option value="3840">3840 px</option>
-            <option value="1920">1920 px</option>
-            <option value="1280">1280 px</option>
-            <option value="800">800 px</option>
-          </select>
-        </label>
-        <label>Destination des résultats
-          <select id="destination">
-            <option value="telechargement" selected>Téléchargement</option>
-            <option value="gestionnaire">Dossier du Gestionnaire</option>
-            <option value="interne">Espace interne</option>
-          </select>
-        </label>
-        <label>Mot de passe archive en entrée
-          <input type="password" id="mdp-entree" autocomplete="off" placeholder="Si protégée">
-        </label>
-        <label>Mot de passe archive en sortie
-          <input type="password" id="mdp-sortie" autocomplete="new-password" placeholder="ZIP / 7z seulement">
-        </label>
-        <label class="case"><span>Chiffrer aussi les noms (7z)</span><input type="checkbox" id="mdp-entetes"></label>
+      <div class="menu-plus" id="panneau-menu" role="menu" aria-label="Plus d'actions et réglages" hidden>
+        <p class="menu-groupe">Réglages de conversion</p>
+        <div class="reglages-rapides">
+          <label><span>Qualité <span id="qualite-valeur"></span></span>
+            <input type="range" id="qualite" min="10" max="100" step="5" value="85">
+          </label>
+          <label><span>Débit audio</span>
+            <select id="debit">
+              <option value="64000">64 kbit/s</option>
+              <option value="96000">96 kbit/s</option>
+              <option value="128000" selected>128 kbit/s</option>
+              <option value="192000">192 kbit/s</option>
+              <option value="256000">256 kbit/s</option>
+              <option value="320000">320 kbit/s</option>
+            </select>
+          </label>
+          <label><span>Largeur max image</span>
+            <select id="largeur-max">
+              <option value="0" selected>Originale</option>
+              <option value="3840">3840 px</option>
+              <option value="1920">1920 px</option>
+              <option value="1280">1280 px</option>
+              <option value="800">800 px</option>
+            </select>
+          </label>
+          <label><span>Destination des résultats</span>
+            <select id="destination">
+              <option value="telechargement" selected>Téléchargement</option>
+              <option value="gestionnaire">Dossier du Gestionnaire</option>
+              <option value="interne">Espace interne</option>
+            </select>
+          </label>
+          <label><span>Mot de passe archive en entrée</span>
+            <input type="password" id="mdp-entree" autocomplete="off" placeholder="Si protégée">
+          </label>
+          <label><span>Mot de passe archive en sortie</span>
+            <input type="password" id="mdp-sortie" autocomplete="new-password" placeholder="ZIP / 7z seulement">
+          </label>
+          <label class="case"><span>Chiffrer aussi les noms (7z)</span><input type="checkbox" id="mdp-entetes"></label>
+        </div>
+        <p class="menu-groupe">Application</p>
+        <button type="button" role="menuitem" id="catalogue-bouton" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Formats pris en charge</span>
+        </button>
+        <button type="button" role="menuitem" id="modules-bouton" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg><span>Modules optionnels</span>
+        </button>
       </div>
     </header>
 
@@ -133,6 +145,6 @@
     </footer>
   </div>
   <input type="file" id="entree-fichiers" multiple hidden>
-  <script type="module" src="app.js?v=0.10.0-beta.1"></script>
+  <script type="module" src="app.js?v=0.11.0-beta.1"></script>
 </body>
 </html>

@@ -1,4 +1,5 @@
 import { enregistrerServiceWorker } from "../../packages/core/service-worker.js";
+import { initialiserMenusPlus } from "../../packages/core/menu.js";
 import { VERSION, libelleCanal } from "../../packages/core/index.js";
 import { creerStockage } from "../../packages/storage/index.js";
 import {
@@ -15,7 +16,7 @@ const reglages = {
 };
 function sauver() { stockage.ecrire("reglages", reglages); }
 
-$("version").textContent = `Canal ${libelleCanal()} · version ${VERSION}`;
+$("version").textContent = `${libelleCanal()} · ${VERSION}`;
 
 // --- Onglets ---
 const onglets = ["metronome", "accordeur", "diapason"];
@@ -300,6 +301,19 @@ $("vibration").checked = reglages.vibration;
 $("preset").value = reglages.preset;
 $("reference").value = reglages.reference;
 montrerOnglet(onglets.includes(reglages.onglet) ? reglages.onglet : "metronome");
+
+// Menu trois points : crédits secondaires hors de l'écran principal,
+// panneau par-dessus, refermable par son bouton Fermer.
+$("menu-credits").addEventListener("click", () => {
+  const panneau = $("panneau-credits");
+  panneau.hidden = !panneau.hidden;
+  $("menu-credits").setAttribute("aria-expanded", String(!panneau.hidden));
+});
+$("credits-fermer").addEventListener("click", () => {
+  $("panneau-credits").hidden = true;
+  $("menu-credits").setAttribute("aria-expanded", "false");
+});
+initialiserMenusPlus();
 
 // Mise à jour franche et vérifiée à l'ouverture et au retour au
 // premier plan : voir packages/core/service-worker.js.

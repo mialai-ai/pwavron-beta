@@ -2,6 +2,7 @@
 // Code original ; moteurs tiers épinglés en modules optionnels.
 
 import { VERSION, libelleCanal } from "../../packages/core/index.js";
+import { initialiserMenusPlus } from "../../packages/core/menu.js";
 import { creerStockage } from "../../packages/storage/index.js";
 import {
   choisirFichiers, demanderAutorisation, exporterFichier, formaterTaille,
@@ -141,8 +142,20 @@ function ouvrirPanneau(nom) {
   }
   if (nom === "modules" && !$("panneau-modules").hidden) afficherModules();
 }
-$("catalogue-bouton").addEventListener("click", () => ouvrirPanneau("catalogue"));
-$("modules-bouton").addEventListener("click", () => ouvrirPanneau("modules"));
+function fermerMenuPlus() {
+  $("panneau-menu").hidden = true;
+  $("menu-plus-bouton").setAttribute("aria-expanded", "false");
+}
+// Menu trois points groupé partagé : réglages de conversion, Formats et
+// Modules en feuille du bas mobile (packages/core/menu.js). Les champs
+// de réglage ne referment pas le menu, seules les actions le font.
+initialiserMenusPlus();
+$("catalogue-bouton").addEventListener("click", () => {
+  fermerMenuPlus(); ouvrirPanneau("catalogue");
+});
+$("modules-bouton").addEventListener("click", () => {
+  fermerMenuPlus(); ouvrirPanneau("modules");
+});
 $("catalogue-fermer").addEventListener("click", () => ouvrirPanneau("catalogue"));
 $("modules-fermer").addEventListener("click", () => ouvrirPanneau("modules"));
 

@@ -9,13 +9,14 @@
 html, body { margin: 0; padding: 0; }
 body { background: var(--fond); color: var(--texte); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
 .app {
-  display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px;
   width: 100%; max-width: min(960px, 100%); height: 100dvh;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  margin: 0 auto; padding: 6px 8px;
+  margin: 0 auto; padding: 4px 8px;
 }
 header, main, footer, section { min-width: 0; }
 .ligne-titre { display: flex; align-items: center; gap: 7px; min-width: 0; min-height: 40px; }
+.retour svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .retour { color: var(--accent-2); text-decoration: none; font-weight: 700; font-size: 1.25rem; width: 36px; height: 40px; display: grid; place-items: center; flex: none; }
 .logo-app { width: 34px; height: 34px; flex: none; border-radius: 9px; }
 .titre { flex: 1 1 auto; min-width: 0; }
@@ -31,15 +32,19 @@ button:disabled { opacity: .45; }
 button:active { transform: scale(.98); }
 button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
 #executer { background: #35b558; color: #04150a; border-color: #35b558; }
+#executer, #arreter { display: inline-flex; align-items: center; gap: 6px; }
+#executer svg, #arreter svg { width: 17px; height: 17px; flex: none; fill: currentColor; stroke: none; }
 #arreter { color: var(--danger); border-color: var(--danger); }
 .barre-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; min-width: 0; align-items: center; }
 .barre-actions button { flex: 1 1 auto; }
 /* Barre d'outils compacte (retour du 2026-12-29 : les boutons prenaient
    la moitié de l'écran). Une rangée d'icônes 40 px, vues segmentées,
-   actions secondaires dans le menu ⋯, onglets sur une rangée défilante. */
+   actions secondaires dans le menu trois points groupé (feuille du bas
+   mobile, design.css/menu.js partagés), onglets sur une rangée défilante,
+   barre aperçu réduite à la navigation diapositives en aperçu Marp. */
 .barre-outils {
   position: relative; display: flex; align-items: center; gap: 5px;
-  margin-top: 5px; min-width: 0;
+  margin-top: 4px; min-width: 0;
 }
 .bouton-icone {
   flex: none; width: 40px; height: 40px; min-height: 40px; padding: 7px;
@@ -58,40 +63,34 @@ button[aria-pressed="true"] { background: var(--accent); color: #fff; border-col
   border-radius: 13px; padding: 3px;
 }
 .barre-vues button {
-  min-height: 34px; padding: 4px 2px; border: 0; border-radius: 10px;
+  min-height: 32px; padding: 4px 2px; border: 0; border-radius: 10px;
   background: transparent; font-size: .86rem; white-space: nowrap;
   overflow: hidden; text-overflow: ellipsis;
 }
 .barre-vues button[aria-pressed="true"] { background: var(--accent); color: #fff; }
 #executer, #arreter { flex: none; min-height: 40px; padding: 5px 8px; font-size: .86rem; }
-.menu-actions {
-  position: absolute; z-index: 45; right: 0; top: calc(100% + 5px);
-  display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px;
-  width: min(240px, 100%); padding: 6px;
-  background: var(--surface-2); border: 1px solid #34344a; border-radius: 16px;
-  box-shadow: 0 16px 48px rgba(0, 0, 0, .6);
-}
-.menu-actions button { text-align: left; border: 0; background: transparent; min-height: 44px; }
+.menu-plus .choix-mode-marp { margin: 2px 12px 6px; }
+.menu-plus .choix-mode-marp button { min-height: 40px; justify-content: center; width: auto; }
 .onglets {
-  display: flex; flex-wrap: nowrap; gap: 5px; margin-top: 5px; min-width: 0;
+  display: flex; flex-wrap: nowrap; gap: 5px; margin-top: 4px; min-width: 0;
   overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
 }
 .onglets::-webkit-scrollbar { display: none; }
 .onglet { display: flex; align-items: center; gap: 1px; min-width: 0; flex: none; }
 .onglet .onglet-nom {
-  border-radius: 999px; max-width: 150px; min-height: 34px; padding: 4px 10px;
+  border-radius: 999px; max-width: 150px; min-height: 32px; padding: 4px 10px;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .86rem;
 }
 .onglet.actif .onglet-nom { background: var(--accent); color: #fff; border-color: var(--accent); }
-.onglet .onglet-fermer { min-height: 34px; min-width: 34px; border-radius: 999px; padding: 2px; }
+.onglet .onglet-fermer { min-height: 32px; min-width: 32px; border-radius: 999px; padding: 2px; }
 .barre-apercu {
-  display: flex; align-items: center; gap: 5px; margin-top: 5px; min-width: 0;
+  display: flex; align-items: center; justify-content: center; gap: 5px; margin-top: 4px; min-width: 0;
   overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
 }
 .barre-apercu::-webkit-scrollbar { display: none; }
 .barre-apercu > button { flex: none; min-height: 38px; padding: 4px 9px; font-size: .88rem; }
-.barre-apercu .bouton-icone { width: 38px; height: 38px; min-height: 38px; }
+.barre-apercu .bouton-icone { width: 34px; height: 34px; min-height: 34px; }
 #diapo-info { flex: none; color: var(--doux); font-size: .82rem; white-space: nowrap; }
 .choix-mode-marp {
   flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -103,7 +102,7 @@ button[aria-pressed="true"] { background: var(--accent); color: #fff; border-col
   background: transparent; font-size: .86rem; white-space: nowrap;
 }
 .choix-mode-marp button[aria-pressed="true"] { background: var(--accent); color: #fff; }
-main { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 5px; min-height: 0; }
+main { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 4px; min-height: 0; }
 #zone-edition, #zone-apercu { min-width: 0; min-height: 0; height: 100%; }
 #zone-console { min-width: 0; min-height: 0; overflow-y: auto; }
 #editeur {
@@ -133,7 +132,13 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows:
 #console-figures figure { margin: 0; min-width: 0; }
 #console-figures img { max-width: 100%; height: auto; border-radius: 12px; background: #fff; }
 #console-figures a { color: var(--accent-2); font-weight: 650; }
-.statut { margin: 0; color: var(--accent-2); min-height: 1.2em; font-size: .92rem; overflow-wrap: anywhere; }
+.ligne-onglets { display: flex; align-items: center; gap: 8px; margin-top: 4px; min-width: 0; }
+.ligne-onglets .onglets { flex: 1 1 auto; margin-top: 0; }
+.ligne-onglets .statut {
+  flex: 0 1 auto; max-width: 48%; text-align: right;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.statut { margin: 0; color: var(--accent-2); font-size: .8rem; }
 .statut.erreur { color: var(--danger); }
 .panneau {
   /* Superposé à la tâche, jamais dans le flux sous l'éditeur : sur
@@ -154,6 +159,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows:
 #python-info { color: var(--doux); margin: 0; overflow-wrap: anywhere; }
 .credits { color: var(--doux); font-size: .88rem; overflow-wrap: anywhere; }
 footer { color: var(--doux); font-size: .72rem; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app footer { padding: 2px 8px calc(2px + env(safe-area-inset-bottom, 0px)); }
 footer p { margin: 0; }
 dialog {
   width: min(560px, calc(100% - 24px)); border: 1px solid #34344a; border-radius: 22px;

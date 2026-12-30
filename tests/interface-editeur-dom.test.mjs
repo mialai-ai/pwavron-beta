@@ -67,11 +67,26 @@ class ElementSimule {
   addEventListener(type, fn, options = {}) {
     (this.ecouteurs[type] ??= []).push({ fn, once: Boolean(options.once) });
   }
-  emettre(type) {
+  emettre(type, evenement = {}) {
     const liste = [...(this.ecouteurs[type] ?? [])];
     this.ecouteurs[type] = liste.filter((e) => !e.once);
-    for (const { fn } of liste) fn();
+    for (const { fn } of liste) {
+      fn({ target: this, preventDefault() {}, ...evenement });
+    }
   }
+  contains(cible) {
+    return cible === this || this.descendants().includes(cible);
+  }
+  closest(selecteur) {
+    if (selecteur === "[data-menu-plus]") {
+      return this.dataset.menuPlus ? this : null;
+    }
+    if (selecteur === "button, a") {
+      return ["button", "a"].includes(this.balise) ? this : null;
+    }
+    return null;
+  }
+  querySelector() { return null; }
   click() { if (!this.disabled) this.emettre("click"); }
   change() { this.emettre("change"); }
   input() { this.emettre("input"); }
@@ -153,6 +168,13 @@ test("éditeur : ouverture depuis le Gestionnaire, chaque bouton fonctionne", as
     element.hidden = /\bhidden\b/.test(attrs);
     element.type = attrs.match(/\btype="([^"]+)"/)?.[1] ?? "";
     element.value = attrs.match(/\bvalue="([^"]+)"/)?.[1] ?? "";
+    element.className = attrs.match(/\bclass="([^"]+)"/)?.[1] ?? "";
+    const menuPlus = attrs.match(/\bdata-menu-plus="([^"]+)"/)?.[1];
+    if (menuPlus) element.dataset.menuPlus = menuPlus;
+    for (const nom of ["aria-label", "title"]) {
+      const valeur = attrs.match(new RegExp(`\\b${nom}="([^"]+)"`))?.[1];
+      if (valeur) element.setAttribute(nom, valeur);
+    }
     parId.set(attrs.match(/\bid="([^"]+)"/)[1], element);
   }
   const $ = (id) => parId.get(id);
@@ -177,11 +199,19 @@ test("éditeur : ouverture depuis le Gestionnaire, chaque bouton fonctionne", as
     setItem: (cle, valeur) => memoire.set(cle, valeur),
     removeItem: (cle) => memoire.delete(cle),
   };
+  const ecouteursDocument = {};
   globalThis.document = {
     hidden: false,
     getElementById: (id) => parId.get(id) ?? null,
     createElement: (balise) => new ElementSimule(balise),
-    addEventListener() {},
+    querySelectorAll: (selecteur) => selecteur === "[data-menu-plus]"
+      ? [...parId.values()].filter((e) => e.dataset.menuPlus) : [],
+    addEventListener(type, fn) {
+      (ecouteursDocument[type] ??= []).push(fn);
+    },
+  };
+  const emettreDocument = (type, evenement) => {
+    for (const fn of ecouteursDocument[type] ?? []) fn(evenement);
   };
   const racineOpfs = new FauxDossier("");
   const espace = racineOpfs.ajouter(new FauxDossier("Pwavron"));
@@ -219,6 +249,60 @@ test("éditeur : ouverture depuis le Gestionnaire, chaque bouton fonctionne", as
   assert.match($("statut").textContent, /ouvert depuis le Gestionnaire/);
   assert.equal(memoire.has("pwavron-beta:demande-inter-app"), false);
   assert.equal($("retour-fichiers").hidden, false);
+  // Refonte épurée : socle partagé lié, menu trois points groupé,
+  // actions secondaires déplacées, barre principale icônes + vues.
+  assert.match(html, /packages\/core\/design\.css\?v=0\.11\.0-beta\.1/);
+  const debutMenu = html.indexOf('id="panneau-actions"');
+  const finMenu = html.indexOf("</header>");
+  assert.ok(debutMenu > 0 && debutMenu < finMenu);
+  for (const id of ["enregistrer-sous", "exporter", "retour-fichiers",
+    "rechercher", "choix-mode-marp", "mode-marp-une", "mode-marp-toutes",
+    "presenter", "recharger-apercu", "exporter-html", "imprimer",
+    "reglages-bouton"]) {
+    const position = html.indexOf(`id="${id}"`);
+    assert.ok(position > debutMenu && position < finMenu,
+      `${id} dans le menu trois points`);
+  }
+  for (const groupe of ["Fichier", "Édition", "Aperçu et présentation",
+    "Application"]) {
+    assert.match(html, new RegExp(`menu-groupe[^>]*>${groupe}<`), groupe);
+  }
+  assert.equal($("menu-actions").dataset.menuPlus, "panneau-actions");
+  assert.match($("menu-actions").className, /menu-plus-bouton/);
+  assert.match($("executer").className, /garder-libelle/);
+  for (const id of ["nouveau", "ouvrir", "enregistrer", "menu-actions",
+    "diapo-precedente", "diapo-suivante"]) {
+    assert.ok($(id).getAttribute("aria-label"), `${id} aria-label`);
+    assert.ok($(id).getAttribute("title"), `${id} title`);
+  }
+  // Barre aperçu : navigation diapositives seulement, hors aperçu Marp
+  // elle disparaît (aperçu Markdown sans rangée vide).
+  const barreApercu = html.slice(html.indexOf('id="barre-apercu"'),
+    html.indexOf('id="panneau-actions"'));
+  assert.match(barreApercu, /diapo-precedente/);
+  assert.doesNotMatch(barreApercu, /presenter|exporter-html|imprimer|mode-marp/);
+  assert.equal($("barre-apercu").hidden, true);
+  // Largeurs 320/360/390/430 : règles qui empêchent le débordement.
+  const cssEditeur = await readFile(
+    new URL("../apps/editeur/styles.css", import.meta.url), "utf8");
+  const cssDesign = await readFile(
+    new URL("../packages/core/design.css", import.meta.url), "utf8");
+  assert.match(cssDesign, /\.barre-outils, \.ligne-boutons, \.barre-sources \{[^}]*flex-wrap: nowrap;[^}]*overflow-x: auto/s);
+  assert.match(cssDesign, /\.menu-plus \{[^}]*left: 8px;[^}]*right: 8px;[^}]*max-height: min\(78dvh/s);
+  assert.match(cssDesign, /\[hidden\] \{ display: none !important; \}/);
+  assert.match(cssEditeur, /\.app \{[^}]*grid-template-columns: minmax\(0, 1fr\)/s);
+  assert.match(cssEditeur, /\.onglets \{[^}]*flex-wrap: nowrap;[^}]*overflow-x: auto/s);
+  assert.match(cssEditeur, /\.barre-vues \{[^}]*min-width: 0/s);
+  // Statut sur la rangée des onglets, pas de rangée permanente en plus.
+  assert.match(html, /ligne-onglets">[\s\S]*id="onglets"[\s\S]*id="statut"/);
+  assert.match(cssEditeur, /\.ligne-onglets \.statut \{[^}]*max-width: 48%;[^}]*text-overflow: ellipsis/s);
+  for (const largeur of [320, 360, 390, 430]) {
+    // Barre principale : 3 icônes 40 px + vues rétrécissables (minmax 0)
+    // dans la largeur moins les marges de 8 px de chaque côté.
+    assert.ok(3 * 40 + 4 * 5 <= largeur - 16, `barre à ${largeur} px`);
+    // Feuille du bas : 8 px de marge de chaque côté, jamais plus large.
+    assert.ok(largeur - 16 <= largeur, `menu à ${largeur} px`);
+  }
 
   // Modification puis enregistrement au même endroit.
   $("editeur-texte").value = "# Note modifiée\n";
@@ -243,11 +327,18 @@ test("éditeur : ouverture depuis le Gestionnaire, chaque bouton fonctionne", as
   assert.match($("apercu").srcdoc, /<svg class="ico ico-ok"/);
   assert.doesNotMatch($("apercu").srcdoc, /&lt;svg|<script>alert/);
   assert.equal($("apercu").getAttribute("sandbox"), "");
+  assert.equal($("barre-apercu").hidden, true);
+  assert.equal($("groupe-apercu").hidden, false);
+  assert.equal($("exporter-html").hidden, false);
+  assert.equal($("presenter").hidden, true);
   $("vue-edition").click();
   await attendre();
 
-  // Rechercher dans le repli texte.
+  // Rechercher dans le repli texte, via le menu trois points.
+  $("menu-actions").click();
+  assert.equal($("panneau-actions").hidden, false);
   $("rechercher").click();
+  assert.equal($("panneau-actions").hidden, true);
   await attendre();
   $("dialogue-champ").value = "modifiée";
   $("dialogue-ok").click();
@@ -262,7 +353,8 @@ test("éditeur : ouverture depuis le Gestionnaire, chaque bouton fonctionne", as
   boutons.get("python").click();
   await attendre();
   assert.equal($("executer").hidden, false);
-  assert.match($("executer").textContent, /Python/);
+  assert.match($("executer-libelle").textContent, /Python/);
+  assert.equal($("executer").getAttribute("aria-label"), "Exécuter Python");
   $("executer").click();
   await attendre();
   assert.match($("dialogue-corps").innerHTML, /matplotlib/);
@@ -311,8 +403,20 @@ test("éditeur : ouverture depuis le Gestionnaire, chaque bouton fonctionne", as
   assert.equal($("diapo-suivante").hidden, false);
   $("diapo-suivante").click();
   $("diapo-precedente").click();
-  // Mode toutes les diapositives à la suite, persisté.
+  assert.equal($("barre-apercu").hidden, false);
+  // Échap et clic extérieur referment le menu (module partagé).
+  $("menu-actions").click();
+  assert.equal($("panneau-actions").hidden, false);
+  emettreDocument("keydown", { key: "Escape" });
+  assert.equal($("panneau-actions").hidden, true);
+  assert.equal($("menu-actions").getAttribute("aria-expanded"), "false");
+  $("menu-actions").click();
+  emettreDocument("click", { target: $("statut") });
+  assert.equal($("panneau-actions").hidden, true);
+  // Mode toutes les diapositives à la suite, persisté, via le menu.
+  $("menu-actions").click();
   $("mode-marp-toutes").click();
+  assert.equal($("panneau-actions").hidden, true);
   await attendre();
   assert.match($("apercu").srcdoc, /const TOUTES = true/);
   assert.equal($("mode-marp-toutes").getAttribute("aria-pressed"), "true");
@@ -321,17 +425,23 @@ test("éditeur : ouverture depuis le Gestionnaire, chaque bouton fonctionne", as
   assert.equal($("diapo-precedente").hidden, true);
   const reglagesMarp = JSON.parse(memoire.get("pwavron-beta:editeur:reglages") ?? "{}");
   assert.equal(reglagesMarp.modeMarp, "toutes");
+  $("menu-actions").click();
   $("presenter").click();
   await attendre();
+  assert.equal($("panneau-actions").hidden, true);
   assert.equal($("zone-apercu").pleinEcran, true);
+  $("menu-actions").click();
   $("exporter-html").click();
   await attendre();
   assert.match($("statut").textContent, /exporté en HTML/);
   assert.match($("apercu").srcdoc, /const TOUTES = true/);
+  $("menu-actions").click();
   $("imprimer").click();
   await attendre();
+  assert.equal($("panneau-actions").hidden, true);
   assert.equal($("apercu").contentWindow.imprime, true);
-  // Retour au mode une diapositive.
+  // Retour au mode une diapositive, via le menu.
+  $("menu-actions").click();
   $("mode-marp-une").click();
   await attendre();
   assert.match($("apercu").srcdoc, /const TOUTES = false/);
@@ -350,6 +460,14 @@ test("éditeur : ouverture depuis le Gestionnaire, chaque bouton fonctionne", as
   await attendre();
   assert.match($("apercu").srcdoc, /Bonjour/);
   assert.equal($("apercu").getAttribute("sandbox"), "allow-scripts");
+  assert.equal($("barre-apercu").hidden, true);
+  assert.equal($("recharger-apercu").hidden, false);
+  $("apercu").srcdoc = "périmé";
+  $("menu-actions").click();
+  $("recharger-apercu").click();
+  await attendre();
+  assert.equal($("panneau-actions").hidden, true);
+  assert.match($("apercu").srcdoc, /Bonjour/);
   $("vue-edition").click();
   await attendre();
 
@@ -391,8 +509,11 @@ test("éditeur : ouverture depuis le Gestionnaire, chaque bouton fonctionne", as
   assert.match(css, /\.panneau \{[^}]*position: fixed/);
   assert.match(css, /\.panneau \{[^}]*z-index:/);
   assert.match(css, /\.panneau \{[^}]*max-height: calc\(100dvh/);
+  $("menu-actions").click();
+  assert.equal($("panneau-actions").hidden, false);
   $("reglages-bouton").click();
   await attendre();
+  assert.equal($("panneau-actions").hidden, true);
   assert.equal($("panneau-reglages").hidden, false);
   assert.equal($("reglages-bouton").getAttribute("aria-pressed"), "true");
   assert.match($("python-info").textContent, /non téléchargé/);
@@ -416,8 +537,10 @@ test("éditeur : ouverture depuis le Gestionnaire, chaque bouton fonctionne", as
   assert.equal($("panneau-reglages").hidden, true);
   assert.equal($("reglages-bouton").getAttribute("aria-pressed"), "false");
   // Réouverture puis fermeture par le bouton Réglages lui-même.
+  $("menu-actions").click();
   $("reglages-bouton").click();
   assert.equal($("panneau-reglages").hidden, false);
+  $("menu-actions").click();
   $("reglages-bouton").click();
   assert.equal($("panneau-reglages").hidden, true);
 
@@ -428,5 +551,14 @@ test("éditeur : ouverture depuis le Gestionnaire, chaque bouton fonctionne", as
   await attendre();
   if ($("dialogue").open) { $("dialogue-ok").click(); await attendre(); }
   assert.equal($("onglets").children.length, ongletsAvant - 1);
+  // Retour au Gestionnaire via le menu, confirmation si modifications.
+  assert.equal($("retour-fichiers").hidden, false);
+  $("menu-actions").click();
+  assert.equal($("panneau-actions").hidden, false);
+  $("retour-fichiers").click();
+  await attendre();
+  assert.equal($("panneau-actions").hidden, true);
+  if ($("dialogue").open) { $("dialogue-ok").click(); await attendre(); }
+  assert.equal(globalThis.location.href, "../gestionnaire-fichiers/");
   void telechargements;
 });

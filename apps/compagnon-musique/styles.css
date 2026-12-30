@@ -8,24 +8,37 @@
 html, body { margin: 0; padding: 0; }
 body { background: var(--fond); color: var(--texte); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
 .app {
-  display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px;
   width: 100%; max-width: min(560px, 100%); height: 100dvh;
-  margin: 0 auto; padding: 10px 12px;
+  margin: 0 auto; padding: 8px 12px;
 }
 header, main, footer, section { min-width: 0; }
 .ligne-titre { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .retour { color: var(--accent-2); text-decoration: none; font-weight: 650; white-space: nowrap; }
-.logo-app { width: 44px; height: 44px; flex: none; }
-.titre { min-width: 0; }
+.retour svg {
+  width: 22px; height: 22px; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.retour .libelle { display: none; }
+header .menu-plus-bouton { color: var(--accent-2); }
+.logo-app { width: 38px; height: 38px; flex: none; border-radius: 11px; }
+.titre { flex: 1 1 auto; min-width: 0; }
 h1 { margin: 0; font-size: clamp(1.25rem, 6vw, 1.7rem); white-space: nowrap; }
 .badge { background: var(--accent); color: #241a00; border-radius: 999px; padding: 2px 10px; font-size: .8rem; vertical-align: middle; }
 .version { margin: 0; color: var(--accent-2); font-size: .82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.onglets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.onglets { margin-top: 6px; }
+/* Onglets compacts du socle, trois parts égales sans défilement caché. */
+header .onglets > button {
+  flex: 1 1 0; min-width: 0; padding: 6px 4px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: .95rem;
+}
 .onglets button, .touche, .principal, select, input[type="number"] {
   min-width: 0; border: 1px solid #34344a; border-radius: 16px;
   background: var(--surface); color: var(--texte); font: inherit; font-weight: 650;
 }
-.onglets button { min-height: 46px; padding: 6px 2px; }
+
 .onglets button[aria-selected="true"] { background: var(--accent); color: #241a00; border-color: var(--accent); }
 main { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; }
 section[role="tabpanel"] { display: flex; flex-direction: column; gap: 10px; min-height: 0; min-width: 0; }
@@ -85,8 +98,26 @@ section[role="tabpanel"] { display: flex; flex-direction: column; gap: 10px; min
   padding-bottom: 8px; touch-action: none; user-select: none; -webkit-user-select: none;
 }
 .touche-noire.actif { background: var(--accent-2); color: #062a30; }
-footer { color: var(--doux); font-size: .8rem; text-align: center; }
+footer { color: var(--doux); text-align: center; }
 footer p { margin: 0; }
-.credits { margin-top: 4px; }
-.credits a { color: var(--accent-2); }
+/* Crédits déplacés dans le menu trois points, panneau par-dessus. */
+.panneau-credits {
+  position: fixed; left: 8px; right: 8px;
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  z-index: 70; width: min(560px, calc(100% - 16px));
+  max-height: min(78dvh, 560px); margin: 0 auto;
+  padding: 14px 16px; overflow-y: auto;
+}
+.panneau-entete { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.panneau-credits h2 { margin: 0; font-size: 1.1rem; }
+.panneau-credits p { color: var(--doux); }
+.panneau-credits a { color: var(--accent-2); }
+.panneau-credits button {
+  border: 0; border-radius: 999px; background: var(--surface);
+  color: var(--texte); padding: 9px 14px; font: inherit; cursor: pointer;
+}
+@media (min-width: 641px) {
+  .retour .libelle { display: inline; }
+  header .retour { gap: 4px; padding: 0 10px; }
+}
 button:active { transform: scale(.98); }

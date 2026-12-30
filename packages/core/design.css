@@ -1,0 +1,259 @@
+/* Socle design Pwavron, inspiration Material : surfaces arrondies, élévation
+   douce, barre supérieure compacte, boutons icônes, menu trois points en
+   feuille du bas sur mobile, menu contextuel, bouton flottant.
+   Chargé après le styles.css de chaque application : il compacte et
+   harmonise sans retirer aucune fonction. Code original, aucune dépendance. */
+
+:root {
+  --pw-surface: #171722;
+  --pw-surface-2: #1f1f2e;
+  --pw-texte: #f4f2ea;
+  --pw-texte-doux: #b9b6c9;
+  --pw-accent: #ff8a3d;
+  --pw-accent-2: #37c8d9;
+  --pw-rayon: 20px;
+  --pw-ombre: 0 10px 32px rgb(0 0 0 / 45%);
+  --pw-barre-hauteur: 56px;
+}
+
+[hidden] { display: none !important; }
+
+/* Barre supérieure compacte : retour icône, logo, titre, actions icônes. */
+header .ligne-titre {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--pw-barre-hauteur);
+  min-width: 0;
+}
+header .ligne-titre .titre { min-width: 0; flex: 1 1 auto; }
+header .ligne-titre h1 {
+  margin: 0;
+  font-size: 1.12rem;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+header .ligne-titre .version {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.2;
+  color: var(--pw-texte-doux);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+header .logo-app { width: 38px; height: 38px; flex: none; border-radius: 11px; }
+header .badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+header .retour {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 999px;
+  text-decoration: none;
+  font-size: 1.15rem;
+}
+
+/* Boutons icônes ronds, cible tactile 40 px, libellé en infobulle et aria. */
+.bouton-icone,
+.menu-plus-bouton {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--pw-texte);
+  cursor: pointer;
+}
+.bouton-icone svg,
+.menu-plus-bouton svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bouton-icone:hover, .menu-plus-bouton:hover,
+.bouton-icone[aria-pressed="true"], .menu-plus-bouton[aria-expanded="true"] {
+  background: var(--pw-surface-2);
+}
+
+/* Barres d'outils : une seule rangée compacte, jamais de retour à la ligne
+   qui mange l'écran sur mobile. */
+.barre-outils, .ligne-boutons, .barre-sources {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-width: 0;
+}
+.barre-outils::-webkit-scrollbar, .ligne-boutons::-webkit-scrollbar,
+.barre-sources::-webkit-scrollbar { display: none; }
+.barre-outils > button, .ligne-boutons > button, .barre-sources > button {
+  flex: none;
+  min-height: 40px;
+  border-radius: 999px;
+}
+
+/* Onglets et pastilles : rangée unique défilante, style Material. */
+.onglets, .niveaux {
+  display: flex;
+  gap: 6px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-width: 0;
+}
+.onglets::-webkit-scrollbar, .niveaux::-webkit-scrollbar { display: none; }
+.onglets > button, .pastille {
+  flex: none;
+  min-height: 38px;
+  padding: 6px 14px;
+  border-radius: 999px;
+}
+
+/* Menu trois points : feuille du bas sur mobile, menu déroulant sur bureau.
+   Les actions déplacées y restent groupées et libellées en toutes lettres. */
+.menu-plus {
+  position: fixed;
+  left: 8px;
+  right: 8px;
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  z-index: 80;
+  max-height: min(78dvh, 640px);
+  overflow-y: auto;
+  padding: 10px;
+  border-radius: 24px;
+  background: var(--pw-surface-2);
+  color: var(--pw-texte);
+  box-shadow: var(--pw-ombre);
+}
+.menu-plus .menu-groupe {
+  margin: 10px 12px 4px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--pw-texte-doux);
+}
+.menu-plus .menu-groupe:first-child { margin-top: 2px; }
+.menu-plus button, .menu-plus a, .menu-plus label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+.menu-plus button:hover, .menu-plus a:hover { background: rgb(255 255 255 / 7%); }
+.menu-plus button svg, .menu-plus a svg {
+  width: 22px; height: 22px; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.menu-plus select, .menu-plus input[type="password"],
+.menu-plus input[type="text"], .menu-plus input[type="range"] {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 40px;
+}
+
+/* Feuille du bas générique et menu contextuel partagés. */
+.feuille-bas, .menu-contextuel {
+  border-radius: 24px;
+  background: var(--pw-surface-2);
+  color: var(--pw-texte);
+  box-shadow: var(--pw-ombre);
+}
+
+/* Action principale flottante, quand l'application en a une claire. */
+.fab {
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--pw-accent);
+  color: #1a0e02;
+  font: inherit;
+  font-weight: 700;
+  box-shadow: var(--pw-ombre);
+  cursor: pointer;
+}
+.fab svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Pied compact : une ligne, le reste vit dans les sous-menus. */
+footer {
+  margin: 0;
+  padding: 4px 8px calc(4px + env(safe-area-inset-bottom, 0px));
+  font-size: 0.72rem;
+  line-height: 1.3;
+  color: var(--pw-texte-doux);
+  text-align: center;
+}
+footer p { margin: 0; }
+
+/* Mobile : le texte des boutons secondaires disparaît, l'icône et le menu
+   trois points portent l'action. Le libellé reste dans aria-label, title
+   et dans le menu. .garder-libelle pour l'action principale seulement. */
+@media (max-width: 640px) {
+  .barre-outils > button:not(.garder-libelle) > span,
+  .ligne-boutons > button:not(.garder-libelle) > span,
+  .barre-sources > button:not(.garder-libelle) > span { display: none; }
+  .barre-outils > button:not(.garder-libelle),
+  .ligne-boutons > button:not(.garder-libelle),
+  .barre-sources > button:not(.garder-libelle) {
+    width: 40px;
+    min-width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+  .barre-outils > button svg, .ligne-boutons > button svg,
+  .barre-sources > button svg {
+    width: 22px; height: 22px;
+    fill: none; stroke: currentColor; stroke-width: 2;
+    stroke-linecap: round; stroke-linejoin: round;
+  }
+  header .ligne-titre h1 { font-size: 1.02rem; }
+  .statut { font-size: 0.82rem; }
+}
+
+/* Bureau : menu trois points en déroulant ancré en haut à droite,
+   libellés conservés là où la place le permet. */
+@media (min-width: 641px) {
+  .menu-plus {
+    left: auto;
+    right: 16px;
+    top: calc(var(--pw-barre-hauteur) + 12px);
+    bottom: auto;
+    width: min(360px, calc(100vw - 32px));
+    border-radius: 20px;
+  }
+}

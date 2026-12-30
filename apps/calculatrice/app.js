@@ -2,6 +2,7 @@
 // Moteurs tiers épinglés et hébergés localement, voir packages/calcul/.
 
 import { enregistrerServiceWorker } from "../../packages/core/service-worker.js";
+import { initialiserMenusPlus } from "../../packages/core/menu.js";
 import { VERSION, libelleCanal } from "../../packages/core/index.js";
 import { creerStockage } from "../../packages/storage/index.js";
 import {
@@ -21,7 +22,7 @@ let historique = stockage.lire("historique", []);
 const champ = document.getElementById("expression");
 const resultat = document.getElementById("resultat");
 document.getElementById("version").textContent =
-  `Canal ${libelleCanal()} · version ${VERSION}`;
+  `${libelleCanal()} · ${VERSION}`;
 
 const TOUCHES = [
   ["C", "effacer", "operateur"], ["(", "("], [")", ")"], ["÷", "÷", "operateur"],
@@ -218,6 +219,10 @@ champ.addEventListener("keydown", (evenement) => {
 });
 
 appliquerReglages();
+
+// Menu trois points partagé : Historique et Réglages groupés,
+// pastilles Scientifique/Formel toujours visibles au-dessus du pavé.
+initialiserMenusPlus();
 
 // Mise à jour franche et vérifiée à l'ouverture et au retour au
 // premier plan : voir packages/core/service-worker.js.

@@ -9,20 +9,31 @@
 html, body { margin: 0; padding: 0; }
 body { background: var(--fond); color: var(--texte); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
 .app {
-  display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px;
   width: 100%; max-width: min(720px, 100%); min-height: 100dvh;
-  margin: 0 auto; padding: 10px 12px;
+  margin: 0 auto; padding: 8px 12px;
 }
 header, main, footer { min-width: 0; }
 .ligne-titre { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .retour { color: var(--accent-2); text-decoration: none; font-weight: 650; white-space: nowrap; }
-.logo-app { width: 44px; height: 44px; flex: none; border-radius: 12px; }
-.titre { min-width: 0; }
+.retour svg {
+  width: 22px; height: 22px; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.retour .libelle { display: none; }
+header .menu-plus-bouton { color: var(--accent-2); }
+.logo-app { width: 38px; height: 38px; flex: none; border-radius: 11px; }
+.titre { flex: 1 1 auto; min-width: 0; }
 h1 { margin: 0; font-size: clamp(1.25rem, 6vw, 1.7rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .badge { background: var(--accent); color: #04150a; border-radius: 999px; padding: 2px 10px; font-size: .8rem; vertical-align: middle; }
 .version { margin: 0; color: var(--accent-2); font-size: .82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.capacite { color: var(--doux); font-size: .88rem; margin: 8px 0 0; display: flex; align-items: center; gap: 8px; }
-#aide-bouton { padding: 2px 12px; font-size: .8rem; border-radius: 999px; }
+/* Capacité courte dans le bloc titre : visible sans rangée dédiée,
+   détails honnêtes dans Aide du menu trois points. */
+header .capacite {
+  margin: 0; color: var(--doux); font-size: .72rem; line-height: 1.2;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 button, select, input[type="search"], input[type="text"], input[type="password"] {
   min-width: 0; border: 1px solid #34344a; border-radius: 14px;
   background: var(--surface); color: var(--texte); font: inherit; font-weight: 650;
@@ -31,23 +42,30 @@ button { min-height: 44px; padding: 6px 10px; }
 button:disabled { opacity: .45; }
 button:active { transform: scale(.98); }
 button.danger { color: var(--danger); border-color: var(--danger); }
-.barre-sources, .barre-outils, .barre-selection {
-  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; min-width: 0;
+/* Rangées d'icônes du socle : une seule ligne, libellé principal seul
+   sur mobile, tous les libellés sur bureau. */
+.barre-sources { margin-top: 6px; }
+.barre-outils { margin-top: 0; }
+.barre-sources button, .barre-outils button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
 }
-.barre-sources button, .barre-outils button { flex: 1 1 auto; }
+.barre-selection { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
 #choisir-dossier { background: var(--accent); color: #04150a; border-color: var(--accent); }
 main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; }
 .ariane { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
-.ariane button { min-height: 38px; border-radius: 999px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ariane button { min-height: 36px; border-radius: 999px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ariane .sep { color: var(--doux); }
-.barre-affichage { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
-.barre-affichage input[type="search"] { flex: 1 1 140px; min-height: 44px; padding: 6px 10px; }
-.barre-affichage select { min-height: 44px; padding: 6px; }
+.barre-affichage { display: flex; flex-wrap: nowrap; gap: 8px; min-width: 0; }
+.barre-affichage input[type="search"] { flex: 1 1 auto; min-width: 0; min-height: 40px; padding: 6px 10px; }
+#vue { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; flex: none; }
 .case { display: flex; align-items: center; gap: 6px; background: var(--surface); border: 1px solid #34344a; border-radius: 14px; padding: 6px 10px; font-weight: 650; }
 .case input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
 .barre-selection { align-items: center; background: var(--surface-2); border-radius: 16px; padding: 8px; margin-top: 0; }
-.barre-selection span { flex: 1 1 100%; color: var(--doux); font-size: .9rem; }
-.message { margin: 0; color: var(--accent-2); min-height: 1.2em; font-size: .92rem; overflow-wrap: anywhere; }
+#selection-info {
+  flex: 1 1 100%; min-width: 0; color: var(--doux); font-size: .9rem;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.message { margin: 0; color: var(--accent-2); min-height: 1.2em; font-size: .85rem; overflow-wrap: anywhere; }
 .message.erreur { color: var(--danger); }
 .liste { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; }
 .liste.grille { grid-template-columns: repeat(auto-fill, minmax(min(120px, 100%), 1fr)); }
@@ -87,15 +105,42 @@ dialog h2 { margin: 0 0 10px; font-size: 1.2rem; overflow-wrap: anywhere; }
 #dialogue-ok.danger { background: var(--danger); color: #2a0500; border-color: var(--danger); }
 
 button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-.barre-outils .bouton-icone { flex: 0 0 46px; display: inline-flex; align-items: center; justify-content: center; }
+/* Menu trois points : tri, cachés, module archives et aide groupés. */
+.menu-plus label svg {
+  width: 22px; height: 22px; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.menu-plus .case { background: transparent; border: 0; }
+.menu-plus .case span { flex: 1 1 auto; min-width: 0; }
+.menu-plus select { background: var(--surface); color: var(--texte); border: 1px solid #34344a; border-radius: 12px; padding: 6px; }
 .barre-selection button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex: 1 1 auto; }
 .entree { touch-action: manipulation; -webkit-touch-callout: none; }
 .entree.selectionnee { border-color: var(--accent-2); background: var(--surface-2); }
 .entree .actions { width: 42px; min-width: 42px; padding: 6px; display: inline-flex; align-items: center; justify-content: center; }
 .dialogue-boutons button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.libelle-court { display: none; }
+@media (max-width: 640px) {
+  /* Source principale : libellé court pour que les quatre sources
+     tiennent à 320 px, Rouvrir compris, sans défilement caché. */
+  #choisir-dossier .libelle-long { display: none; }
+  #choisir-dossier .libelle-court { display: inline; }
+  /* Sélection : icônes seules, libellés en aria et infobulle. */
+  .barre-selection button { width: 40px; min-width: 40px; min-height: 40px; padding: 0; flex: none; }
+  .barre-selection button span { display: none; }
+  #vue { width: 40px; min-width: 40px; padding: 0; }
+  #vue span { display: none; }
+  /* Coller devient l'action principale dès qu'il est possible :
+     son libellé réapparaît, les autres restent en icônes. */
+  .barre-outils > #coller:not(:disabled) { width: auto; min-width: 40px; padding: 0 12px; }
+  .barre-outils > #coller:not(:disabled) > span { display: inline; }
+}
 @media (max-width: 430px) {
-  .barre-selection button { padding: 6px 7px; font-size: .9rem; }
   .entree { gap: 7px; padding: 8px; }
+}
+@media (min-width: 641px) {
+  .retour .libelle { display: inline; }
+  header .retour { gap: 4px; padding: 0 10px; }
 }
 
 .apercu { position: fixed; inset: 0; z-index: 50; background: #05050a; display: flex; flex-direction: column; }

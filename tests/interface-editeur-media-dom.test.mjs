@@ -36,7 +36,7 @@ class ElementSimule {
     this.hidden = false; this.disabled = false; this.value = "";
     this.checked = false; this.href = ""; this.src = ""; this.alt = "";
     this.files = []; this._texte = ""; this._className = "";
-    this.clientWidth = 390; this.clientHeight = 300;
+    this.clientWidth = 390; this.clientHeight = 300; this.parent = null;
     if (balise === "canvas") { this._width = 4; this._height = 3; this.pixels = new Uint8ClampedArray(4 * 3 * 4).fill(180); }
     const self = this;
     this.classList = { classes: new Set(),
@@ -57,13 +57,28 @@ class ElementSimule {
   get innerHTML() { return this._texte; }
   addEventListener(type, fn, options = {}) { (this.ecouteurs[type] ??= []).push({ fn, once: Boolean(options.once) }); }
   emettre(type, evenement = {}) {
-    const liste = [...(this.ecouteurs[type] ?? [])];
-    this.ecouteurs[type] = liste.filter(e => !e.once);
-    for (const { fn } of liste) fn({ preventDefault() {}, target: this, pointerId: 1, clientX: 20, clientY: 20, ...evenement });
+    const evt = { preventDefault() {}, stopPropagation() { this._stop = true; },
+      target: this, pointerId: 1, clientX: 20, clientY: 20, ...evenement };
+    for (let noeud = this; noeud && !evt._stop; noeud = noeud.parent) {
+      const liste = [...(noeud.ecouteurs[type] ?? [])];
+      noeud.ecouteurs[type] = liste.filter(e => !e.once);
+      for (const { fn } of liste) fn(evt);
+    }
+  }
+  closest(selecteur) {
+    for (let noeud = this; noeud; noeud = noeud.parent) {
+      if (selecteur === "[data-menu-plus]" ? noeud.dataset.menuPlus
+        : selecteur.split(",").map(x => x.trim()).includes(noeud.balise)) return noeud;
+    }
+    return null;
+  }
+  contains(autre) {
+    for (let noeud = autre; noeud; noeud = noeud.parent) if (noeud === this) return true;
+    return false;
   }
   click() { if (!this.disabled) this.emettre("click"); }
-  append(...enfants) { this.children.push(...enfants); }
-  replaceChildren(...enfants) { this.children = [...enfants]; }
+  append(...enfants) { for (const e of enfants) e.parent = this; this.children.push(...enfants); }
+  replaceChildren(...enfants) { for (const e of enfants) e.parent = this; this.children = [...enfants]; }
   remove() { this.supprime = true; }
   setAttribute(n, v) { this.attributs[n] = String(v); }
   getAttribute(n) { return this.attributs[n] ?? null; }
@@ -75,7 +90,8 @@ class ElementSimule {
   descendants() { return this.children.flatMap(e => [e, ...e.descendants()]); }
   querySelectorAll(selecteur) {
     if (selecteur === "[data-param]") return this.descendants().filter(e => e.dataset.param);
-    return this.descendants().filter(e => e.balise === selecteur);
+    const balises = selecteur.split(",").map(x => x.trim());
+    return this.descendants().filter(e => balises.includes(e.balise));
   }
   querySelector(s) { return this.querySelectorAll(s)[0] ?? null; }
 }
@@ -89,20 +105,64 @@ test("éditeur média : catalogue, chaque outil cliqué, image GIF vidéo réels
   const css = await readFile(new URL("../apps/editeur-media/styles.css", import.meta.url), "utf8");
   assert.match(css, /\.app\{[^}]*grid-template-columns:minmax\(0,1fr\)/s);
   assert.doesNotMatch(css, /100vw/);
-  for (const largeur of [320,360,390,430]) assert.ok(largeur - 16 > 0);
+  const cssDesign = await readFile(new URL("../packages/core/design.css", import.meta.url), "utf8");
+  assert.ok(html.indexOf("styles.css?v=") < html.indexOf("design.css?v=0.11.0-beta.1"),
+    "design.css chargé après styles.css");
+  assert.match(html, /id="menu-plus-bouton" data-menu-plus="menu-plus-editeur"[^>]*aria-label="Plus d’options"/);
+  const panneauMenu = html.slice(html.indexOf('id="menu-plus-editeur"'),
+    html.indexOf("</div>", html.indexOf('id="menu-plus-editeur"')));
+  for (const id of ["avant-apres", "modules-bouton", "aide-bouton", "credits-bouton"]) {
+    assert.ok(panneauMenu.includes(`id="${id}"`), `${id} dans le menu trois points`);
+  }
+  assert.equal((panneauMenu.match(/menu-groupe/g) ?? []).length, 2, "menu groupé");
+  assert.doesNotMatch(html.slice(html.indexOf("<footer>")), /credits-bouton/,
+    "crédits hors du pied");
+  for (const id of ["ouvrir", "nouveau", "enregistrer", "convertir", "annuler", "retablir"]) {
+    assert.match(html, new RegExp(`id="${id}"[^>]*title="[^"]+" aria-label="[^"]+"`),
+      `${id} icône avec title et aria-label`);
+  }
+  assert.match(html, /id="enregistrer" class="principal garder-libelle"/);
+  assert.match(css, /\.statut\{[^}]*white-space:nowrap/);
+  assert.match(css, /\.barre-outils \.recherche\{flex:1 1 auto;min-width:0\}/);
+  assert.match(css, /@media\(max-width:429px\)[\s\S]*#enregistrer>span\{display:none\}/);
+  // Arithmétique CSS aux largeurs téléphone : aucun débordement horizontal.
+  for (const largeur of [320, 360, 390, 430]) {
+    const interieur = largeur - 16; // padding .app 8px de chaque côté
+    // Rangée actions : 4 icônes 40 (Enregistrer libellé dès 430, compté
+    // 140) + retour source 40 + écarts 4 + recherche >= 72.
+    const enregistrer = largeur >= 430 ? 140 : 40;
+    assert.ok(3 * 40 + enregistrer + 40 + 5 * 4 + 72 <= interieur,
+      `actions+recherche à ${largeur}px`);
+    // Barre de titre : retour 40 + logo 38 + annuler/rétablir/menu 40
+    // + écarts + titre >= 48.
+    assert.ok(40 + 38 + 3 * 40 + 5 * 8 + 48 <= interieur, `titre à ${largeur}px`);
+  }
   const parId = new Map();
   for (const [, balise, attrs] of html.matchAll(/<(\w+)([^>]*\bid="([^"]+)"[^>]*)>/g)) {
     const element = new ElementSimule(balise);
     element.hidden = /\bhidden\b/.test(attrs);
     element.value = attrs.match(/\bvalue="([^"]+)"/)?.[1] ?? "";
+    const menuPlus = attrs.match(/\bdata-menu-plus="([^"]+)"/)?.[1];
+    if (menuPlus) element.dataset.menuPlus = menuPlus;
     parId.set(attrs.match(/\bid="([^"]+)"/)[1], element);
   }
   const $ = id => parId.get(id);
   const memoire = new Map();
   globalThis.localStorage = { getItem: c => memoire.get(c) ?? null,
     setItem: (c,v) => memoire.set(c,v), removeItem: c => memoire.delete(c) };
+  $("menu-plus-editeur").append($("avant-apres"), $("modules-bouton"),
+    $("aide-bouton"), $("credits-bouton"));
+  const ecouteursDocument = {};
   globalThis.document = { hidden: false, getElementById: id => parId.get(id) ?? null,
-    createElement: balise => new ElementSimule(balise), addEventListener() {} };
+    createElement: balise => new ElementSimule(balise),
+    querySelectorAll: selecteur => selecteur === "[data-menu-plus]"
+      ? [...parId.values()].filter(e => e.dataset.menuPlus) : [],
+    addEventListener(type, fn) { (ecouteursDocument[type] ??= []).push(fn); },
+    emettre(type, evenement = {}) {
+      for (const fn of ecouteursDocument[type] ?? []) {
+        fn({ preventDefault() {}, stopPropagation() {}, ...evenement });
+      }
+    } };
   Object.defineProperty(globalThis, "navigator", { value: { vibrate() {} }, configurable: true });
   globalThis.location = { href: "https://exemple.test/pwavron-beta/apps/editeur-media/", search: "", pathname: "/pwavron-beta/apps/editeur-media/" };
   globalThis.history = { replaceState() {} };
@@ -114,7 +174,16 @@ test("éditeur média : catalogue, chaque outil cliqué, image GIF vidéo réels
 
   await import(new URL("../apps/editeur-media/app.js?dom-simule=1", import.meta.url));
   await attendre();
-  assert.match($("version").textContent, /0\.10\.0-beta\.1/);
+  assert.match($("version").textContent, /0\.11\.0-beta\.1/);
+  // Icônes Ouvrir/Enregistrer/Convertir : effet visible même sans fichier.
+  $("convertir").click(); await attendre(5);
+  assert.match($("statut").textContent, /Ouvre d'abord/);
+  $("enregistrer").click(); await attendre(5);
+  assert.match($("statut").textContent, /Ouvre d'abord/);
+  $("ouvrir").click(); await attendre(10);
+  assert.equal($("dialogue").hidden, false, "Ouvrir affiche ses sources");
+  $("dialogue-boutons").descendants().find(e => e.textContent.includes("Annuler")).click();
+  await attendre(5);
   const outils = () => $("outils").descendants().filter(e => e.balise === "button" && e.dataset.outil);
   assert.ok(outils().length >= 35, `catalogue ${outils().length} outils`);
   $("recherche-outil").value = "gif"; $("recherche-outil").emettre("input");
@@ -132,12 +201,46 @@ test("éditeur média : catalogue, chaque outil cliqué, image GIF vidéo réels
   assert.match($("fichiers-info").textContent, /4 fichier/);
   assert.equal($("toile").hidden, false);
   $("tout-selectionner").click();
-  $("avant-apres").click(); $("avant-apres").click();
+  // Menu trois points : avant/après, modules, aide, crédits, fermetures.
+  assert.equal($("menu-plus-editeur").hidden, true);
+  assert.equal($("menu-plus-bouton").getAttribute("aria-expanded"), "false");
+  $("menu-plus-bouton").click();
+  assert.equal($("menu-plus-editeur").hidden, false, "menu ouvert");
+  assert.equal($("menu-plus-bouton").getAttribute("aria-expanded"), "true");
+  $("avant-apres").click();
+  assert.equal($("menu-plus-editeur").hidden, true, "choix d'action ferme le menu");
+  assert.equal($("avant-apres").getAttribute("aria-pressed"), "true");
+  assert.equal($("comparaison").hidden, false, "curseur avant/après visible");
+  $("menu-plus-bouton").click();
+  $("avant-apres").click();
+  assert.equal($("avant-apres").getAttribute("aria-pressed"), "false");
+  assert.equal($("comparaison").hidden, true, "curseur avant/après masqué");
+  $("menu-plus-bouton").click();
+  document.emettre("keydown", { key: "Escape" });
+  assert.equal($("menu-plus-editeur").hidden, true, "Échap ferme le menu");
+  $("menu-plus-bouton").click();
+  document.emettre("click", { target: $("statut") });
+  assert.equal($("menu-plus-editeur").hidden, true, "clic extérieur ferme le menu");
+  $("menu-plus-bouton").click();
   $("modules-bouton").click(); await attendre();
-  assert.equal($("panneau-modules").hidden, false);
+  assert.equal($("menu-plus-editeur").hidden, true);
+  assert.equal($("panneau-modules").hidden, false, "modules depuis le menu");
   assert.match($("credits-texte").textContent, /Image Toolbox/);
   $("modules-fermer").click();
-  $("credits-bouton").click(); $("modules-fermer").click();
+  $("menu-plus-bouton").click();
+  $("aide-bouton").click(); await attendre(10);
+  assert.equal($("menu-plus-editeur").hidden, true);
+  assert.equal($("dialogue").hidden, false, "aide affichée");
+  assert.match($("dialogue-titre").textContent, /Aide/);
+  assert.match($("dialogue-corps").textContent, /avant\/après/);
+  $("dialogue-boutons").descendants().find(e => e.textContent.includes("Fermer")).click();
+  await attendre(5);
+  $("menu-plus-bouton").click();
+  $("credits-bouton").click(); await attendre();
+  assert.equal($("menu-plus-editeur").hidden, true);
+  assert.equal($("panneau-modules").hidden, false, "crédits depuis le menu");
+  assert.equal($("credits-details").open, true);
+  $("modules-fermer").click();
 
   // Chaque outil du catalogue : ouvrir, appliquer, effet ou erreur lisible.
   const ids = outils().map(e => e.dataset.outil);

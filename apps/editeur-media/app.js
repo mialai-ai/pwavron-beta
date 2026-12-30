@@ -3,6 +3,7 @@
 // Inspiration fonctionnelle Image Toolbox (Apache-2.0), aucun code repris.
 
 import { VERSION, libelleCanal } from "../../packages/core/index.js";
+import { initialiserMenusPlus } from "../../packages/core/menu.js";
 import { creerStockage } from "../../packages/storage/index.js";
 import {
   choisirFichiers, demanderAutorisation, exporterFichier, extensionFichier,
@@ -43,7 +44,7 @@ $("credits-texte").textContent =
   + "une réinstallation peut être nécessaire après une mise à jour pour que le système "
   + "écrive les nouvelles associations.";
 
-function statut(message) { $("statut").textContent = message; }
+function statut(message) { const zone = $("statut"); zone.textContent = message; zone.title = message; }
 function formaterPoids(o) { return o >= 1048576 ? `${(o/1048576).toFixed(1)} Mo` : `${Math.max(1,Math.round(o/1024))} Ko`; }
 function actif() { return items.find((i) => i.id === actifId) ?? items[0] ?? null; }
 function selectionnes() { const s = items.filter((i) => i.selected); return s.length ? s : (actif() ? [actif()] : []); }
@@ -134,7 +135,16 @@ $("modules-bouton").addEventListener("click", () => {
   if (!$("panneau-modules").hidden) afficherModules();
 });
 $("modules-fermer").addEventListener("click", () => { $("panneau-modules").hidden = true; });
-$("credits-bouton").addEventListener("click", () => { $("panneau-modules").hidden = false; afficherModules(); });
+$("credits-bouton").addEventListener("click", () => { $("panneau-modules").hidden = false; $("modules-bouton").setAttribute("aria-pressed", "true"); $("credits-details").open = true; afficherModules(); });
+$("aide-bouton").addEventListener("click", () => {
+  dialogue("Aide",
+    "Ouvre une image, un GIF ou une vidéo, ou crée une toile avec Nouveau. "
+    + "Cherche un outil dans le catalogue, règle-le, puis Appliquer. "
+    + "Annuler et rétablir sont dans la barre de titre. "
+    + "Menu trois points : comparer avant/après, modules optionnels, crédits. "
+    + "Tout reste sur ton appareil, sans serveur.",
+    [{ libelle: "Fermer", valeur: null, principal: true }]);
+});
 
 // ---------- Dialogue ----------
 function dialogue(titre, corps, boutons, champ = null) {
@@ -1702,6 +1712,7 @@ async function traiterDemande() {
     }
   }catch(e){statut(`${normaliserErreur(e).message} Ouvre le fichier avec Ouvrir.`);}
 }
+initialiserMenusPlus();
 afficherFamilles();afficherOutils();afficherFichiers();majHistorique();
 traiterDemande();
 brancherOuvertureSysteme("editeur-media",async({fichiers,source})=>{

@@ -40,9 +40,6 @@ button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke
 }
 .bouton-lien { color: var(--accent-2); font-weight: 700; text-decoration: none; border: 1px solid #34344a; border-radius: 14px; min-height: 40px; }
 .onglets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-top: 5px; }
-.filtres { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 5px; margin-top: 5px; }
-.filtres label { display: grid; gap: 2px; font-size: .72rem; color: var(--doux); }
-.filtres input, .filtres select { width: 100%; min-height: 36px; padding: 4px 8px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .statut { min-height: 1.15em; margin: 4px 0 0; color: var(--accent-2); font-size: .84rem; }
 main { overflow-y: auto; min-height: 0; padding-bottom: 8px; }
@@ -128,15 +125,42 @@ main { overflow-y: auto; min-height: 0; padding-bottom: 8px; }
 .video-controles select { min-height: 40px; }
 footer { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
 footer p { margin: 2px 0; color: var(--doux); font-size: .72rem; text-align: center; }
-#credits-bouton { padding: 2px 10px; font-size: .72rem; border-radius: 999px; }
 dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; }
 dt { color: var(--doux); } dd { margin: 0; overflow-wrap: anywhere; }
 @media (max-width: 430px) {
   .barre-outils button span { font-size: .8rem; }
-  .filtres { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); }
   .lecteur-audio { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   #audio-pochette { display: none !important; }
   .audio-boutons { justify-content: center; }
   .reglages-audio, .egaliseur { grid-template-columns: minmax(0, 1fr); }
   .grille { grid-template-columns: repeat(auto-fill, minmax(min(132px, 100%), 1fr)); }
+}
+
+/* Refonte épurée mobile : sources en icônes et recherche sur une seule
+   rangée, vue/tri/modules/crédits/aide dans le menu trois points
+   (packages/core/design.css + menu.js), statut sur une ligne. */
+header .barre-outils { margin-top: 2px; gap: 4px; }
+header .onglets { margin-top: 4px; }
+header .onglets > button { flex: 1 1 0; min-width: 0; padding: 6px 4px; }
+.barre-outils .recherche { flex: 1 1 auto; min-width: 0; }
+.barre-outils .recherche input {
+  width: 100%; min-height: 40px; padding: 4px 12px; border-radius: 999px;
+}
+.barre-outils .bouton-lien {
+  flex: none; align-items: center; justify-content: center; gap: 5px; padding: 0 10px;
+}
+.barre-outils .bouton-lien svg {
+  width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round; flex: none;
+}
+.statut { margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu-plus label > span { flex: none; min-width: 34px; }
+.menu-plus label > svg {
+  width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor;
+  stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+.menu-plus button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+@media (max-width: 640px) {
+  .barre-outils .bouton-lien { width: 40px; min-width: 40px; padding: 0; }
+  .barre-outils .bouton-lien > span { display: none; }
 }

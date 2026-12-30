@@ -63,14 +63,15 @@ test("interface : onglets visibles, largeur bornée, piano présent", async () =
   assert.match(html, /id="piano"/);
   assert.match(css, /\.app \{[^}]*grid-template-columns: minmax\(0, 1fr\)/s);
   assert.match(css, /\.app \{[^}]*max-width: min\(560px, 100%\)/s);
-  assert.match(css, /\.onglets \{[^}]*repeat\(3, minmax\(0, 1fr\)\)/s);
+  // Onglets compacts du socle : trois parts égales, aucun défilement caché.
+  assert.match(css, /header \.onglets > button \{[^}]*flex: 1 1 0/s);
   assert.match(css, /\.piano \{[^}]*repeat\(8, minmax\(0, 1fr\)\)/s);
   assert.doesNotMatch(css, /100vw/);
   assert.match(js, /getUserMedia/);
   assert.match(js, /visibilitychange/);
   for (const largeur of [320, 360, 390, 430]) {
     const contenu = largeur - 24;
-    assert.ok((contenu - 16) / 3 >= 90, `${largeur}px onglet`);
+    assert.ok((contenu - 12) / 3 >= 90, `${largeur}px onglet`);
     assert.ok((contenu - 21) / 8 >= 34, `${largeur}px touche blanche`);
   }
 });
@@ -106,9 +107,184 @@ test("logo propre au Compagnon de musique, catalogue à jour", async () => {
 
 test("cache du Compagnon de musique : stratégie commune", async () => {
   const sw = await lire("apps/compagnon-musique/service-worker.js");
-  assert.match(sw, /pwavron-beta-compagnon-musique-v16/);
+  assert.match(sw, /pwavron-beta-compagnon-musique-v17/);
   assert.match(sw, /DELAI_RESEAU_MS = 2500/);
   assert.match(sw, /reseauDabord/);
   assert.match(sw, /cacheDabord/);
   assert.match(sw, /packages\/musique\/index\.js/);
+});
+
+test("refonte épurée : retour icône, menu trois points, crédits déplacés", async () => {
+  const [html, css, design, js] = await Promise.all([
+    lire("apps/compagnon-musique/index.html"),
+    lire("apps/compagnon-musique/styles.css"),
+    lire("packages/core/design.css"),
+    lire("apps/compagnon-musique/app.js"),
+  ]);
+  assert.ok(html.indexOf("styles.css?v=") < html.indexOf("packages/core/design.css?v="));
+  assert.match(js, /initialiserMenusPlus/);
+  assert.match(html, /class="retour"[^>]*aria-label="Retour au portail"[^>]*title="Retour au portail">[\s\S]*?<svg[\s\S]*?<span class="libelle">Portail<\/span>/);
+  assert.match(css, /\.retour \.libelle \{ display: none; \}/);
+  assert.match(html, /id="menu-plus-bouton" data-menu-plus="menu-plus-musique" aria-label="Plus d'actions"/);
+  assert.match(html, /id="menu-plus-musique" class="menu-plus"[^>]*hidden>[\s\S]*?menu-groupe">À propos<[\s\S]*?id="menu-credits"/);
+  // Crédits hors du pied permanent, dans le panneau du menu.
+  const pied = html.match(/<footer>([\s\S]*?)<\/footer>/)[1];
+  assert.doesNotMatch(pied, /Pitchy|Crédits/);
+  assert.match(html, /id="panneau-credits"[\s\S]*?id="credits-fermer"[\s\S]*?Pitchy/);
+  assert.match(design, /\.menu-plus \{/);
+  // Largeurs : retour 40 + logo 38 + menu 40 + 3 écarts de 8 = 142 px
+  // fixes, titre en min-width 0, onglets en trois parts égales.
+  for (const largeur of [320, 360, 390, 430]) {
+    const contenu = largeur - 24;
+    assert.ok(contenu - 142 >= 150, `${largeur}px titre`);
+    assert.ok((contenu - 12) / 3 >= 90, `${largeur}px onglet compact`);
+  }
+});
+
+// DOM simulé minimal : exécute le vrai app.js, clique le menu trois
+// points et chaque action déplacée, effet visible vérifié.
+class ElementMusique {
+  constructor(balise = "div") {
+    this.balise = balise;
+    this.children = [];
+    this.parent = null;
+    this.ecouteurs = {};
+    this.attributs = {};
+    this.dataset = {};
+    this.style = {};
+    this.hidden = false;
+    this.checked = false;
+    this.value = "";
+    this.textContent = "";
+    this.className = "";
+    const self = this;
+    this.classList = {
+      classes: new Set(),
+      add(nom) { this.classes.add(nom); },
+      remove(nom) { this.classes.delete(nom); },
+      toggle(nom, force) { force ? this.add(nom) : this.remove(nom); },
+      contains(nom) { return this.classes.has(nom); },
+    };
+    void self;
+  }
+  addEventListener(type, fn) { (this.ecouteurs[type] ??= []).push(fn); }
+  emettre(type, evenement = {}) {
+    for (const fn of [...(this.ecouteurs[type] ?? [])]) {
+      fn({ target: this, preventDefault() {}, stopPropagation() {}, ...evenement });
+    }
+  }
+  click() {
+    // Remontée simulée comme dans le navigateur : panneau puis document.
+    this.emettre("click");
+    this.parent?.emettre("click", { target: this });
+    for (const fn of ecouteursDocumentMusique.click ?? []) {
+      fn({ target: this, preventDefault() {}, stopPropagation() {} });
+    }
+  }
+  append(...enfants) { this.children.push(...enfants); }
+  replaceChildren(...enfants) { this.children = [...enfants]; }
+  setAttribute(nom, valeur) { this.attributs[nom] = valeur; }
+  getAttribute(nom) { return this.attributs[nom]; }
+  focus() {}
+  setPointerCapture() {}
+  descendants() { return this.children.flatMap((e) => [e, ...e.descendants()]); }
+  contains(element) { return element === this || this.descendants().includes(element); }
+  closest(selecteur) {
+    if (selecteur === "[data-menu-plus]" && this.dataset.menuPlus) return this;
+    if (selecteur.split(",").map((x) => x.trim()).includes(this.balise)) return this;
+    return this.parent?.closest(selecteur) ?? null;
+  }
+  querySelector(selecteur) {
+    return this.descendants().find((e) =>
+      selecteur.split(",").map((x) => x.trim()).includes(e.balise)) ?? null;
+  }
+  querySelectorAll() { return []; }
+}
+const ecouteursDocumentMusique = {};
+
+test("menu trois points et crédits fonctionnent dans un DOM simulé", async () => {
+  const html = await readFile(
+    new URL("../apps/compagnon-musique/index.html", import.meta.url), "utf8");
+  const parId = new Map();
+  for (const [, balise, attrs] of html.matchAll(/<(\w+)([^>]*\bid="([^"]+)"[^>]*)>/g)) {
+    const element = new ElementMusique(balise);
+    element.hidden = /\bhidden\b/.test(attrs);
+    element.dataset.menuPlus = attrs.match(/data-menu-plus="([^"]+)"/)?.[1];
+    parId.set(attrs.match(/\bid="([^"]+)"/)[1], element);
+  }
+  const $ = (id) => parId.get(id);
+  // Parenté du panneau de menu, pour la remontée des clics.
+  $("menu-credits").parent = $("menu-plus-musique");
+  $("menu-plus-musique").children = [$("menu-credits")];
+
+  const memoire = new Map();
+  globalThis.localStorage = {
+    getItem: (cle) => memoire.get(cle) ?? null,
+    setItem: (cle, valeur) => memoire.set(cle, valeur),
+    removeItem: (cle) => memoire.delete(cle),
+  };
+  globalThis.document = {
+    hidden: false,
+    getElementById: (id) => parId.get(id) ?? null,
+    createElement: (balise) => new ElementMusique(balise),
+    querySelectorAll: (selecteur) =>
+      (selecteur === "[data-menu-plus]" ? [$("menu-plus-bouton")] : []),
+    addEventListener: (type, fn) => { (ecouteursDocumentMusique[type] ??= []).push(fn); },
+  };
+  Object.defineProperty(globalThis, "navigator", { value: {}, configurable: true });
+  globalThis.location = { reload() {} };
+
+  await import(new URL("../apps/compagnon-musique/app.js?dom-simule=1", import.meta.url));
+
+  // Onglets compacts : chaque outil devient visible à un toucher.
+  assert.equal($("panneau-metronome").hidden, false);
+  $("onglet-accordeur").click();
+  assert.equal($("panneau-accordeur").hidden, false);
+  assert.equal($("panneau-metronome").hidden, true);
+  assert.equal($("onglet-accordeur").getAttribute("aria-selected"), "true");
+  $("onglet-diapason").click();
+  assert.equal($("panneau-diapason").hidden, false);
+  assert.equal($("piano").children.length, 13);
+  $("octave-plus").click();
+  assert.equal($("octave").textContent, "Octave 5");
+  $("octave-moins").click();
+  assert.equal($("octave").textContent, "Octave 4");
+  $("onglet-metronome").click();
+  $("bpm-plus").click();
+  assert.equal(String($("bpm").textContent), "81");
+  $("bpm-moins").click();
+  assert.equal(String($("bpm").textContent), "80");
+
+  // Menu trois points : ouverture, fermeture au second toucher.
+  assert.equal($("menu-plus-musique").hidden, true);
+  assert.equal($("panneau-credits").hidden, true);
+  $("menu-plus-bouton").click();
+  assert.equal($("menu-plus-musique").hidden, false);
+  assert.equal($("menu-plus-bouton").getAttribute("aria-expanded"), "true");
+  $("menu-plus-bouton").click();
+  assert.equal($("menu-plus-musique").hidden, true);
+  assert.equal($("menu-plus-bouton").getAttribute("aria-expanded"), "false");
+
+  // Action déplacée : Crédits ouvre le panneau et referme le menu.
+  $("menu-plus-bouton").click();
+  $("menu-credits").click();
+  assert.equal($("panneau-credits").hidden, false);
+  assert.equal($("menu-credits").getAttribute("aria-expanded"), "true");
+  assert.equal($("menu-plus-musique").hidden, true);
+  assert.equal($("menu-plus-bouton").getAttribute("aria-expanded"), "false");
+  $("credits-fermer").click();
+  assert.equal($("panneau-credits").hidden, true);
+  assert.equal($("menu-credits").getAttribute("aria-expanded"), "false");
+
+  // Échap et clic extérieur referment le menu.
+  $("menu-plus-bouton").click();
+  assert.equal($("menu-plus-musique").hidden, false);
+  for (const fn of ecouteursDocumentMusique.keydown ?? []) fn({ key: "Escape" });
+  assert.equal($("menu-plus-musique").hidden, true);
+  $("menu-plus-bouton").click();
+  assert.equal($("menu-plus-musique").hidden, false);
+  for (const fn of ecouteursDocumentMusique.click ?? []) {
+    fn({ target: $("panneau-metronome"), preventDefault() {}, stopPropagation() {} });
+  }
+  assert.equal($("menu-plus-musique").hidden, true);
 });

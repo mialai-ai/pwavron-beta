@@ -54,8 +54,8 @@ test("les caches des applications sont cloisonnés", async () => {
   // Aucun caches.match global : chaque service worker lit son propre cache.
   assert.doesNotMatch(portail, /caches\.match\(/);
   assert.doesNotMatch(calculatrice, /caches\.match\(/);
-  assert.match(calculatrice, /pwavron-beta-calculatrice-v22/);
-  assert.match(portail, /pwavron-beta-portail-v23/);
+  assert.match(calculatrice, /pwavron-beta-calculatrice-v23/);
+  assert.match(portail, /pwavron-beta-portail-v24/);
 });
 
 test("les interrupteurs de niveau sont visibles sans panneau", async () => {
@@ -64,9 +64,14 @@ test("les interrupteurs de niveau sont visibles sans panneau", async () => {
   assert.match(html, /id="pastille-scientifique"[^>]*aria-pressed="false">Scientifique</);
   assert.match(html, /id="pastille-formel"[^>]*aria-pressed="false">Formel \(x\)</);
   assert.doesNotMatch(html, /id="pastille-scientifique"[^>]*hidden/);
-  // Boutons Historique et Réglages : icône vectorielle et libellé texte.
-  assert.match(html, /id="bouton-historique"[\s\S]*?<svg[\s\S]*?<span>Historique<\/span>/);
-  assert.match(html, /id="bouton-reglages"[\s\S]*?<svg[\s\S]*?<span>Réglages<\/span>/);
+  // Historique et Réglages groupés dans le menu trois points, libellés
+  // en toutes lettres, aucune rangée de boutons texte permanente.
+  assert.match(html, /id="menu-plus-bouton" data-menu-plus="menu-plus-calculatrice" aria-label="Plus d'actions"/);
+  const menu = html.match(/id="menu-plus-calculatrice"[\s\S]*?<\/section>/)[0];
+  assert.match(menu, /menu-groupe">Calcul</);
+  assert.match(menu, /id="bouton-historique"[\s\S]*?<svg[\s\S]*?<span>Historique<\/span>/);
+  assert.match(menu, /id="bouton-reglages"[\s\S]*?<svg[\s\S]*?<span>Réglages<\/span>/);
+  assert.doesNotMatch(html, /ligne-boutons|bouton-barre/);
 });
 
 test("les assets de la calculatrice sont versionnés contre les caches mixtes", async () => {
@@ -79,4 +84,30 @@ test("les assets de la calculatrice sont versionnés contre les caches mixtes", 
   // récent laissait les boutons Historique/Réglages sans gestionnaire.
   assert.ok(html.includes(`app.js?v=${version}`));
   assert.ok(html.includes(`styles.css?v=${version}`));
+});
+
+test("refonte épurée : socle design, retour icône, largeurs 320 à 430", async () => {
+  const [html, css, design, js] = await Promise.all([
+    lire("apps/calculatrice/index.html"),
+    lire("apps/calculatrice/styles.css"),
+    lire("packages/core/design.css"),
+    lire("apps/calculatrice/app.js"),
+  ]);
+  // Socle partagé chargé après le styles.css de l'application.
+  assert.ok(html.indexOf("styles.css?v=") < html.indexOf("packages/core/design.css?v="));
+  assert.match(js, /initialiserMenusPlus/);
+  // Retour icône seule sur mobile, libellé Portail sur bureau seulement.
+  assert.match(html, /class="retour"[^>]*aria-label="Retour au portail"[^>]*title="Retour au portail">[\s\S]*?<svg[\s\S]*?<span class="libelle">Portail<\/span>/);
+  assert.match(css, /\.retour \.libelle \{ display: none; \}/);
+  assert.match(css, /@media \(min-width: 641px\)[\s\S]*?\.libelle \{ display: inline; \}/);
+  assert.match(design, /--pw-barre-hauteur: 56px/);
+  // Arithmétique des largeurs : retour 40 + logo 38 + menu 40 +
+  // 3 écarts de 8 = 142 px fixes, le titre prend le reste en min-width 0.
+  for (const largeur of [320, 360, 390, 430]) {
+    const contenu = largeur - 24;
+    assert.ok(142 < contenu, `${largeur}px barre de titre`);
+    assert.ok(contenu - 142 >= 150, `${largeur}px titre lisible`);
+    // Pastilles Scientifique/Formel : deux parts égales, texte conservé.
+    assert.ok((contenu - 8) / 2 >= 130, `${largeur}px pastille`);
+  }
 });

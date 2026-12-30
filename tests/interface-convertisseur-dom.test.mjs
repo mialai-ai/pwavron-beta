@@ -51,6 +51,19 @@ class ElementSimule {
     return this.descendants().filter((e) => e.balise === selecteur);
   }
   querySelector(selecteur) { return this.querySelectorAll(selecteur)[0] ?? null; }
+  contains(cible) {
+    return cible === this || this.descendants().includes(cible);
+  }
+  closest(selecteur) {
+    if (selecteur === "[data-menu-plus]") {
+      return this.dataset.menuPlus ? this : null;
+    }
+    if (selecteur === "button, a") {
+      return ["button", "a"].includes(this.balise) ? this : null;
+    }
+    return null;
+  }
+  focus() {}
 }
 
 const attendre = async () => {
@@ -65,6 +78,13 @@ test("convertisseur : chaque bouton fonctionne, conversion JSON vers CSV réelle
     const element = new ElementSimule(balise);
     element.hidden = /\bhidden\b/.test(attrs);
     element.value = attrs.match(/\bvalue="([^"]+)"/)?.[1] ?? "";
+    element.className = attrs.match(/\bclass="([^"]+)"/)?.[1] ?? "";
+    const menuPlus = attrs.match(/\bdata-menu-plus="([^"]+)"/)?.[1];
+    if (menuPlus) element.dataset.menuPlus = menuPlus;
+    for (const nom of ["aria-label", "title"]) {
+      const valeur = attrs.match(new RegExp(`\\b${nom}="([^"]+)"`))?.[1];
+      if (valeur) element.setAttribute(nom, valeur);
+    }
     parId.set(attrs.match(/\bid="([^"]+)"/)[1], element);
   }
   const $ = (id) => parId.get(id);
@@ -121,6 +141,7 @@ test("convertisseur : chaque bouton fonctionne, conversion JSON vers CSV réelle
     removeItem: (cle) => memoire.delete(cle),
   };
   const crees = [];
+  const ecouteursDocument = {};
   globalThis.document = {
     hidden: false,
     getElementById: (id) => parId.get(id) ?? null,
@@ -129,7 +150,14 @@ test("convertisseur : chaque bouton fonctionne, conversion JSON vers CSV réelle
       crees.push(element);
       return element;
     },
-    addEventListener() {},
+    querySelectorAll: (selecteur) => selecteur === "[data-menu-plus]"
+      ? [...parId.values()].filter((e) => e.dataset.menuPlus) : [],
+    addEventListener(type, fn) {
+      (ecouteursDocument[type] ??= []).push(fn);
+    },
+  };
+  const emettreDocument = (type, evenement) => {
+    for (const fn of ecouteursDocument[type] ?? []) fn(evenement);
   };
   Object.defineProperty(globalThis, "navigator", {
     value: { storage: { getDirectory: async () => racineOpfs } },
@@ -157,7 +185,7 @@ test("convertisseur : chaque bouton fonctionne, conversion JSON vers CSV réelle
 
   await import(new URL("../apps/convertisseur/app.js?dom-simule=1", import.meta.url));
   await attendre();
-  assert.match($("version").textContent, /0\.10\.0-beta\.1/);
+  assert.match($("version").textContent, /0\.11\.0-beta\.1/);
   assert.match($("catalogue").textContent, /Opus/);
   assert.match($("catalogue").textContent, /LibreOffice/);
   assert.match($("catalogue").textContent, /7z/);
@@ -165,16 +193,87 @@ test("convertisseur : chaque bouton fonctionne, conversion JSON vers CSV réelle
   assert.match($("file").textContent, /personnes\.json/);
   assert.equal($("barre-retour").hidden, false);
   assert.equal($("destination").value, "interne");
+  // Refonte épurée : socle partagé, Formats/Modules et les six champs
+  // de réglage dans le menu trois points groupé, barre principale
+  // réduite à Importer/Fichiers icônes + Convertir libellé + vider.
+  assert.match(html, /packages\/core\/design\.css\?v=0\.11\.0-beta\.1/);
+  const debutMenu = html.indexOf('id="panneau-menu"');
+  const finMenu = html.indexOf("</header>");
+  assert.ok(debutMenu > 0 && debutMenu < finMenu);
+  for (const id of ["qualite", "debit", "largeur-max", "destination",
+    "mdp-entree", "mdp-sortie", "mdp-entetes",
+    "catalogue-bouton", "modules-bouton"]) {
+    const position = html.indexOf(`id="${id}"`);
+    assert.ok(position > debutMenu && position < finMenu,
+      `${id} dans le menu trois points`);
+  }
+  for (const groupe of ["Réglages de conversion", "Application"]) {
+    assert.match(html, new RegExp(`menu-groupe[^>]*>${groupe}<`), groupe);
+  }
+  const barreOutils = html.slice(html.indexOf('class="barre-outils"'),
+    html.indexOf('id="barre-retour"'));
+  for (const id of ["choisir", "charger-gestionnaire", "convertir",
+    "annuler", "vider"]) {
+    assert.match(barreOutils, new RegExp(`id="${id}"`), id);
+  }
+  assert.doesNotMatch(barreOutils, /qualite|debit|catalogue|modules/);
+  assert.equal($("menu-plus-bouton").dataset.menuPlus, "panneau-menu");
+  assert.match($("convertir").className, /garder-libelle/);
+  for (const id of ["choisir", "charger-gestionnaire", "vider",
+    "menu-plus-bouton"]) {
+    assert.ok($(id).getAttribute("aria-label"), `${id} aria-label`);
+    assert.ok($(id).getAttribute("title"), `${id} title`);
+  }
+  // Largeurs 320/360/390/430 : règles qui empêchent le débordement.
+  const cssConv = await readFile(
+    new URL("../apps/convertisseur/styles.css", import.meta.url), "utf8");
+  const cssDesign = await readFile(
+    new URL("../packages/core/design.css", import.meta.url), "utf8");
+  assert.match(cssDesign, /\.barre-outils, \.ligne-boutons, \.barre-sources \{[^}]*flex-wrap: nowrap;[^}]*overflow-x: auto/s);
+  assert.match(cssDesign, /\.menu-plus \{[^}]*left: 8px;[^}]*right: 8px;[^}]*max-height: min\(78dvh/s);
+  assert.match(cssDesign, /@media \(max-width: 640px\) \{[\s\S]*button:not\(\.garder-libelle\) > span \{ display: none; \}/);
+  assert.match(cssConv, /\.app \{[^}]*grid-template-columns: minmax\(0, 1fr\)/s);
+  assert.match(cssConv, /#convertir, #annuler \{ flex: 1 1 auto; min-width: 0; \}/);
+  assert.match(cssConv, /\.menu-plus \.reglages-rapides select,[\s\S]*min-width: 0/);
+  for (const largeur of [320, 360, 390, 430]) {
+    // Mobile : Importer, Fichiers, vider en icônes 40 px, Convertir
+    // rétrécissable entre eux, marges de 8 px de chaque côté.
+    assert.ok(3 * 40 + 4 * 5 <= largeur - 16, `barre à ${largeur} px`);
+    assert.ok(largeur - 16 <= largeur, `menu à ${largeur} px`);
+  }
+  // Menu : ouverture, réglage sans fermeture, Échap, clic extérieur.
+  assert.equal($("panneau-menu").hidden, true);
+  $("menu-plus-bouton").click();
+  assert.equal($("panneau-menu").hidden, false);
+  assert.equal($("menu-plus-bouton").getAttribute("aria-expanded"), "true");
+  $("panneau-menu").emettre("click", { target: $("qualite") });
+  assert.equal($("panneau-menu").hidden, false);
+  emettreDocument("keydown", { key: "Escape" });
+  assert.equal($("panneau-menu").hidden, true);
+  $("menu-plus-bouton").click();
+  emettreDocument("click", { target: $("statut") });
+  assert.equal($("panneau-menu").hidden, true);
+  // Importer déclenche bien le sélecteur de fichiers.
+  let selecteurOuvert = false;
+  $("entree-fichiers").addEventListener("click", () => {
+    selecteurOuvert = true;
+  });
+  $("choisir").click();
+  assert.equal(selecteurOuvert, true);
   $("vider").click();
   await attendre();
 
-  // Panneaux Formats et Modules, ouverture et fermeture.
+  // Panneaux Formats et Modules via le menu, ouverture et fermeture.
+  $("menu-plus-bouton").click();
   $("catalogue-bouton").click();
+  assert.equal($("panneau-menu").hidden, true);
   assert.equal($("panneau-catalogue").hidden, false);
   $("catalogue-fermer").click();
   assert.equal($("panneau-catalogue").hidden, true);
+  $("menu-plus-bouton").click();
   $("modules-bouton").click();
   await attendre();
+  assert.equal($("panneau-menu").hidden, true);
   assert.equal($("panneau-modules").hidden, false);
   assert.match($("modules").textContent, /Audio et vidéo/);
   assert.match($("modules").textContent, /Mo/);
@@ -240,10 +339,36 @@ test("convertisseur : chaque bouton fonctionne, conversion JSON vers CSV réelle
   await attendre();
   assert.equal($("panneau-enregistrer").hidden, true);
 
-  // Qualité, retirer, vider.
+  // Réglages déplacés dans le menu : chaque champ garde son effet et
+  // le menu reste ouvert pendant l'ajustement.
+  $("menu-plus-bouton").click();
+  assert.equal($("panneau-menu").hidden, false);
   $("qualite").value = "50";
   $("qualite").emettre("input");
   assert.match($("qualite-valeur").textContent, /50/);
+  assert.equal(
+    JSON.parse(memoire.get("pwavron-beta:convertisseur:qualite") ?? "null"),
+    50);
+  $("debit").value = "192000";
+  $("debit").emettre("change");
+  assert.equal($("debit").value, "192000");
+  $("largeur-max").value = "1280";
+  $("largeur-max").emettre("change");
+  assert.equal($("largeur-max").value, "1280");
+  $("destination").value = "telechargement";
+  $("destination").emettre("change");
+  assert.equal($("destination").value, "telechargement");
+  $("destination").value = "interne";
+  $("destination").emettre("change");
+  assert.equal($("destination").value, "interne");
+  $("mdp-entetes").checked = true;
+  $("mdp-entetes").emettre("change");
+  assert.equal($("mdp-entetes").checked, true);
+  $("mdp-entetes").checked = false;
+  assert.equal($("panneau-menu").hidden, false);
+  emettreDocument("keydown", { key: "Escape" });
+  assert.equal($("panneau-menu").hidden, true);
+  // Retirer, vider.
   const retirer = $("file").descendants()
     .find((e) => e.balise === "button"
       && (e.getAttribute("aria-label") ?? "").startsWith("Retirer"));

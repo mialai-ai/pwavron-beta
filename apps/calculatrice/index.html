@@ -9,29 +9,26 @@
   <link rel="icon" type="image/svg+xml" href="assets/logo-calculatrice.svg">
   <link rel="icon" type="image/png" href="assets/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=0.10.0-beta.1">
+  <link rel="stylesheet" href="styles.css?v=0.11.0-beta.1">
+  <link rel="stylesheet" href="../../packages/core/design.css?v=0.11.0-beta.1">
 </head>
 <body>
   <div class="app">
     <header>
       <div class="ligne-titre">
-        <a class="retour" href="../../index.html" aria-label="Retour au portail">← Portail</a>
+        <a class="retour" href="../../index.html" aria-label="Retour au portail" title="Retour au portail">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m0 0 6-6m-6 6 6 6"/></svg>
+          <span class="libelle">Portail</span>
+        </a>
         <img class="logo-app" src="assets/logo-calculatrice.png" alt="Logo Calculatrice, poivron rouge reconnaissable, tige verte, écran 42 fois pi et symboles de calcul">
         <div class="titre">
           <h1>Calculatrice <span class="badge">Bêta</span></h1>
           <p class="version" id="version"></p>
         </div>
+        <button type="button" class="menu-plus-bouton" id="menu-plus-bouton" data-menu-plus="menu-plus-calculatrice" aria-label="Plus d'actions" title="Plus d'actions">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.7" fill="currentColor" stroke="none"/></svg>
+        </button>
       </div>
-      <nav class="ligne-boutons" aria-label="Historique et réglages">
-        <button type="button" class="bouton-barre" id="bouton-historique" aria-expanded="false" aria-controls="historique-bloc">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a7 7 0 1 1-6.32 4.02M5 4v5h5M12 8v4l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <span>Historique</span>
-        </button>
-        <button type="button" class="bouton-barre" id="bouton-reglages" aria-expanded="false" aria-controls="panneau-reglages">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          <span>Réglages</span>
-        </button>
-      </nav>
     </header>
 
     <main>
@@ -66,6 +63,18 @@
       <p>Attention : Code généré par IA · sans pub, sans compte, sans serveur</p>
     </footer>
   </div>
+
+  <section id="menu-plus-calculatrice" class="menu-plus" aria-label="Plus d'actions" hidden>
+    <p class="menu-groupe">Calcul</p>
+    <button type="button" id="bouton-historique" aria-expanded="false" aria-controls="historique-bloc">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a7 7 0 1 1-6.32 4.02M5 4v5h5M12 8v4l3 2"/></svg>
+      <span>Historique</span>
+    </button>
+    <button type="button" id="bouton-reglages" aria-expanded="false" aria-controls="panneau-reglages">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>
+      <span>Réglages</span>
+    </button>
+  </section>
 
   <section id="panneau-reglages" class="panneau" aria-label="Réglages" hidden>
     <div class="panneau-entete">
@@ -105,6 +114,6 @@
     <ul id="historique"></ul>
   </section>
 
-  <script type="module" src="app.js?v=0.10.0-beta.1"></script>
+  <script type="module" src="app.js?v=0.11.0-beta.1"></script>
 </body>
 </html>

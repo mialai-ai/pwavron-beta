@@ -4,6 +4,7 @@
 // Aucun code ni asset de ces projets n'est repris.
 
 import { VERSION, libelleCanal } from "../../packages/core/index.js";
+import { initialiserMenusPlus } from "../../packages/core/menu.js";
 import { creerStockage } from "../../packages/storage/index.js";
 import {
   choisirDossier, demanderAutorisation, exporterFichier, formaterTaille,
@@ -59,7 +60,7 @@ let urlsObjet = new Map();
 let demandeRetour = null;
 const moteurs = {};
 
-function statut(message) { $("statut").textContent = message; }
+function statut(message) { const zone = $("statut"); zone.textContent = message; zone.title = message; }
 function formaterPoids(octets) {
   return octets >= 1048576 ? `${(octets / 1048576).toFixed(1)} Mo`
     : `${Math.max(1, Math.round(octets / 1024))} Ko`;
@@ -222,6 +223,19 @@ $("credits-bouton").addEventListener("click", () => {
 $("modules-fermer").addEventListener("click", () => {
   $("panneau-modules").hidden = true;
   $("modules-bouton").setAttribute("aria-pressed", "false");
+});
+$("aide-bouton").addEventListener("click", () => {
+  dialogue({
+    titre: "Aide",
+    corps: "<p>Choisis une source en icônes : dossier du Gestionnaire, espace interne, "
+      + "import de fichiers ou de dossier. Onglets Photos, Audio, Vidéos et Tous, "
+      + "recherche à côté des sources.</p>"
+      + "<p>Appui long ou clic droit sur un média : actions complètes (favori, "
+      + "playlist, file, convertir, partager, corbeille, sélection multiple).</p>"
+      + "<p>Menu trois points : vue, tri, modules optionnels, crédits. "
+      + "Tout reste sur ton appareil, sans serveur.</p>",
+    boutons: [{ action: "fermer", libelle: "Fermer" }],
+  });
 });
 
 // ---------- Bibliothèque ----------
@@ -1565,6 +1579,7 @@ async function completerBibliotheque(dossier, source, libelle) {
   } catch { /* la vue directe reste utilisable sans bibliothèque */ }
 }
 
+initialiserMenusPlus();
 definirOnglet(["photo", "audio", "video", "tous"].includes(onglet) ? onglet : "photo");
 afficherFile();
 traiterDemande();

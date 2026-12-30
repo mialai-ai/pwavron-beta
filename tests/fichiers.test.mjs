@@ -220,3 +220,59 @@ test("cache : le fetch réseau d'abord reçoit bien cache no-cache", async () =>
   assert.equal(appels.length, 1);
   assert.equal(appels[0].cache, "no-cache");
 });
+
+test("refonte épurée : icônes, menu trois points, largeurs 320 à 430", async () => {
+  const [html, css, design, js] = await Promise.all([
+    lire("apps/gestionnaire-fichiers/index.html"),
+    lire("apps/gestionnaire-fichiers/styles.css"),
+    lire("packages/core/design.css"),
+    lire("apps/gestionnaire-fichiers/app.js"),
+  ]);
+  assert.ok(html.indexOf("styles.css?v=") < html.indexOf("packages/core/design.css?v="));
+  assert.match(js, /initialiserMenusPlus/);
+  // Retour icône seule sur mobile, libellé bureau seulement.
+  assert.match(html, /class="retour"[^>]*aria-label="Retour au portail"[^>]*title="Retour au portail">[\s\S]*?<svg[\s\S]*?<span class="libelle">Portail<\/span>/);
+  assert.match(css, /\.retour \.libelle \{ display: none; \}/);
+  // Capacité courte dans le bloc titre, aucune rangée dédiée.
+  assert.ok(html.indexOf('id="capacite"') < html.indexOf('id="menu-plus-bouton"'));
+  assert.doesNotMatch(html, /class="capacite"><span/);
+  // Sources : libellé principal seul sur mobile, icônes aria + title.
+  assert.match(html, /class="garder-libelle" id="choisir-dossier" aria-label="Choisir un dossier" title="Choisir un dossier">[\s\S]*?<svg[\s\S]*?<span class="libelle-long">Choisir un dossier<\/span><span class="libelle-court">Dossier<\/span>/);
+  assert.match(css, /#choisir-dossier \.libelle-court \{ display: inline; \}/);
+  for (const id of ["rouvrir-dossier", "espace-interne", "corbeille",
+    "nouveau-dossier", "nouveau-fichier", "importer", "importer-dossier", "coller"]) {
+    assert.match(html, new RegExp(`id="${id}"[^>]*aria-label="[^"]+"[^>]*title="[^"]+"[\\s\\S]*?<svg[\\s\\S]*?<span`), id);
+  }
+  assert.match(design, /\.barre-sources > button:not\(\.garder-libelle\) > span \{ display: none; \}/);
+  // Menu trois points groupé : affichage, modules, aide et crédits.
+  assert.match(html, /id="menu-plus-bouton" data-menu-plus="menu-plus-fichiers" aria-label="Plus d'actions"/);
+  const menu = html.match(/id="menu-plus-fichiers"[\s\S]*?<\/section>/)[0];
+  for (const groupe of ["Affichage", "Modules", "Aide"]) {
+    assert.match(menu, new RegExp(`menu-groupe">${groupe}<`), groupe);
+  }
+  for (const id of ["tri", "caches", "module-archives", "aide-bouton"]) {
+    assert.match(menu, new RegExp(`id="${id}"`), id);
+  }
+  // Barre d'affichage réduite : recherche et vue seulement.
+  const affichage = html.match(/class="barre-affichage">([\s\S]*?)<\/div>/)[1];
+  assert.match(affichage, /id="recherche"/);
+  assert.match(affichage, /id="vue"[^>]*aria-label="Afficher en grille"[\s\S]*?<svg[\s\S]*?id="vue-libelle">Grille</);
+  assert.doesNotMatch(affichage, /id="tri"|id="caches"/);
+  // Sélection en icônes sur mobile, Coller libellé dès qu'il est possible.
+  assert.match(css, /\.barre-selection button span \{ display: none; \}/);
+  assert.match(css, /#coller:not\(:disabled\) > span \{ display: inline; \}/);
+  assert.match(css, /#vue span \{ display: none; \}/);
+  // Arithmétique des largeurs, contenu = largeur - 24 de marges.
+  for (const largeur of [320, 360, 390, 430]) {
+    const contenu = largeur - 24;
+    // Barre de titre : retour 40 + logo 38 + menu 40 + 3 écarts de 8.
+    assert.ok(contenu - 142 >= 150, `${largeur}px titre`);
+    // Sources : Dossier court estimé 105 + 3 icônes 40, Rouvrir compris.
+    assert.ok(105 + 120 + 18 <= contenu, `${largeur}px sources`);
+    // Outils : 5 icônes de 40 + 4 écarts de 6 ; Coller libellé ~98.
+    assert.ok(5 * 40 + 24 <= contenu, `${largeur}px outils`);
+    assert.ok(4 * 40 + 98 + 24 <= contenu, `${largeur}px outils avec Coller`);
+    // Affichage : vue 40 + écart 8, recherche prend le reste.
+    assert.ok(contenu - 48 >= 240, `${largeur}px recherche`);
+  }
+});

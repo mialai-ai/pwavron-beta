@@ -14,6 +14,7 @@ class ElementSimule {
   constructor(balise = "div") {
     this.balise = balise;
     this.children = [];
+    this.parent = null;
     this.ecouteurs = {};
     this.attributs = {};
     this.dataset = {}; this.style = {};
@@ -95,6 +96,14 @@ class ElementSimule {
   click() {
     if (this.disabled) return;
     this.emettre("click");
+    // Remontée simulée pour les éléments du menu trois points, dont le
+    // test déclare la parenté : panneau puis document, comme le navigateur.
+    if (this.parent) {
+      this.parent.emettre("click", { target: this });
+      for (const fn of ecouteursDocumentFichiers.click ?? []) {
+        fn({ target: this, preventDefault() {}, stopPropagation() {} });
+      }
+    }
     if (this.balise === "a" && this.download) telechargements.push(this.download);
     if (this.balise === "input" && this.type === "file" && fichiersEnAttente) {
       this.files = fichiersEnAttente;
@@ -124,12 +133,20 @@ class ElementSimule {
     return this.descendants().filter((element) => {
       if (selecteur.startsWith(".")) return element.classList.contains(selecteur.slice(1));
       if (selecteur === "[data-action]") return Boolean(element.dataset.action);
-      return element.balise === selecteur;
+      return selecteur.split(",").map((x) => x.trim()).includes(element.balise);
     });
+  }
+  contains(element) { return element === this || this.descendants().includes(element); }
+  closest(selecteur) {
+    if (selecteur === "[data-menu-plus]" && this.dataset.menuPlus) return this;
+    if (selecteur.startsWith(".") && this.classList.contains(selecteur.slice(1))) return this;
+    if (selecteur.split(",").map((x) => x.trim()).includes(this.balise)) return this;
+    return this.parent?.closest(selecteur) ?? null;
   }
 }
 
 const observateursMutation = [];
+const ecouteursDocumentFichiers = {};
 const telechargements = [];
 let fichiersEnAttente = null;
 
@@ -224,9 +241,17 @@ test("menu d'actions : chaque bouton fonctionne, fichier, dossier, sélection", 
     const aria = attrs.match(/\baria-label="([^"]+)"/)?.[1];
     if (aria) element.setAttribute("aria-label", aria);
     element.title = attrs.match(/\btitle="([^"]+)"/)?.[1] ?? "";
+    element.dataset.menuPlus = attrs.match(/data-menu-plus="([^"]+)"/)?.[1];
     parId.set(attrs.match(/\bid="([^"]+)"/)[1], element);
   }
   const $ = (id) => parId.get(id);
+  // Parenté du menu trois points, pour la remontée des clics.
+  for (const id of ["tri", "caches", "module-archives", "aide-bouton"]) {
+    $(id).parent = $("menu-plus-fichiers");
+  }
+  $("menu-plus-fichiers").children =
+    ["tri", "caches", "module-archives", "aide-bouton"].map((id) => $(id));
+  $("menu-plus-bouton").parent = new ElementSimule("header");
 
   // Comportement natif du navigateur simulé : les boutons submit d'un
   // formulaire method="dialog" ferment le dialogue avec leur valeur.
@@ -249,8 +274,9 @@ test("menu d'actions : chaque bouton fonctionne, fichier, dossier, sélection", 
     getElementById: (id) => parId.get(id) ?? null,
     createElement: (balise) => new ElementSimule(balise),
     querySelectorAll: (selecteur) => (selecteur === "#dialogue-corps [data-action]"
-      ? $("dialogue-corps").querySelectorAll("[data-action]") : []),
-    addEventListener() {},
+      ? $("dialogue-corps").querySelectorAll("[data-action]")
+      : selecteur === "[data-menu-plus]" ? [$("menu-plus-bouton")] : []),
+    addEventListener: (type, fn) => { (ecouteursDocumentFichiers[type] ??= []).push(fn); },
   };
   globalThis.MutationObserver = class {
     constructor(rappel) { this.rappel = rappel; }
@@ -313,12 +339,20 @@ test("menu d'actions : chaque bouton fonctionne, fichier, dossier, sélection", 
   $("espace-interne").click();
   await attendre();
   assert.ok(noms().includes("note.txt") && noms().includes("Documents"));
-  // Aide : ligne de capacité courte en permanence, détails complets
-  // en un toucher dans le dialogue, crédits compris.
+  // Capacité courte dans le bloc titre, aide dans le menu trois points :
+  // ouverture du menu, choix de l'aide, menu refermé, dialogue complet.
   assert.ok($("capacite").textContent.length < 60, "capacité permanente courte");
+  assert.match($("capacite").textContent, /Vrais dossiers/);
   assert.doesNotMatch($("capacite").textContent, /Ouvrir avec/);
+  assert.equal($("menu-plus-fichiers").hidden, true);
+  $("menu-plus-bouton").click();
+  await attendre();
+  assert.equal($("menu-plus-fichiers").hidden, false);
+  assert.equal($("menu-plus-bouton").getAttribute("aria-expanded"), "true");
   $("aide-bouton").click();
   await attendre();
+  assert.equal($("menu-plus-fichiers").hidden, true, "menu refermé après le choix");
+  assert.equal($("menu-plus-bouton").getAttribute("aria-expanded"), "false");
   assert.equal($("dialogue").open, true);
   assert.equal($("dialogue-titre").textContent, "Aide");
   assert.match($("dialogue-corps").innerHTML, /Ouvrir avec/);
@@ -326,6 +360,18 @@ test("menu d'actions : chaque bouton fonctionne, fichier, dossier, sélection", 
   assert.match($("dialogue-corps").innerHTML, /Crédits et licences/);
   await validerDialogue();
   assert.equal($("dialogue").open, false);
+
+  // Menu trois points : second toucher et clic extérieur le referment.
+  $("menu-plus-bouton").click();
+  assert.equal($("menu-plus-fichiers").hidden, false);
+  $("menu-plus-bouton").click();
+  assert.equal($("menu-plus-fichiers").hidden, true);
+  $("menu-plus-bouton").click();
+  assert.equal($("menu-plus-fichiers").hidden, false);
+  for (const fn of ecouteursDocumentFichiers.click ?? []) {
+    fn({ target: $("liste"), preventDefault() {}, stopPropagation() {} });
+  }
+  assert.equal($("menu-plus-fichiers").hidden, true);
 
   assert.ok(!noms().includes(".cache.txt")); // cachés masqués par défaut
 
@@ -517,19 +563,19 @@ test("menu d'actions : chaque bouton fonctionne, fichier, dossier, sélection", 
   $("recherche").input();
   await attendre();
 
+  // Tri et fichiers cachés vivent dans le menu trois points, qui reste
+  // ouvert pendant le réglage, puis se referme à Échap.
+  $("menu-plus-bouton").click();
+  assert.equal($("menu-plus-fichiers").hidden, false);
+  $("tri").click();
+  assert.equal($("menu-plus-fichiers").hidden, false, "réglage sans fermeture");
   $("tri").value = "taille";
   $("tri").change();
   await attendre();
   assert.ok(noms().length > 1);
-
-  $("vue").click();
-  await attendre();
-  assert.match($("liste").className, /grille/);
-  $("vue").click();
-  await attendre();
-  assert.doesNotMatch($("liste").className, /grille/);
-
   $("caches").checked = true;
+  $("caches").click();
+  assert.equal($("menu-plus-fichiers").hidden, false, "case sans fermeture");
   $("caches").change();
   await attendre();
   assert.ok(noms().includes(".cache.txt"));
@@ -537,6 +583,19 @@ test("menu d'actions : chaque bouton fonctionne, fichier, dossier, sélection", 
   $("caches").change();
   await attendre();
   assert.ok(!noms().includes(".cache.txt"));
+  for (const fn of ecouteursDocumentFichiers.keydown ?? []) fn({ key: "Escape" });
+  assert.equal($("menu-plus-fichiers").hidden, true);
+
+  // Vue grille/liste : icône conservée, libellé et aria suivent.
+  $("vue").click();
+  await attendre();
+  assert.match($("liste").className, /grille/);
+  assert.equal($("vue-libelle").textContent, "Liste");
+  assert.equal($("vue").getAttribute("aria-label"), "Afficher en liste");
+  $("vue").click();
+  await attendre();
+  assert.doesNotMatch($("liste").className, /grille/);
+  assert.equal($("vue-libelle").textContent, "Grille");
 
   // --- Clic droit : même menu, avec Convertir ---
   ligne("photo.png").emettre("contextmenu");
@@ -606,10 +665,13 @@ test("menu d'actions : chaque bouton fonctionne, fichier, dossier, sélection", 
   await attendreLong();
   assert.match($("message").textContent, /ajouté/);
 
-  // Module archives : panneau d'état, bouton icône accessible.
+  // Module archives déplacé dans le menu : panneau d'état, menu refermé.
   assert.match($("module-archives").getAttribute("aria-label") ?? "", /archives/);
+  $("menu-plus-bouton").click();
+  assert.equal($("menu-plus-fichiers").hidden, false);
   $("module-archives").click();
   await attendre();
+  assert.equal($("menu-plus-fichiers").hidden, true);
   assert.equal($("dialogue").open, true);
   assert.match($("dialogue-corps").innerHTML, /installé/);
   await validerDialogue();

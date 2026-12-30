@@ -1,4 +1,5 @@
 import { enregistrerServiceWorker } from "../../packages/core/service-worker.js";
+import { initialiserMenusPlus } from "../../packages/core/menu.js";
 import { VERSION, libelleCanal } from "../../packages/core/index.js";
 import { creerStockage } from "../../packages/storage/index.js";
 import {
@@ -24,12 +25,12 @@ const capacites = capacitesFichiers();
 // archives, futurs lecteur multimédia et galerie déclarés indisponibles.
 declarerActionsIntegres();
 
-$("version").textContent = `Canal ${libelleCanal()} · version ${VERSION}`;
-// Ligne courte en permanence, détails honnêtes dans le panneau Aide :
-// le texte complet prenait la moitié de l'écran du téléphone.
+$("version").textContent = `${libelleCanal()} · ${VERSION}`;
+// Capacité courte dans le bloc titre, détails honnêtes dans Aide du
+// menu trois points : aucune rangée permanente dédiée.
 $("capacite").textContent = capacites.dossierDirect
-  ? "Vrais dossiers disponibles ici."
-  : "Vrais dossiers indisponibles ici (fonction Chrome).";
+  ? "Vrais dossiers disponibles"
+  : "Vrais dossiers : Chrome";
 $("choisir-dossier").disabled = !capacites.dossierDirect;
 $("espace-interne").disabled = !capacites.espaceInterne;
 $("aide-bouton").addEventListener("click", () => {
@@ -1043,8 +1044,12 @@ $("tri").addEventListener("change", () => { reglages.tri = $("tri").value; sauve
 $("caches").checked = reglages.caches;
 $("caches").addEventListener("change", () => { reglages.caches = $("caches").checked; sauver(); afficher(); });
 function afficherVue() {
-  $("vue").textContent = reglages.vue === "grille" ? "Liste" : "Grille";
+  // Icône conservée : seul le libellé change, jamais textContent du bouton.
+  const libelle = reglages.vue === "grille" ? "Liste" : "Grille";
+  $("vue-libelle").textContent = libelle;
   $("vue").setAttribute("aria-pressed", String(reglages.vue === "grille"));
+  $("vue").setAttribute("aria-label", `Afficher en ${libelle.toLowerCase()}`);
+  $("vue").title = `Afficher en ${libelle.toLowerCase()}`;
 }
 $("vue").addEventListener("click", () => {
   reglages.vue = reglages.vue === "grille" ? "liste" : "grille";
@@ -1081,7 +1086,9 @@ $("sel-annuler").addEventListener("click", () => { selection.clear(); afficher()
   const nom = stockage.lire("dossier-memorise", null);
   if (nom && capacites.dossierDirect) {
     $("rouvrir-dossier").hidden = false;
-    $("rouvrir-dossier").textContent = `Rouvrir « ${nom} »`;
+    $("rouvrir-libelle").textContent = `Rouvrir « ${nom} »`;
+    $("rouvrir-dossier").setAttribute("aria-label", `Rouvrir le dossier mémorisé « ${nom} »`);
+    $("rouvrir-dossier").title = `Rouvrir le dossier mémorisé « ${nom} »`;
   }
   await rafraichir();
 })();
@@ -1108,5 +1115,8 @@ brancherOuvertureSysteme("gestionnaire-fichiers", async ({ fichiers, source }) =
     catch (erreur) { signaler(erreur); }
   }
 }, { signaler: (messageTexte) => message(messageTexte, true) });
+
+// Menu trois points partagé : affichage, module archives et aide.
+initialiserMenusPlus();
 
 enregistrerServiceWorker();

@@ -12,7 +12,7 @@ test("calculatrice : aucune piste de grille ne peut dépasser la largeur", async
   assert.match(css, /\.app \{[^}]*grid-template-columns: minmax\(0, 1fr\)/s);
   assert.match(css, /\.app \{[^}]*width: 100%/s);
   assert.match(css, /\.app \{[^}]*max-width: min\(560px, 100%\)/s);
-  assert.match(css, /\.ligne-boutons \{[^}]*minmax\(0, 1fr\) minmax\(0, 1fr\)/s);
+  assert.doesNotMatch(css, /\.ligne-boutons/); // rangée texte supprimée, menu trois points
   assert.match(css, /\.pave \{[^}]*repeat\(4, minmax\(0, 1fr\)\)/s);
   assert.match(css, /\.grille-scientifique \{[^}]*repeat\(9, minmax\(0, 1fr\)\)/s);
   assert.match(css, /\.pastille \{[^}]*min-width: 0/s);
@@ -36,9 +36,9 @@ test("largeurs téléphone étroites et larges : les grilles tiennent", () => {
 
 test("portail : même règle de largeur", async () => {
   const css = await lire("styles.css");
-  assert.match(css, /minmax\(min\(240px, 100%\), 1fr\)/);
+  assert.match(css, /minmax\(min\(150px, 100%\), 1fr\)/);
   assert.match(css, /\.entete \{[^}]*max-width: min\(960px, 100%\)/s);
-  assert.match(css, /\.logo \{[^}]*clamp\(64px, 22vw, 96px\)/s);
+  assert.match(css, /\.logo \{[^}]*width: 42px/s);
   assert.doesNotMatch(css, /100vw/);
 });
 

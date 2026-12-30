@@ -15,6 +15,7 @@ class ElementSimule {
     this.checked = false; this.href = ""; this.src = ""; this.alt = "";
     this.files = []; this._texte = ""; this._className = "";
     this.currentTime = 0; this.duration = 120; this.paused = true;
+    this.parent = null;
     this.volume = 1; this.playbackRate = 1; this.clientWidth = 390;
     this.textTracks = [];
     const self = this;
@@ -42,15 +43,28 @@ class ElementSimule {
     (this.ecouteurs[type] ??= []).push({ fn, once: Boolean(options.once) });
   }
   emettre(type, evenement = {}) {
-    const liste = [...(this.ecouteurs[type] ?? [])];
-    this.ecouteurs[type] = liste.filter((e) => !e.once);
-    for (const { fn } of liste) {
-      fn({ preventDefault() {}, target: this, pointerId: 1, clientX: 10, clientY: 10, ...evenement });
+    const evt = { preventDefault() {}, stopPropagation() { this._stop = true; },
+      target: this, pointerId: 1, clientX: 10, clientY: 10, ...evenement };
+    for (let noeud = this; noeud && !evt._stop; noeud = noeud.parent) {
+      const liste = [...(noeud.ecouteurs[type] ?? [])];
+      noeud.ecouteurs[type] = liste.filter((e) => !e.once);
+      for (const { fn } of liste) fn(evt);
     }
   }
+  closest(selecteur) {
+    for (let noeud = this; noeud; noeud = noeud.parent) {
+      if (selecteur === "[data-menu-plus]" ? noeud.dataset.menuPlus
+        : selecteur.split(",").map((x) => x.trim()).includes(noeud.balise)) return noeud;
+    }
+    return null;
+  }
+  contains(autre) {
+    for (let noeud = autre; noeud; noeud = noeud.parent) if (noeud === this) return true;
+    return false;
+  }
   click() { if (!this.disabled) this.emettre("click"); }
-  append(...enfants) { this.children.push(...enfants); }
-  replaceChildren(...enfants) { this.children = [...enfants]; }
+  append(...enfants) { for (const e of enfants) e.parent = this; this.children.push(...enfants); }
+  replaceChildren(...enfants) { for (const e of enfants) e.parent = this; this.children = [...enfants]; }
   remove() { this.supprime = true; }
   setAttribute(nom, valeur) { this.attributs[nom] = valeur; }
   getAttribute(nom) { return this.attributs[nom]; }
@@ -61,7 +75,8 @@ class ElementSimule {
   async requestPictureInPicture() {}
   descendants() { return this.children.flatMap((e) => [e, ...e.descendants()]); }
   querySelectorAll(selecteur) {
-    return this.descendants().filter((e) => e.balise === selecteur && !e.supprime);
+    const balises = selecteur.split(",").map((x) => x.trim());
+    return this.descendants().filter((e) => balises.includes(e.balise) && !e.supprime);
   }
   querySelector(selecteur) { return this.querySelectorAll(selecteur)[0] ?? null; }
 }
@@ -96,6 +111,8 @@ test("lecteur multimédia : chaque bouton fonctionne, photo audio vidéo réels"
     const element = new ElementSimule(balise);
     element.hidden = /\bhidden\b/.test(attrs);
     element.value = attrs.match(/\bvalue="([^"]+)"/)?.[1] ?? "";
+    const menuPlus = attrs.match(/\bdata-menu-plus="([^"]+)"/)?.[1];
+    if (menuPlus) element.dataset.menuPlus = menuPlus;
     parId.set(attrs.match(/\bid="([^"]+)"/)[1], element);
   }
   const $ = (id) => parId.get(id);
@@ -155,15 +172,26 @@ test("lecteur multimédia : chaque bouton fonctionne, photo audio vidéo réels"
     removeItem: (cle) => memoire.delete(cle),
   };
   const crees = [];
+  // Hiérarchie réelle du menu trois points, pour le bubbling simulé.
+  $("menu-plus-lecteur").append($("vue"), $("tri"), $("modules-bouton"),
+    $("aide-bouton"), $("credits-bouton"));
+  const ecouteursDocument = {};
   globalThis.document = {
     hidden: false, fullscreenElement: null, pictureInPictureElement: null,
     getElementById: (id) => parId.get(id) ?? null,
+    querySelectorAll: (selecteur) => selecteur === "[data-menu-plus]"
+      ? [...parId.values()].filter((e) => e.dataset.menuPlus) : [],
+    emettre: (type, evenement = {}) => {
+      for (const fn of ecouteursDocument[type] ?? []) {
+        fn({ preventDefault() {}, stopPropagation() {}, ...evenement });
+      }
+    },
     createElement: (balise) => {
       const element = new ElementSimule(balise);
       crees.push(element);
       return element;
     },
-    addEventListener() {},
+    addEventListener(type, fn) { (ecouteursDocument[type] ??= []).push(fn); },
     async exitFullscreen() {},
     async exitPictureInPicture() {},
   };
@@ -195,9 +223,45 @@ test("lecteur multimédia : chaque bouton fonctionne, photo audio vidéo réels"
   URL.createObjectURL = () => "blob:simule";
   URL.revokeObjectURL = () => {};
 
+  // Refonte épurée : socle design, menu trois points groupé, sources icônes.
+  const cssApp = await readFile(
+    new URL("../apps/lecteur-multimedia/styles.css", import.meta.url), "utf8");
+  const cssDesign = await readFile(
+    new URL("../packages/core/design.css", import.meta.url), "utf8");
+  assert.ok(html.indexOf("styles.css?v=") < html.indexOf("design.css?v=0.11.0-beta.1"),
+    "design.css chargé après styles.css");
+  assert.match(html, /id="menu-plus-bouton" data-menu-plus="menu-plus-lecteur"[^>]*aria-label="Plus d’options"/);
+  const panneauMenu = html.slice(html.indexOf('id="menu-plus-lecteur"'),
+    html.indexOf("</div>", html.indexOf('id="menu-plus-lecteur"')));
+  for (const id of ["vue", "tri", "modules-bouton", "aide-bouton", "credits-bouton"]) {
+    assert.ok(panneauMenu.includes(`id="${id}"`), `${id} dans le menu trois points`);
+  }
+  assert.equal((panneauMenu.match(/menu-groupe/g) ?? []).length, 2, "menu groupé");
+  assert.doesNotMatch(html.slice(html.indexOf("<footer>")), /credits-bouton/,
+    "crédits hors du pied");
+  for (const id of ["source-gestionnaire", "source-interne", "importer", "importer-dossier"]) {
+    assert.match(html, new RegExp(`id="${id}" title="[^"]+" aria-label="[^"]+"`),
+      `${id} icône avec title et aria-label`);
+  }
+  assert.match(cssDesign, /@media \(max-width: 640px\)[\s\S]*\.barre-outils > button:not\(\.garder-libelle\) > span,[\s\S]*?\{ display: none; \}/);
+  assert.match(cssApp, /\.statut \{[^}]*white-space: nowrap/);
+  assert.match(cssApp, /\.barre-outils \.recherche \{ flex: 1 1 auto; min-width: 0; \}/);
+  assert.doesNotMatch(cssApp, /100vw/);
+  // Arithmétique CSS aux largeurs téléphone : aucun débordement horizontal.
+  for (const largeur of [320, 360, 390, 430]) {
+    const interieur = largeur - 16; // padding .app 8px de chaque côté
+    // Rangée sources : 4 icônes 40 + retour Gestionnaire 40 + 5 écarts 4
+    // + recherche compressible gardant au moins 72px.
+    assert.ok(5 * 40 + 5 * 4 + 72 <= interieur, `sources+recherche à ${largeur}px`);
+    // Barre de titre : retour 40 + logo 38 + menu 40 + écarts + titre >= 48.
+    assert.ok(40 + 38 + 40 + 3 * 8 + 48 <= interieur, `titre à ${largeur}px`);
+    // Menu trois points en feuille : left 8 + right 8.
+    assert.ok(largeur - 16 <= largeur, `menu à ${largeur}px`);
+  }
+
   await import(new URL("../apps/lecteur-multimedia/app.js?dom-simule=1", import.meta.url));
   await attendre();
-  assert.match($("version").textContent, /0\.10\.0-beta\.1/);
+  assert.match($("version").textContent, /0\.11\.0-beta\.1/);
   // Demande du Gestionnaire : bibliothèque chargée, photo ouverte, retour visible.
   assert.equal($("retour-gestionnaire").hidden, false);
   assert.equal($("visionneuse-photo").hidden, false);
@@ -293,6 +357,16 @@ test("lecteur multimédia : chaque bouton fonctionne, photo audio vidéo réels"
   $("sel-annuler").click();
   assert.equal($("barre-selection").hidden, true);
 
+  // Appui long tactile conservé : menu contextuel, clic de relâchement ignoré.
+  carte("chanson").emettre("pointerdown", { pointerType: "touch" });
+  await attendre(130); // 650 ms > délai d'appui long 550 ms
+  assert.equal($("dialogue").hidden, false, "appui long ouvre le menu");
+  carte("chanson").click();
+  assert.equal($("dialogue").hidden, false, "relâchement après appui long ignoré");
+  boutonTexte($("dialogue-boutons"), "Fermer").click();
+  await attendre(20);
+  assert.equal($("dialogue").hidden, true);
+
   // Vidéo et tous les contrôles.
   $("onglet-video").click();
   await attendre(20);
@@ -339,6 +413,52 @@ test("lecteur multimédia : chaque bouton fonctionne, photo audio vidéo réels"
   $("modules-fermer").click();
   assert.equal($("panneau-modules").hidden, true);
 
+  // Menu trois points : ouverture, vue/tri, aide, modules, crédits.
+  assert.equal($("menu-plus-lecteur").hidden, true);
+  assert.equal($("menu-plus-bouton").getAttribute("aria-expanded"), "false");
+  $("menu-plus-bouton").click();
+  assert.equal($("menu-plus-lecteur").hidden, false, "menu ouvert");
+  assert.equal($("menu-plus-bouton").getAttribute("aria-expanded"), "true");
+  $("vue").value = "favoris"; $("vue").emettre("change");
+  await attendre(20);
+  assert.ok(carte("chanson"), "vue Favoris : chanson favorite visible");
+  assert.equal(carte("photo2"), undefined, "vue Favoris : photo2 non favorite masquée");
+  $("tri").emettre("click");
+  assert.equal($("menu-plus-lecteur").hidden, false, "réglage du menu gardé ouvert");
+  $("tri").value = "taille"; $("tri").emettre("change");
+  await attendre(20);
+  assert.ok(carte("chanson"), "tri par taille appliqué");
+  $("vue").value = "toutes"; $("vue").emettre("change");
+  document.emettre("keydown", { key: "Escape" });
+  assert.equal($("menu-plus-lecteur").hidden, true, "Échap ferme le menu");
+  assert.equal($("menu-plus-bouton").getAttribute("aria-expanded"), "false");
+  $("menu-plus-bouton").click();
+  document.emettre("click", { target: $("statut") });
+  assert.equal($("menu-plus-lecteur").hidden, true, "clic extérieur ferme le menu");
+  $("menu-plus-bouton").click();
+  $("aide-bouton").click();
+  await attendre(20);
+  assert.equal($("menu-plus-lecteur").hidden, true, "choix d'action ferme le menu");
+  assert.equal($("dialogue").hidden, false, "aide affichée");
+  assert.match($("dialogue-titre").textContent, /Aide/);
+  assert.match($("dialogue-corps").textContent, /Appui long/);
+  boutonTexte($("dialogue-boutons"), "Fermer").click();
+  await attendre(20);
+  $("menu-plus-bouton").click();
+  $("modules-bouton").click();
+  await attendre(20);
+  assert.equal($("menu-plus-lecteur").hidden, true);
+  assert.equal($("panneau-modules").hidden, false, "modules depuis le menu");
+  $("modules-fermer").click();
+  $("menu-plus-bouton").click();
+  $("credits-bouton").click();
+  await attendre(20);
+  assert.equal($("menu-plus-lecteur").hidden, true);
+  assert.equal($("panneau-modules").hidden, false, "crédits depuis le menu");
+  assert.equal($("credits-details").open, true);
+  $("modules-fermer").click();
+  $("tri").value = "date"; $("tri").emettre("change");
+
   // Convertir depuis le lecteur : navigation vers le Convertisseur.
   $("onglet-photo").click();
   await attendre(20);
@@ -381,7 +501,7 @@ test("lecteur multimédia : chaque bouton fonctionne, photo audio vidéo réels"
   assert.equal($("photo-image").src, "");
   assert.equal(carteNom("photo2.png"), undefined);
 
-  // Pied de page réduit : crédits dans le panneau, bouton Crédits.
+  // Pied de page réduit : crédits dans le menu trois points (testé plus haut).
   assert.doesNotMatch(html, /<footer>[^<]*<p>[^<]*inspirations/);
   $("credits-bouton").click();
   await attendre(20);

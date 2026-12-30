@@ -8,36 +8,43 @@
   <title>Pwavron — Bêta</title>
   <link rel="icon" href="assets/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=0.10.0-beta.1">
+  <link rel="stylesheet" href="styles.css?v=0.11.0-beta.1">
+  <link rel="stylesheet" href="packages/core/design.css?v=0.11.0-beta.1">
 </head>
 <body>
   <header class="entete">
     <img class="logo" src="assets/logo-pwavron.png" alt="Logo Pwavron, poivron orange en orbite">
-    <div>
+    <div class="titre">
       <h1>Pwavron <span class="badge">Bêta</span></h1>
-      <p class="sous-titre">Applications PWA open source, sans serveur, hors connexion.</p>
       <p class="version" id="version"></p>
     </div>
+    <button type="button" class="menu-plus-bouton" data-menu-plus="menu-portail"
+      aria-label="Plus d'actions" title="Plus d'actions">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg>
+    </button>
   </header>
 
   <main>
-    <p class="etat">Applications installables une par une, données locales.</p>
     <section aria-labelledby="titre-applications">
-      <h2 id="titre-applications">Applications envisagées</h2>
+      <h2 id="titre-applications" class="sr">Applications</h2>
       <ul class="grille" id="applications"></ul>
-    </section>
-    <section aria-labelledby="titre-capacites">
-      <h2 id="titre-capacites">Sur cet appareil</h2>
-      <p id="capacites"></p>
-      <details class="aide"><summary>Aide et intégration système</summary><p id="aide-capacites"></p></details>
     </section>
   </main>
 
+  <div class="menu-plus" id="menu-portail" role="menu" hidden>
+    <p class="menu-groupe">Sur cet appareil</p>
+    <p class="menu-texte" id="capacites"></p>
+    <p class="menu-texte" id="aide-capacites"></p>
+    <p class="menu-groupe">À propos</p>
+    <p class="menu-texte">Applications PWA open source, sans serveur, hors connexion,
+      installables une par une, données locales. Licence AGPL-3.0-or-later.
+      Aucune donnée ne quitte cet appareil.</p>
+  </div>
+
   <footer>
-    <p>Attention : Code généré par IA.</p>
-    <p>Licence AGPL-3.0-or-later. Aucune donnée ne quitte cet appareil.</p>
+    <p>Attention : Code généré par IA · sans pub, sans compte, sans serveur</p>
   </footer>
 
-  <script type="module" src="app.js?v=0.10.0-beta.1"></script>
+  <script type="module" src="app.js?v=0.11.0-beta.1"></script>
 </body>
 </html>

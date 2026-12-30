@@ -9,13 +9,14 @@
 html, body { margin: 0; padding: 0; }
 body { background: var(--fond); color: var(--texte); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
 .app {
-  display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px;
   width: 100%; max-width: min(960px, 100%); height: 100dvh;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  margin: 0 auto; padding: 6px 8px;
+  margin: 0 auto; padding: 4px 8px;
 }
 header, main, footer, section { min-width: 0; }
 .ligne-titre { display: flex; align-items: center; gap: 7px; min-width: 0; min-height: 40px; }
+.retour svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .retour { color: var(--accent-2); text-decoration: none; font-weight: 700; font-size: 1.25rem; width: 32px; height: 40px; display: grid; place-items: center; flex: none; }
 .logo-app { width: 34px; height: 34px; flex: none; border-radius: 9px; }
 .titre { flex: 1 1 auto; min-width: 0; }
@@ -32,16 +33,29 @@ button:active { transform: scale(.98); }
 button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
 #convertir { background: var(--ok); color: #04150a; border-color: var(--ok); }
 #annuler { color: var(--danger); border-color: var(--danger); }
-.barre-outils { display: flex; gap: 5px; margin-top: 5px; min-width: 0; }
-.barre-outils button { flex: 1 1 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .9rem; }
-.reglages-rapides {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-top: 5px;
+.barre-outils { display: flex; gap: 5px; margin-top: 4px; min-width: 0; }
+.barre-outils button { flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .9rem; }
+#convertir, #annuler { flex: 1 1 auto; min-width: 0; }
+/* Réglages rapides dans le menu trois points groupé (feuille du bas
+   mobile) : plus aucun champ permanent dans l'en-tête. */
+.menu-plus .reglages-rapides {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px;
 }
-.reglages-rapides label { display: grid; gap: 2px; font-size: .74rem; color: var(--doux); min-width: 0; }
-.reglages-rapides select, .reglages-rapides input { width: 100%; min-height: 34px; }
+.menu-plus .reglages-rapides label { font-size: .92rem; color: var(--texte); min-width: 0; }
+.menu-plus .reglages-rapides label > span { flex: 0 1 auto; min-width: 0; }
+.menu-plus .reglages-rapides select,
+.menu-plus .reglages-rapides input[type="password"] {
+  flex: 1 1 auto; width: auto; min-width: 0; min-height: 40px; padding: 4px 8px;
+}
+.menu-plus .reglages-rapides input[type="range"] {
+  flex: 1 1 auto; min-width: 0; accent-color: var(--accent);
+}
+.menu-plus .reglages-rapides .case input {
+  width: 22px; height: 22px; margin-left: auto; accent-color: var(--accent); flex: none;
+}
 main { overflow-y: auto; min-height: 0; }
 .zone-depot {
-  border: 2px dashed #34344a; border-radius: 18px; padding: 14px; text-align: center;
+  border: 2px dashed #34344a; border-radius: 18px; padding: 10px; text-align: center;
   background: var(--surface); margin-top: 4px;
 }
 .zone-depot.survol { border-color: var(--accent-2); }
@@ -79,18 +93,21 @@ progress { width: 100%; height: 8px; grid-column: 1 / -1; }
 .module .infos { color: var(--doux); font-size: .8rem; }
 .module .actions { display: flex; gap: 5px; align-items: center; }
 .credits { margin: 10px 0; font-size: .85rem; }
-footer p { margin: 2px 0; color: var(--doux); font-size: .74rem; text-align: center; }
+footer p { margin: 0; color: var(--doux); font-size: .72rem; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app footer { padding: 2px 8px calc(2px + env(safe-area-inset-bottom, 0px)); }
 
 .barre-outils button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
 .barre-outils svg, .element .actions svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .barre-outils .bouton-icone { flex: 0 0 42px; }
-.barre-retour { display: flex; align-items: center; gap: 8px; margin-top: 5px; color: var(--doux); font-size: .82rem; min-width: 0; }
+.barre-retour { display: flex; align-items: center; gap: 8px; margin-top: 4px; min-height: 32px; color: var(--doux); font-size: .82rem; min-width: 0; }
 .barre-retour span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.barre-retour a { color: var(--accent-2); font-weight: 700; white-space: nowrap; }
-.reglages-rapides { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.reglages-rapides input[type="password"] { min-height: 34px; padding: 4px 7px; width: 100%; }
-.reglages-rapides .case { display: flex; align-items: center; gap: 6px; }
-.reglages-rapides .case input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+.barre-retour a {
+  flex: none; display: inline-flex; align-items: center; gap: 3px;
+  min-height: 32px; padding: 4px 11px 4px 7px; border-radius: 999px;
+  background: var(--surface); color: var(--accent-2); font-weight: 700;
+  white-space: nowrap; text-decoration: none;
+}
+.barre-retour a svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .element .actions { flex-wrap: wrap; justify-content: flex-end; }
 .element .actions button { display: inline-flex; align-items: center; gap: 4px; }
 .dialogue-boutons { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
@@ -105,7 +122,6 @@ footer p { margin: 2px 0; color: var(--doux); font-size: .74rem; text-align: cen
 .panneau input[type="text"] { min-height: 42px; padding: 6px 9px; width: 100%; }
 @media (max-width: 430px) {
   .barre-outils button span { font-size: .82rem; }
-  .reglages-rapides { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .element { grid-template-columns: minmax(0, 1fr); }
   .element .actions { justify-content: flex-start; }
 }
