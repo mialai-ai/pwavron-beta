@@ -8,8 +8,8 @@
   <title>Convertisseur — Pwavron Bêta</title>
   <link rel="icon" type="image/png" href="assets/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=0.11.1-beta.1">
-  <link rel="stylesheet" href="../../packages/core/design.css?v=0.11.1-beta.1">
+  <link rel="stylesheet" href="styles.css?v=0.11.2-beta.1">
+  <link rel="stylesheet" href="../../packages/core/design.css?v=0.11.2-beta.1">
 </head>
 <body>
   <div class="app">
@@ -117,7 +117,8 @@
       <h2>Charger des fichiers</h2>
       <p class="doux">Dossier mémorisé du Gestionnaire, espace interne Pwavron ou import. Aucun fichier ne quitte l’appareil.</p>
       <div class="dialogue-boutons">
-        <button type="button" id="source-gestionnaire">Dossier du Gestionnaire</button>
+        <button type="button" id="source-gestionnaire">Rouvrir le dossier mémorisé</button>
+        <button type="button" id="source-autre">Choisir un autre dossier</button>
         <button type="button" id="source-interne">Espace interne</button>
         <button type="button" id="source-import">Importer</button>
       </div>
@@ -125,6 +126,7 @@
       <div id="source-liste" class="source-liste"></div>
       <div class="dialogue-boutons">
         <button type="button" id="source-charger" disabled>Charger la sélection</button>
+        <button type="button" id="source-annuler" hidden>Annuler le balayage</button>
         <button type="button" id="source-fermer">Fermer</button>
       </div>
     </section>
@@ -145,6 +147,6 @@
     </footer>
   </div>
   <input type="file" id="entree-fichiers" multiple hidden>
-  <script type="module" src="app.js?v=0.11.1-beta.1"></script>
+  <script type="module" src="app.js?v=0.11.2-beta.1"></script>
 </body>
 </html>

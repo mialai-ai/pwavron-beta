@@ -401,3 +401,21 @@ faute de modèle ou moteur libre léger audité ; versions manuelles au
 lasso et au flou disponibles. Génération QR non incluse, lecture QR
 selon `BarcodeDetector` du navigateur ; Code 39 et EAN-13 créés.
 JXL non intégré faute de moteur libre propre dans les modules actuels.
+
+## Balayage et vignettes
+
+Le balayage récursif (Lecteur multimédia, Convertisseur) affiche ses
+résultats progressivement, fichiers d'abord, avec progression et
+annulation ; parcours borné en profondeur et en nombre, dossiers
+système ou lourds ignorés, métadonnées enrichies par lots après
+l'affichage. Un index local par dossier (chemins, dates, tailles)
+rend la réouverture quasi immédiate, rafraîchie en arrière-plan.
+Le Gestionnaire affiche les noms avant les métadonnées.
+
+Les vignettes du Lecteur et du Gestionnaire sont réduites à la
+taille d'affichage (vignette EXIF intégrée si présente), générées
+seulement pour les éléments visibles ou proches, par une file
+limitée à trois générations simultanées avec annulation hors écran,
+et mises en cache local borné (800 vignettes, purge des plus
+anciennes, vidable depuis le menu trois points), clé par chemin,
+date et taille du fichier. Espace réservé stable, aucun saut.

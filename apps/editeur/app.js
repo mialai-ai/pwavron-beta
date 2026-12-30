@@ -394,7 +394,8 @@ async function ouvrir() {
     corps: `<div class="dialogue-boutons">
       <button type="button" data-action="importer">Importer un fichier</button>
       <button type="button" data-action="interne">Espace interne Pwavron</button>
-      <button type="button" data-action="dossier" ${capacites.dossierDirect ? "" : "disabled"}>Dossier de l'appareil (Chrome)</button>
+      <button type="button" data-action="rouvrir" ${capacites.dossierDirect ? "" : "disabled"}>Rouvrir le dossier mémorisé</button>
+      <button type="button" data-action="dossier" ${capacites.dossierDirect ? "" : "disabled"}>Choisir un autre dossier (Chrome)</button>
     </div>${capacites.dossierDirect ? "" : "<p>Ce navigateur ne permet pas d'ouvrir un vrai dossier : import et espace interne restent disponibles.</p>"}`,
     ok: "Fermer",
   });
@@ -410,10 +411,20 @@ async function ouvrir() {
       if (fichiers.length) statut(`${fichiers.length} fichier(s) importé(s). Enregistrer écrira dans l'espace interne ou un dossier choisi.`);
     } else if (choix === "interne") {
       await ouvrirDepuis(await ouvrirEspaceInterne(), "interne");
-    } else if (choix === "dossier") {
-      const racine = await choisirDossier({ id: "pwavron-editeur" });
-      if (!racine) return;
-      await memoriserDossier("editeur-dossier", racine.handle);
+    } else if (choix === "rouvrir" || choix === "dossier") {
+      const racine = choix === "rouvrir"
+        ? await relireDossierMemorise("editeur-dossier")
+          ?? await relireDossierMemorise("gestionnaire-fichiers")
+        : await choisirDossier({ id: "pwavron-editeur" });
+      if (!racine) {
+        if (choix === "rouvrir") statut("Aucun dossier mémorisé. Choisis un autre dossier.");
+        return;
+      }
+      if (choix === "rouvrir" && !await demanderAutorisation(racine.handle)) {
+        statut("Autorisation refusée pour le dossier mémorisé. Choisis-le à nouveau.");
+        return;
+      }
+      if (choix === "dossier") await memoriserDossier("editeur-dossier", racine.handle);
       await ouvrirDepuis(racine, "reel");
     }
   } catch (erreur) { signaler(erreur); }
@@ -466,7 +477,8 @@ async function enregistrerSous() {
     titre: `Enregistrer « ${nomValide} »`,
     corps: `<div class="dialogue-boutons">
       <button type="button" data-action="interne">Espace interne Pwavron</button>
-      <button type="button" data-action="dossier" ${capacites.dossierDirect ? "" : "disabled"}>Dossier de l'appareil (Chrome)</button>
+      <button type="button" data-action="rouvrir" ${capacites.dossierDirect ? "" : "disabled"}>Rouvrir le dossier mémorisé</button>
+      <button type="button" data-action="dossier" ${capacites.dossierDirect ? "" : "disabled"}>Choisir un autre dossier (Chrome)</button>
       <button type="button" data-action="exporter">Exporter par téléchargement</button>
     </div>`,
     ok: "Fermer",
@@ -479,10 +491,20 @@ async function enregistrerSous() {
     }
     let racine = null; let kind = null;
     if (choix === "interne") { racine = await ouvrirEspaceInterne(); kind = "interne"; }
-    else if (choix === "dossier") {
-      racine = await choisirDossier({ id: "pwavron-editeur" });
-      if (!racine) return;
-      await memoriserDossier("editeur-dossier", racine.handle);
+    else if (choix === "rouvrir" || choix === "dossier") {
+      racine = choix === "rouvrir"
+        ? await relireDossierMemorise("editeur-dossier")
+          ?? await relireDossierMemorise("gestionnaire-fichiers")
+        : await choisirDossier({ id: "pwavron-editeur" });
+      if (!racine) {
+        if (choix === "rouvrir") statut("Aucun dossier mémorisé. Choisis un autre dossier.");
+        return;
+      }
+      if (choix === "rouvrir" && !await demanderAutorisation(racine.handle)) {
+        statut("Autorisation refusée pour le dossier mémorisé. Choisis-le à nouveau.");
+        return;
+      }
+      if (choix === "dossier") await memoriserDossier("editeur-dossier", racine.handle);
       kind = "reel";
     } else return;
     const cible = await choisirDansDossier(racine, { dossiersSeulement: true });

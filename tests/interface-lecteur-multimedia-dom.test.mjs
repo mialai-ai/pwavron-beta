@@ -216,6 +216,32 @@ test("lecteur multimédia : chaque bouton fonctionne, photo audio vidéo réels"
       };
     },
   };
+  // Faux autre dossier + IndexedDB minimale : changement de source réel.
+  const autreDossier = new FauxDossier("AutreDossier");
+  autreDossier.ajouter(new FauxFichier("autre.png", PNG_1PX));
+  globalThis.window = globalThis;
+  globalThis.showDirectoryPicker = async () => autreDossier;
+  const dossiersMemorises = new Map();
+  globalThis.indexedDB = {
+    open() {
+      const demande = {};
+      setTimeout(() => {
+        demande.result = {
+          createObjectStore() {},
+          close() {},
+          transaction() {
+            return { objectStore: () => ({
+              get(cle) { const r = {}; setTimeout(() => { r.result = dossiersMemorises.get(cle); r.onsuccess?.(); }, 0); return r; },
+              put(valeur, cle) { const r = {}; setTimeout(() => { dossiersMemorises.set(cle, valeur); r.onsuccess?.(); }, 0); return r; },
+            }) };
+          },
+        };
+        demande.onupgradeneeded?.();
+        demande.onsuccess?.();
+      }, 0);
+      return demande;
+    },
+  };
   globalThis.fetch = async (url) => {
     const donnees = await readFile(fileURLToPath(String(url)));
     return { ok: true, status: 200, arrayBuffer: async () => donnees.buffer };
@@ -228,7 +254,7 @@ test("lecteur multimédia : chaque bouton fonctionne, photo audio vidéo réels"
     new URL("../apps/lecteur-multimedia/styles.css", import.meta.url), "utf8");
   const cssDesign = await readFile(
     new URL("../packages/core/design.css", import.meta.url), "utf8");
-  assert.ok(html.indexOf("styles.css?v=") < html.indexOf("design.css?v=0.11.1-beta.1"),
+  assert.ok(html.indexOf("styles.css?v=") < html.indexOf("design.css?v=0.11.2-beta.1"),
     "design.css chargé après styles.css");
   assert.match(html, /id="menu-plus-bouton" data-menu-plus="menu-plus-lecteur"[^>]*aria-label="Plus d’options"/);
   const panneauMenu = html.slice(html.indexOf('id="menu-plus-lecteur"'),
@@ -261,7 +287,7 @@ test("lecteur multimédia : chaque bouton fonctionne, photo audio vidéo réels"
 
   await import(new URL("../apps/lecteur-multimedia/app.js?dom-simule=1", import.meta.url));
   await attendre();
-  assert.match($("version").textContent, /0\.11\.1-beta\.1/);
+  assert.match($("version").textContent, /0\.11\.2-beta\.1/);
   // Demande du Gestionnaire : bibliothèque chargée, photo ouverte, retour visible.
   assert.equal($("retour-gestionnaire").hidden, false);
   assert.equal($("visionneuse-photo").hidden, false);
@@ -396,9 +422,47 @@ test("lecteur multimédia : chaque bouton fonctionne, photo audio vidéo réels"
   $("source-interne").click();
   await attendre();
   assert.match($("statut").textContent, /photo/);
+  // Bouton dossier : menu des sources, changement de dossier effectif.
   $("source-gestionnaire").click();
   await attendre(20);
-  if (!$("dialogue").hidden) boutonTexte($("dialogue-boutons"), "Annuler").click();
+  assert.equal($("dialogue").hidden, false, "menu des sources ouvert");
+  for (const libelle of ["Choisir un autre dossier", "Rouvrir le dossier mémorisé",
+    "Ouvrir dans le Gestionnaire de fichiers", "Espace interne",
+    "Importer des fichiers", "Importer un dossier", "Annuler"]) {
+    assert.ok(boutonTexte($("dialogue-boutons"), libelle), `entrée ${libelle}`);
+  }
+  boutonTexte($("dialogue-boutons"), "Choisir un autre dossier").click();
+  await attendre();
+  assert.match($("statut").textContent, /AutreDossier/);
+  assert.ok(carte("autre"), "bibliothèque rechargée depuis le nouveau dossier");
+  assert.equal(dossiersMemorises.get("gestionnaire-fichiers"), autreDossier,
+    "nouveau dossier mémorisé");
+  assert.ok([...memoire.values()].join(" ").includes("chanson.wav"),
+    "favoris et historique conservés après changement de dossier");
+  $("source-gestionnaire").click();
+  await attendre(20);
+  boutonTexte($("dialogue-boutons"), "Rouvrir le dossier mémorisé").click();
+  await attendre();
+  assert.ok(carte("autre"), "dossier mémorisé rouvert");
+  $("source-gestionnaire").click();
+  await attendre(20);
+  boutonTexte($("dialogue-boutons"), "Espace interne").click();
+  await attendre();
+  assert.ok(carte("photo"), "retour espace interne depuis le menu");
+  $("source-gestionnaire").click();
+  await attendre(20);
+  boutonTexte($("dialogue-boutons"), "Importer des fichiers").click();
+  await attendre(20);
+  $("source-gestionnaire").click();
+  await attendre(20);
+  boutonTexte($("dialogue-boutons"), "Importer un dossier").click();
+  await attendre(20);
+  $("source-gestionnaire").click();
+  await attendre(20);
+  boutonTexte($("dialogue-boutons"), "Ouvrir dans le Gestionnaire de fichiers").click();
+  await attendre(20);
+  assert.match(urlNavigation, /gestionnaire-fichiers/);
+  urlNavigation = "";
   $("importer").click();
   $("importer-dossier").click();
   $("modules-bouton").click();

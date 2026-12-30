@@ -6,8 +6,9 @@ import { VERSION, libelleCanal } from "../../packages/core/index.js";
 import { initialiserMenusPlus } from "../../packages/core/menu.js";
 import { creerStockage } from "../../packages/storage/index.js";
 import {
-  choisirFichiers, demanderAutorisation, exporterFichier, extensionFichier,
-  formaterTaille, normaliserErreur, ouvrirEspaceInterne, relireDossierMemorise,
+  choisirDossier, choisirFichiers, demanderAutorisation, exporterFichier,
+  extensionFichier, formaterTaille, memoriserDossier, normaliserErreur,
+  ouvrirEspaceInterne, relireDossierMemorise,
   resoudreDossier, resoudreEntree, validerNom,
 } from "../../packages/files/index.js";
 import { lancerActionInterApp, lireDemandeInterApp }
@@ -327,7 +328,8 @@ $("vider").addEventListener("click", () => { items=[]; actifId=null; historique=
 $("ouvrir").addEventListener("click", async () => {
   const choix = await dialogue("Ouvrir", "Source des fichiers.", [
     { libelle: "Importer", valeur: "import", principal: true },
-    { libelle: "Dossier du Gestionnaire", valeur: "gestionnaire" },
+    { libelle: "Rouvrir le dossier mémorisé", valeur: "gestionnaire" },
+    { libelle: "Choisir un autre dossier", valeur: "autre" },
     { libelle: "Espace interne", valeur: "interne" },
     { libelle: "Annuler", valeur: null },
   ]);
@@ -341,6 +343,12 @@ $("entree-fichiers").addEventListener("change", async () => {
 });
 async function racineSource(source) {
   if (source === "interne") return ouvrirEspaceInterne();
+  if (source === "autre") {
+    const dossier = await choisirDossier({ id: "pwavron-fichiers" });
+    if (!dossier) throw new Error("Choix du dossier annulé.");
+    await memoriserDossier("gestionnaire-fichiers", dossier.handle);
+    return dossier;
+  }
   const racine = await relireDossierMemorise("gestionnaire-fichiers");
   if (!racine) throw new Error("Aucun dossier du Gestionnaire mémorisé. Ouvre-le d'abord dans le Gestionnaire.");
   if (!await demanderAutorisation(racine.handle)) throw new Error("Autorisation du dossier refusée.");
@@ -373,7 +381,7 @@ async function ouvrirDepuisSource(source) {
     const fichier = await racine.lireFichier(cible.entree);
     await ajouterFichiers([fichier], { segments: cible.entree.segments, parent: cible.parent, racine, source });
   }
-  contexteSource = { racine, source };
+  contexteSource = { racine, source: source === "autre" ? "reel" : source };
 }
 $("nouveau").addEventListener("click", async () => {
   const choix = await dialogue("Nouvelle image", "Toile vierge ou générée.", [
@@ -1645,7 +1653,8 @@ async function enregistrer() {
     const destination=await dialogue("Enregistrer",resultat.nom,[
       ...(item.parent?[{libelle:"Dossier d'origine",valeur:"origine",principal:true}]:[]),
       {libelle:"Espace interne",valeur:"interne"},
-      {libelle:"Dossier du Gestionnaire",valeur:"gestionnaire"},
+      {libelle:"Rouvrir le dossier mémorisé",valeur:"gestionnaire"},
+      {libelle:"Choisir un autre dossier",valeur:"autre"},
       {libelle:"Télécharger",valeur:"telechargement"},
       {libelle:"Annuler",valeur:null},
     ],{libelle:"Nom du fichier",valeur:resultat.nom});
@@ -1657,7 +1666,7 @@ async function enregistrer() {
     let dossier;
     if(destination==="origine")dossier=item.parent;
     else if(destination==="interne")dossier=await ouvrirEspaceInterne();
-    else dossier=await racineSource("gestionnaire");
+    else dossier=await racineSource(destination);
     if(await dossier.existe(nom)){
       const choix=await dialogue("Conflit",`« ${nom} » existe déjà. Aucun écrasement silencieux.`,[
         {libelle:"Écraser explicitement",valeur:"ecraser"},

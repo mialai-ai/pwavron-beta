@@ -160,12 +160,17 @@ export class DossierPwavron {
   }
   get chemin() { return this.segments.join("/"); }
 
-  async lister() {
+  // metadonnees:false évite un getFile() par fichier, le coût dominant
+  // d'un gros dossier : taille et date s'enrichissent ensuite, par lots.
+  // surEntree reçoit chaque entrée dès qu'elle est vue (affichage
+  // progressif) ; signal annule le parcours.
+  async lister({ metadonnees = true, surEntree = null, signal = null } = {}) {
     const entrees = [];
     try {
       for await (const [nom, handle] of this.handle.entries()) {
+        if (signal?.aborted) break;
         const entree = { nom, kind: handle.kind, handle, parent: this, segments: [...this.segments, nom] };
-        if (handle.kind === "file") {
+        if (metadonnees && handle.kind === "file") {
           try {
             const fichier = await handle.getFile();
             entree.taille = fichier.size;
@@ -174,8 +179,25 @@ export class DossierPwavron {
           } catch { /* métadonnées indisponibles */ }
         }
         entrees.push(entree);
+        surEntree?.(entree);
       }
     } catch (erreur) { throw normaliserErreur(erreur, "Lecture du dossier impossible."); }
+    return entrees;
+  }
+  async enrichirMetadonnees(entrees, { signal = null, surLot = null } = {}) {
+    const aFaire = entrees.filter((e) => e.kind === "file" && e.taille === undefined && e.handle?.getFile);
+    for (let i = 0; i < aFaire.length; i += 32) {
+      if (signal?.aborted) break;
+      await Promise.all(aFaire.slice(i, i + 32).map(async (entree) => {
+        try {
+          const fichier = await entree.handle.getFile();
+          entree.taille = fichier.size;
+          entree.modifieLe = fichier.lastModified;
+          entree.typeMime = fichier.type;
+        } catch { entree.taille = 0; }
+      }));
+      surLot?.(Math.min(i + 32, aFaire.length), aFaire.length);
+    }
     return entrees;
   }
 

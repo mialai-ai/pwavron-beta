@@ -68,23 +68,48 @@ export function formaterDuree(secondes) {
 // sousDossier). Les fichiers compagnons .lrc/.srt/.vtt sont rattachés par
 // chemin sans extension ; les archives sont listées comme entrées
 // ouvrables, jamais décompressées pendant le balayage.
+export const DOSSIERS_IGNORES_BALAYAGE = new Set([
+  ".git", "node_modules", "System Volume Information", "$RECYCLE.BIN",
+  ".Trash", ".pwavron-corbeille", "__MACOSX",
+]);
+
 export async function balayerBibliotheque(racine, {
   maxEntrees = 5000, profondeurMax = 12, inclureArchives = true,
+  surProgression = null, signal = null, metadonnees = true,
 } = {}) {
   const medias = [], compagnons = new Map();
-  let vus = 0, tronque = false;
+  let vus = 0, tronque = false, dernierEnvoi = 0, dernierNombre = 0;
+  const attacher = () => {
+    for (const item of medias) {
+      const base = item.cle.slice(0, -(extensionMedia(item.nom).length + 1)).toLowerCase();
+      Object.assign(item, compagnons.get(base) ?? {});
+    }
+  };
+  const envoyer = (force = false) => {
+    if (!surProgression) return;
+    const maintenant = Date.now();
+    const premierResultat = dernierNombre === 0 && medias.length > 0;
+    if (!force && !premierResultat && maintenant - dernierEnvoi < 120) return;
+    dernierEnvoi = maintenant;
+    dernierNombre = medias.length;
+    attacher();
+    surProgression({ medias: [...medias], vus, tronque, annule: Boolean(signal?.aborted) });
+  };
   async function visiter(dossier, profondeur) {
+    if (signal?.aborted) return;
     if (profondeur > profondeurMax) { tronque = true; return; }
     let entrees;
-    try { entrees = await dossier.lister(); } catch { return; }
-    for (const entree of entrees) {
+    try { entrees = await dossier.lister({ metadonnees: false, signal }); } catch { return; }
+    // Fichiers d'abord, sous-dossiers ensuite : premiers résultats vite.
+    const ordonnees = [...entrees].sort((a, b) =>
+      (a.kind === "directory") - (b.kind === "directory"));
+    const sousDossiers = [];
+    for (const entree of ordonnees) {
+      if (signal?.aborted) return;
       if (vus >= maxEntrees) { tronque = true; return; }
-      if (entree.nom.startsWith(".pwavron")) continue;
+      if (entree.nom.startsWith(".pwavron") || DOSSIERS_IGNORES_BALAYAGE.has(entree.nom)) continue;
       vus += 1;
-      if (entree.kind === "directory") {
-        try { await visiter(await dossier.sousDossier(entree.nom), profondeur + 1); } catch { /* illisible */ }
-        continue;
-      }
+      if (entree.kind === "directory") { sousDossiers.push(entree); continue; }
       const type = typeMedia(entree.nom);
       if (!type) continue;
       const item = {
@@ -98,15 +123,25 @@ export async function balayerBibliotheque(racine, {
         compagnons.get(base)[type === "paroles" ? "parolesCompagnon" : "sousTitres"] = item;
       } else if (type !== "archive" || inclureArchives) {
         medias.push(item);
+        if (medias.length % 25 === 0) envoyer();
       }
+    }
+    envoyer();
+    for (const entree of sousDossiers) {
+      if (signal?.aborted || vus >= maxEntrees) { if (vus >= maxEntrees) tronque = true; return; }
+      try { await visiter(await dossier.sousDossier(entree.nom), profondeur + 1); } catch { /* illisible */ }
     }
   }
   await visiter(racine, 0);
-  for (const item of medias) {
-    const base = item.cle.slice(0, -(extensionMedia(item.nom).length + 1)).toLowerCase();
-    Object.assign(item, compagnons.get(base) ?? {});
+  attacher();
+  envoyer(true);
+  if (metadonnees && !signal?.aborted && typeof racine.enrichirMetadonnees === "function") {
+    await racine.enrichirMetadonnees(medias, {
+      signal, surLot: () => envoyer(),
+    });
+    envoyer(true);
   }
-  return { medias, tronque, vus };
+  return { medias, tronque, vus, annule: Boolean(signal?.aborted) };
 }
 
 export function filtrerMedias(medias, { type = "tous", recherche = "", favoris = null } = {}) {

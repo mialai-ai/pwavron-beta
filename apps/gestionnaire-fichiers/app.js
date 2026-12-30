@@ -14,6 +14,11 @@ import {
   actionsPourEntrees, declarerActionsIntegres, lancerActionInterApp,
 } from "../../packages/integrations/index.js";
 import { brancherOuvertureSysteme } from "../../packages/integrations/ouverture-systeme.js";
+import {
+  cleVignette, creerFileVignettes, ecrireVignetteCache, genererVignette,
+  lireVignetteCache, observerVignette, viderCacheVignettes,
+} from "../../packages/vignettes/index.js";
+const fileVignettes = creerFileVignettes({ concurrence: 3 });
 
 const $ = (id) => document.getElementById(id);
 const stockage = creerStockage("gestionnaire-fichiers");
@@ -33,6 +38,7 @@ $("capacite").textContent = capacites.dossierDirect
   : "Vrais dossiers : Chrome";
 $("choisir-dossier").disabled = !capacites.dossierDirect;
 $("espace-interne").disabled = !capacites.espaceInterne;
+$("vignettes-vider").addEventListener("click", async () => { await viderCacheVignettes(); message("Cache des vignettes vidé."); });
 $("aide-bouton").addEventListener("click", () => {
   dialogue({
     titre: "Aide",
@@ -192,9 +198,18 @@ async function rafraichir() {
     });
     ariane.append(bouton);
   });
+  const generation = (rafraichir.generation = (rafraichir.generation ?? 0) + 1);
   try {
-    entrees = vueArchive ? entreesArchiveCourantes()
-      : await (await dossierCourant()).lister();
+    if (vueArchive) {
+      entrees = entreesArchiveCourantes();
+    } else {
+      const dossier = await dossierCourant();
+      entrees = await dossier.lister({ metadonnees: false });
+      afficher();
+      void dossier.enrichirMetadonnees(entrees).then(() => {
+        if (rafraichir.generation === generation) afficher();
+      });
+    }
   } catch (erreur) {
     entrees = [];
     signaler(erreur);
@@ -227,6 +242,27 @@ function afficher() {
       caseSel.checked ? selection.add(entree.nom) : selection.delete(entree.nom);
       afficherSelection();
     });
+    if (entree.kind === "file" && /\.(png|jpe?g|gif|webp|avif|bmp)$/i.test(entree.nom) && !vueArchive && entree.handle?.getFile) {
+      const zone = ligne.querySelector(".icone");
+      const taillePx = reglages.vue === "grille" ? 320 : 160;
+      const cle = cleVignette(entree, taillePx);
+      observerVignette(zone, () => {
+        fileVignettes.demander(cle, async () => {
+          let blob = await lireVignetteCache(cle);
+          if (!blob) {
+            blob = await genererVignette(await entree.handle.getFile(), { taillePx });
+            void ecrireVignetteCache(cle, blob);
+          }
+          if (!blob || !zone.isConnected) return;
+          const image = document.createElement("img");
+          image.alt = ""; image.loading = "lazy"; image.decoding = "async";
+          image.className = "icone vignette";
+          image.src = URL.createObjectURL(blob);
+          image.addEventListener("click", () => ouvrirEntree(entree));
+          zone.replaceWith(image);
+        }).catch(() => {});
+      }, () => fileVignettes.annuler(cle));
+    }
     ligne.querySelector(".infos").addEventListener("click", () => ouvrirEntree(entree));
     ligne.querySelector(".icone").addEventListener("click", () => ouvrirEntree(entree));
     ligne.querySelector(".actions").addEventListener("click", () => actionsEntree(entree));

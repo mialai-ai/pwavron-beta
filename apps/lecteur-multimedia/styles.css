@@ -164,3 +164,5 @@ header .onglets > button { flex: 1 1 0; min-width: 0; padding: 6px 4px; }
   .barre-outils .bouton-lien { width: 40px; min-width: 40px; padding: 0; }
   .barre-outils .bouton-lien > span { display: none; }
 }
+
+.carte .visuel { aspect-ratio: 4 / 3; background: var(--surface-2); }

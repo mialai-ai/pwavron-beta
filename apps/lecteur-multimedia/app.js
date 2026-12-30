@@ -9,12 +9,16 @@ import { creerStockage } from "../../packages/storage/index.js";
 import {
   choisirDossier, demanderAutorisation, exporterFichier, formaterTaille,
   mettreALaCorbeille, normaliserErreur, ouvrirEspaceInterne,
-  partagerFichier, relireDossierMemorise, resoudreEntree,
+  memoriserDossier, partagerFichier, relireDossierMemorise, resoudreEntree,
 } from "../../packages/files/index.js";
 import {
   lancerActionInterApp, lireDemandeInterApp,
 } from "../../packages/integrations/index.js";
 import { brancherOuvertureSysteme } from "../../packages/integrations/ouverture-systeme.js";
+import {
+  cleVignette, creerFileVignettes, ecrireVignetteCache, genererVignette,
+  lireVignetteCache, observerVignette, viderCacheVignettes,
+} from "../../packages/vignettes/index.js";
 import { MODULES } from "../../packages/convertisseur/catalogue.js";
 import {
   analyserExif, analyserLrc, analyserMetadonneesAudio, balayerBibliotheque,
@@ -57,6 +61,11 @@ let historique = stockage.lire("historique", []);
 let playlists = stockage.lire("playlists", {});
 let positions = stockage.lire("positions", {});
 let urlsObjet = new Map();
+const fileVignettes = creerFileVignettes({ concurrence: 3 });
+$("vignettes-vider").addEventListener("click", async () => {
+  await viderCacheVignettes();
+  statut("Cache des vignettes vidé.");
+});
 let demandeRetour = null;
 const moteurs = {};
 
@@ -227,7 +236,7 @@ $("modules-fermer").addEventListener("click", () => {
 $("aide-bouton").addEventListener("click", () => {
   dialogue({
     titre: "Aide",
-    corps: "<p>Choisis une source en icônes : dossier du Gestionnaire, espace interne, "
+    corps: "<p>Le bouton dossier ouvre le menu des sources : choisir un autre dossier, rouvrir le dossier mémorisé, Gestionnaire, espace interne, "
       + "import de fichiers ou de dossier. Onglets Photos, Audio, Vidéos et Tous, "
       + "recherche à côté des sources.</p>"
       + "<p>Appui long ou clic droit sur un média : actions complètes (favori, "
@@ -264,21 +273,79 @@ function libererUrls() {
   urlsObjet.clear();
 }
 
+let balayageEnCours = null;
+$("balayage-annuler").addEventListener("click", () => balayageEnCours?.abort());
+function cleIndex(source, libelle) { return `${source}:${libelle}`; }
+function lireIndex(source, libelle) {
+  const index = stockage.lire("index-bibliotheque", {});
+  const entree = index[cleIndex(source, libelle)];
+  return Array.isArray(entree?.items) ? entree : null;
+}
+function ecrireIndex(source, libelle, items) {
+  try {
+    const index = stockage.lire("index-bibliotheque", {});
+    index[cleIndex(source, libelle)] = {
+      date: Date.now(),
+      items: items.slice(0, 5000).map((i) => ({
+        nom: i.nom, kind: "file", type: i.type, titre: i.titre,
+        segments: i.segments, dossier: i.dossier, cle: i.cle,
+        taille: i.taille, modifieLe: i.modifieLe, source,
+      })),
+    };
+    // Index borné : trois dossiers récents au plus.
+    const cles = Object.keys(index).sort((a, b) => (index[b].date ?? 0) - (index[a].date ?? 0));
+    for (const cle of cles.slice(3)) delete index[cle];
+    stockage.ecrire("index-bibliotheque", index);
+  } catch { /* index optionnel, le balayage reste la source de vérité */ }
+}
 async function chargerRacine(nouvelleRacine, source, libelle) {
+  balayageEnCours?.abort();
+  const controleur = new AbortController();
+  balayageEnCours = controleur;
   racine = nouvelleRacine;
   sourceBibliotheque = source;
-  statut(`Balayage de ${libelle}…`);
-  const resultat = await balayerBibliotheque(racine);
-  medias = resultat.medias.map((item) => ({ ...item, source }));
   selection.clear(); modeSelection = false;
   libererUrls();
+  const index = lireIndex(source, libelle);
+  if (index?.items.length) {
+    medias = index.items.map((item) => ({ ...item, source }));
+    afficher();
+    statut(`${medias.length} média(s) depuis l'index local, rafraîchissement en arrière-plan…`);
+  } else {
+    medias = [];
+    afficher();
+    statut(`Balayage de ${libelle}…`);
+  }
+  $("balayage-annuler").hidden = false;
+  let resultat;
+  try {
+    resultat = await balayerBibliotheque(racine, {
+      signal: controleur.signal,
+      surProgression: ({ medias: trouves, vus }) => {
+        if (balayageEnCours !== controleur) return;
+        medias = trouves.map((item) => ({ ...item, source }));
+        afficher();
+        statut(`Balayage de ${libelle}… ${medias.length} média(s) trouvé(s), ${vus} élément(s) vus.`);
+      },
+    });
+  } finally {
+    if (balayageEnCours === controleur) {
+      balayageEnCours = null;
+      $("balayage-annuler").hidden = true;
+    }
+  }
+  if (racine !== nouvelleRacine) return;
+  medias = resultat.medias.map((item) => ({ ...item, source }));
   afficher();
+  if (!resultat.annule) ecrireIndex(source, libelle, medias);
   // Métadonnées audio après l'affichage, jamais avant.
   void enrichirAudio().then(() => afficher());
   const compte = (type) => medias.filter((m) => m.type === type).length;
-  statut(`${compte("photo")} photo(s), ${compte("audio")} audio(s), ${compte("video")} vidéo(s), `
-    + `${compte("archive")} archive(s) depuis ${libelle}.`
-    + (resultat.tronque ? " Parcours borné : bibliothèque très grande, tout n'est pas listé." : ""));
+  statut(resultat.annule
+    ? `Balayage annulé : ${medias.length} média(s) déjà trouvé(s) restent affichés.`
+    : `${compte("photo")} photo(s), ${compte("audio")} audio(s), ${compte("video")} vidéo(s), `
+      + `${compte("archive")} archive(s) depuis ${libelle}.`
+      + (resultat.tronque ? " Parcours borné : bibliothèque très grande, tout n'est pas listé." : ""));
 }
 
 async function enrichirAudio() {
@@ -296,23 +363,46 @@ async function enrichirAudio() {
   }
 }
 
+async function rouvrirDossierMemorise() {
+  const dossier = await relireDossierMemorise("gestionnaire-fichiers");
+  if (!dossier) {
+    statut("Aucun dossier mémorisé. Choisis un autre dossier pour commencer.");
+    return;
+  }
+  if (!await demanderAutorisation(dossier.handle)) {
+    statut("Autorisation refusée pour le dossier mémorisé. Choisis-le à nouveau ou choisis un autre dossier.");
+    return;
+  }
+  await chargerRacine(dossier, "reel", dossier.nom);
+}
+async function choisirAutreDossier() {
+  const dossier = await choisirDossier({ id: "pwavron-fichiers" });
+  if (!dossier) return;
+  await memoriserDossier("gestionnaire-fichiers", dossier.handle);
+  await chargerRacine(dossier, "reel", dossier.nom);
+}
 $("source-gestionnaire").addEventListener("click", async () => {
   try {
-    let dossier = await relireDossierMemorise("gestionnaire-fichiers");
-    if (!dossier) {
-      const choix = await dialogue({
-        titre: "Dossier du Gestionnaire",
-        corps: "<p>Aucun dossier mémorisé pour le moment. Choisis un dossier de médias ; il sera aussi proposé au Gestionnaire.</p>",
-        boutons: [{ action: "annuler", libelle: "Annuler" }, { action: "choisir", libelle: "Choisir un dossier" }],
-      });
-      if (choix.action !== "choisir") return;
-      dossier = await choisirDossier();
-      if (!dossier) return;
-    } else if (!await demanderAutorisation(dossier.handle)) {
-      statut("Autorisation refusée pour le dossier mémorisé. Choisis-le à nouveau depuis le Gestionnaire.");
-      return;
-    }
-    await chargerRacine(dossier, "reel", dossier.nom);
+    const choix = await dialogue({
+      titre: "Source des médias",
+      corps: "<p>Change de dossier quand tu veux : favoris et historique sont conservés.</p>",
+      boutons: [
+        { action: "autre", libelle: "Choisir un autre dossier" },
+        { action: "rouvrir", libelle: "Rouvrir le dossier mémorisé" },
+        { action: "gestionnaire", libelle: "Ouvrir dans le Gestionnaire de fichiers" },
+        { action: "interne", libelle: "Espace interne" },
+        { action: "importer", libelle: "Importer des fichiers" },
+        { action: "importer-dossier", libelle: "Importer un dossier" },
+        { action: "annuler", libelle: "Annuler" },
+      ],
+    });
+    if (choix.action === "autre") await choisirAutreDossier();
+    else if (choix.action === "rouvrir") await rouvrirDossierMemorise();
+    else if (choix.action === "gestionnaire") location.href = "../gestionnaire-fichiers/";
+    else if (choix.action === "interne") {
+      await chargerRacine(await ouvrirEspaceInterne(), "interne", "l'espace interne");
+    } else if (choix.action === "importer") $("entree-fichiers").click();
+    else if (choix.action === "importer-dossier") $("entree-dossier").click();
   } catch (erreur) { signaler(erreur); }
 });
 $("source-interne").addEventListener("click", async () => {
@@ -485,10 +575,25 @@ function carteMedia(item) {
   visuel.className = "visuel";
   visuel.textContent = symboleType(item);
   if (item.type === "photo" && !["heic", "heif", "tiff", "tif"].includes(extensionMedia(item.nom))) {
-    const image = document.createElement("img");
-    image.alt = "";
-    image.loading = "lazy";
-    urlDe(item).then((url) => { image.src = url; visuel.replaceChildren(image); }).catch(() => {});
+    // Vignette réduite, visible seulement, cache local : jamais
+    // l'image pleine résolution pour une carte.
+    const cle = cleVignette(item, 320);
+    observerVignette(visuel, () => {
+      fileVignettes.demander(cle, async () => {
+        let blob = await lireVignetteCache(cle);
+        if (!blob) {
+          blob = await genererVignette(await fichierDe(item), { taillePx: 320 });
+          void ecrireVignetteCache(cle, blob);
+        }
+        if (!blob || !visuel.isConnected) return;
+        const image = document.createElement("img");
+        image.alt = "";
+        image.loading = "lazy";
+        image.decoding = "async";
+        image.src = URL.createObjectURL(blob);
+        visuel.replaceChildren(image);
+      }).catch(() => {});
+    }, () => fileVignettes.annuler(cle));
   } else if (item.type === "audio" && item.pochette) {
     const image = document.createElement("img");
     image.alt = "";
@@ -1545,7 +1650,12 @@ async function traiterDemande() {
 // la bibliothèque sans fermer la vue ouverte ni perdre la position.
 async function completerBibliotheque(dossier, source, libelle) {
   try {
-    const resultat = await balayerBibliotheque(dossier);
+    const resultat = await balayerBibliotheque(dossier, {
+      surProgression: ({ medias: trouves, vus }) => {
+        if (racine !== dossier) return;
+        statut(`Balayage en arrière-plan… ${trouves.length} média(s) trouvé(s), ${vus} élément(s) vus.`);
+      },
+    });
     if (racine !== dossier) return; // autre source ouverte entre-temps
     const photoOuverte = photosCourantes[photoIndex];
     const videoOuverte = videosCourantes[videoIndex];

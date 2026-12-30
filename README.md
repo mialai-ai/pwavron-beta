@@ -12,7 +12,7 @@ Site bêta : https://mialai-ai.github.io/pwavron-beta/
 
 ## État actuel
 
-Version bêta `0.11.1-beta.1` : portail catalogue, socle commun et module fichiers/dossiers partagé, avec sept applications :
+Version bêta `0.11.2-beta.1` : portail catalogue, socle commun et module fichiers/dossiers partagé, avec sept applications :
 
 - **Calculatrice** : simple en apparence, scientifique et formelle selon les options. Elle réutilise math.js et Nerdamer, épinglés et hébergés localement.
 - **Accordeur et métronome** : accordeur au micro sur appui explicite, métronome et diapason sous forme de piano.

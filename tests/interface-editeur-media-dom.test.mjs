@@ -106,7 +106,7 @@ test("éditeur média : catalogue, chaque outil cliqué, image GIF vidéo réels
   assert.match(css, /\.app\{[^}]*grid-template-columns:minmax\(0,1fr\)/s);
   assert.doesNotMatch(css, /100vw/);
   const cssDesign = await readFile(new URL("../packages/core/design.css", import.meta.url), "utf8");
-  assert.ok(html.indexOf("styles.css?v=") < html.indexOf("design.css?v=0.11.1-beta.1"),
+  assert.ok(html.indexOf("styles.css?v=") < html.indexOf("design.css?v=0.11.2-beta.1"),
     "design.css chargé après styles.css");
   assert.match(html, /id="menu-plus-bouton" data-menu-plus="menu-plus-editeur"[^>]*aria-label="Plus d’options"/);
   const panneauMenu = html.slice(html.indexOf('id="menu-plus-editeur"'),
@@ -174,7 +174,7 @@ test("éditeur média : catalogue, chaque outil cliqué, image GIF vidéo réels
 
   await import(new URL("../apps/editeur-media/app.js?dom-simule=1", import.meta.url));
   await attendre();
-  assert.match($("version").textContent, /0\.11\.1-beta\.1/);
+  assert.match($("version").textContent, /0\.11\.2-beta\.1/);
   // Icônes Ouvrir/Enregistrer/Convertir : effet visible même sans fichier.
   $("convertir").click(); await attendre(5);
   assert.match($("statut").textContent, /Ouvre d'abord/);

@@ -5,8 +5,9 @@ import { VERSION, libelleCanal } from "../../packages/core/index.js";
 import { initialiserMenusPlus } from "../../packages/core/menu.js";
 import { creerStockage } from "../../packages/storage/index.js";
 import {
-  choisirFichiers, demanderAutorisation, exporterFichier, formaterTaille,
-  normaliserErreur, ouvrirEspaceInterne, relireDossierMemorise,
+  choisirDossier, choisirFichiers, demanderAutorisation, exporterFichier,
+  formaterTaille, memoriserDossier, normaliserErreur, ouvrirEspaceInterne,
+  relireDossierMemorise,
   resoudreDossier, resoudreEntree, validerNom,
 } from "../../packages/files/index.js";
 import { CLE_DEMANDE_INTER_APP, lancerActionInterApp, lireDemandeInterApp }
@@ -688,6 +689,12 @@ async function convertirPdf(fichier, sortie, progres) {
 
 async function racinePourSource(source, { demander = false } = {}) {
   if (source === "interne") return ouvrirEspaceInterne();
+  if (source === "autre") {
+    const dossier = await choisirDossier({ id: "pwavron-fichiers" });
+    if (!dossier) throw new Error("Choix du dossier annulé.");
+    await memoriserDossier("gestionnaire-fichiers", dossier.handle);
+    return dossier;
+  }
   const racine = await relireDossierMemorise("gestionnaire-fichiers");
   if (!racine) throw new Error("Aucun dossier du Gestionnaire n'est mémorisé. Ouvre-le d'abord dans le Gestionnaire de fichiers.");
   if (!await demanderAutorisation(racine.handle)) {
@@ -718,55 +725,117 @@ async function chargerDemande(demande, { demander = false } = {}) {
   statut(`${fichiers.length} fichier(s) chargé(s) depuis le Gestionnaire. Choisis les formats de sortie puis Convertir.`);
 }
 
-async function listerRecursif(racine, pile = [], limite = 500) {
+const DOSSIERS_IGNORES = new Set([".git", "node_modules", "System Volume Information", "$RECYCLE.BIN", ".pwavron-corbeille"]);
+async function listerRecursif(racine, pile = [], limite = 500, { surEntree = null, signal = null } = {}) {
   const resultat = [];
-  async function visiter(segments) {
-    if (resultat.length >= limite) return;
+  let vus = 0, tronque = false;
+  async function visiter(segments, profondeur) {
+    if (signal?.aborted || resultat.length >= limite) return;
+    if (profondeur > 12) { tronque = true; return; }
     const dossier = await resoudreDossier(racine, segments);
-    for (const entree of await dossier.lister()) {
-      if (entree.nom.startsWith(".")) continue;
-      if (entree.kind === "directory") await visiter(entree.segments);
-      else if (formatDe(entree.nom)) resultat.push(entree);
-      if (resultat.length >= limite) return;
+    const entrees = await dossier.lister({ metadonnees: false, signal });
+    const ordonnees = [...entrees].sort((a, b) => (a.kind === "directory") - (b.kind === "directory"));
+    const sousDossiers = [];
+    for (const entree of ordonnees) {
+      if (signal?.aborted || resultat.length >= limite) return;
+      if (entree.nom.startsWith(".") || DOSSIERS_IGNORES.has(entree.nom)) continue;
+      vus += 1;
+      if (entree.kind === "directory") sousDossiers.push(entree);
+      else if (formatDe(entree.nom)) { resultat.push(entree); surEntree?.(entree, resultat.length, vus); }
     }
+    for (const entree of sousDossiers) await visiter(entree.segments, profondeur + 1);
   }
-  await visiter(pile);
-  return resultat;
+  await visiter(pile, 0);
+  if (resultat.length >= limite) tronque = true;
+  return { entrees: resultat, tronque, vus, annule: Boolean(signal?.aborted) };
 }
 
+let balayageSource = null;
+$("source-annuler").addEventListener("click", () => balayageSource?.abort());
+function ligneSource(entree) {
+  const liste = $("source-liste");
+  const ligne = document.createElement("label");
+  ligne.className = "source-entree";
+  const coche = document.createElement("input");
+  coche.type = "checkbox";
+  coche.dataset.segments = JSON.stringify(entree.segments);
+  coche.addEventListener("change", () => {
+    $("source-charger").disabled = ![...liste.querySelectorAll("input")]
+      .some((input) => input.checked);
+  });
+  const nom = document.createElement("span");
+  nom.textContent = entree.segments.join(" / ");
+  nom.title = nom.textContent;
+  const taille = document.createElement("small");
+  taille.textContent = entree.taille === undefined ? "" : formaterTaille(entree.taille);
+  ligne.append(coche, nom, taille);
+  liste.append(ligne);
+  return taille;
+}
 async function afficherSource(source) {
+  balayageSource?.abort();
+  const controleur = new AbortController();
+  balayageSource = controleur;
   const liste = $("source-liste");
   liste.replaceChildren();
   $("source-charger").disabled = true;
   $("source-info").textContent = "Lecture…";
+  $("source-annuler").hidden = false;
   try {
     const racine = await racinePourSource(source, { demander: true });
-    const pile = contexteDemande?.source === source ? (contexteDemande.pile ?? []) : [];
-    const entrees = await listerRecursif(racine, pile);
-    sourceChargee = { racine, pile, source, entrees };
-    $("source-info").textContent = entrees.length
-      ? `${entrees.length} fichier(s) convertible(s) dans ${racine.nom}${pile.length ? " / " + pile.join(" / ") : ""}. Coche ceux à charger.`
-      : `Aucun fichier convertible trouvé dans ${racine.nom}.`;
-    for (const entree of entrees) {
-      const ligne = document.createElement("label");
-      ligne.className = "source-entree";
-      const coche = document.createElement("input");
-      coche.type = "checkbox";
-      coche.dataset.segments = JSON.stringify(entree.segments);
-      coche.addEventListener("change", () => {
-        $("source-charger").disabled = ![...liste.querySelectorAll("input")]
-          .some((input) => input.checked);
-      });
-      const nom = document.createElement("span");
-      nom.textContent = entree.segments.join(" / ");
-      nom.title = nom.textContent;
-      const taille = document.createElement("small");
-      taille.textContent = formaterTaille(entree.taille);
-      ligne.append(coche, nom, taille);
-      liste.append(ligne);
+    const pile = source === "reel" && contexteDemande?.source === source ? (contexteDemande.pile ?? []) : [];
+    const cleIndex = `${source === "autre" ? "reel" : source}:${racine.nom}:${pile.join("/")}`;
+    const index = stockage.lire("index-source", {});
+    const depuisIndex = index[cleIndex]?.segments ?? [];
+    for (const segments of depuisIndex) {
+      ligneSource({ nom: segments[segments.length - 1], segments });
     }
+    if (depuisIndex.length) {
+      $("source-info").textContent = `${depuisIndex.length} fichier(s) depuis l'index local, rafraîchissement…`;
+    }
+    const tailles = new Map();
+    const { entrees, tronque, annule } = await listerRecursif(racine, pile, 500, {
+      signal: controleur.signal,
+      surEntree: (entree, nombre, vus) => {
+        if (balayageSource !== controleur) return;
+        if (!depuisIndex.length) tailles.set(entree.segments.join("/"), ligneSource(entree));
+        if (nombre % 25 === 0) {
+          $("source-info").textContent = `Balayage… ${nombre} fichier(s) convertible(s), ${vus} élément(s) vus.`;
+        }
+      },
+    });
+    if (balayageSource !== controleur) return;
+    if (depuisIndex.length) {
+      liste.replaceChildren();
+      for (const entree of entrees) tailles.set(entree.segments.join("/"), ligneSource(entree));
+    }
+    sourceChargee = { racine, pile, source: source === "autre" ? "reel" : source, entrees };
+    if (!annule) {
+      try {
+        index[cleIndex] = { date: Date.now(), segments: entrees.map((e) => e.segments) };
+        stockage.ecrire("index-source", index);
+      } catch { /* index optionnel */ }
+    }
+    $("source-info").textContent = annule
+      ? `Balayage annulé : ${entrees.length} fichier(s) déjà trouvé(s) restent cochables.`
+      : entrees.length
+        ? `${entrees.length} fichier(s) convertible(s) dans ${racine.nom}${pile.length ? " / " + pile.join(" / ") : ""}. Coche ceux à charger.`
+          + (tronque ? " Parcours borné à 500 fichiers." : "")
+        : `Aucun fichier convertible trouvé dans ${racine.nom}.`;
+    // Tailles en arrière-plan, jamais avant l'affichage.
+    void racine.enrichirMetadonnees?.(entrees, { signal: controleur.signal }).then(() => {
+      for (const entree of entrees) {
+        const zone = tailles.get(entree.segments.join("/"));
+        if (zone && entree.taille !== undefined) zone.textContent = formaterTaille(entree.taille);
+      }
+    });
   } catch (erreur) {
     $("source-info").textContent = normaliserErreur(erreur).message;
+  } finally {
+    if (balayageSource === controleur) {
+      balayageSource = null;
+      $("source-annuler").hidden = true;
+    }
   }
 }
 
@@ -774,8 +843,9 @@ $("charger-gestionnaire").addEventListener("click", () => {
   $("panneau-fichiers").hidden = false;
   $("source-info").textContent = "Choisis la source.";
 });
-$("source-fermer").addEventListener("click", () => { $("panneau-fichiers").hidden = true; });
+$("source-fermer").addEventListener("click", () => { balayageSource?.abort(); $("panneau-fichiers").hidden = true; });
 $("source-gestionnaire").addEventListener("click", () => afficherSource("reel"));
+$("source-autre").addEventListener("click", () => afficherSource("autre"));
 $("source-interne").addEventListener("click", () => afficherSource("interne"));
 $("source-import").addEventListener("click", () => {
   $("panneau-fichiers").hidden = true;

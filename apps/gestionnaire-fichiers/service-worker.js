@@ -7,27 +7,28 @@
 importScripts("../../packages/integrations/partage-sw.js");
 self.PwavronPartageSW.brancherPartageSysteme("gestionnaire-fichiers", ["zip", "7z", "rar", "tar", "gz", "tgz"]);
 
-const CACHE = "pwavron-beta-gestionnaire-fichiers-v15";
+const CACHE = "pwavron-beta-gestionnaire-fichiers-v16";
 const PREFIXE_CACHE = "pwavron-beta-gestionnaire-fichiers-";
 const CACHE_ARCHIVES = "pwavron-beta-archives-zip2.31.0-7z1.2.0";
 const COQUILLE = [
   ".",
   "index.html",
   "site.html",
-  "site.css?v=0.11.1-beta.1",
-  "site.js?v=0.11.1-beta.1",
-  "styles.css?v=0.11.1-beta.1",
-  "app.js?v=0.11.1-beta.1",
+  "site.css?v=0.11.2-beta.1",
+  "site.js?v=0.11.2-beta.1",
+  "styles.css?v=0.11.2-beta.1",
+  "app.js?v=0.11.2-beta.1",
   "manifest.webmanifest",
   "assets/logo-gestionnaire-fichiers.png",
   "assets/icon-192.png",
   "assets/icon-512.png",
   "../../packages/core/index.js",
-  "../../packages/core/design.css?v=0.11.1-beta.1",
+  "../../packages/core/design.css?v=0.11.2-beta.1",
   "../../packages/core/menu.js",
   "../../packages/core/service-worker.js",
   "../../packages/storage/index.js",
   "../../packages/files/index.js",
+  "../../packages/vignettes/index.js",
   "../../packages/integrations/index.js",
   "../../packages/integrations/ouverture-systeme.js",
   "../../packages/archives/index.js",

@@ -153,3 +153,6 @@ button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke
 .apercu-scene video { max-width: 100%; max-height: 100%; }
 .apercu-scene audio { width: min(520px, 100%); }
 .apercu-scene pre { align-self: start; width: 100%; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9rem; }
+
+.entree img.vignette { object-fit: cover; border-radius: 8px; background: var(--surface-2); }
+.liste.grille .entree img.vignette { width: 100%; height: 84px; }
