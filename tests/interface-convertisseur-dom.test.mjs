@@ -185,7 +185,7 @@ test("convertisseur : chaque bouton fonctionne, conversion JSON vers CSV réelle
 
   await import(new URL("../apps/convertisseur/app.js?dom-simule=1", import.meta.url));
   await attendre();
-  assert.match($("version").textContent, /0\.11\.4-beta\.1/);
+  assert.match($("version").textContent, /0\.12\.0-beta\.1/);
   assert.match($("catalogue").textContent, /Opus/);
   assert.match($("catalogue").textContent, /LibreOffice/);
   assert.match($("catalogue").textContent, /7z/);
@@ -196,7 +196,7 @@ test("convertisseur : chaque bouton fonctionne, conversion JSON vers CSV réelle
   // Refonte épurée : socle partagé, Formats/Modules et les six champs
   // de réglage dans le menu trois points groupé, barre principale
   // réduite à Importer/Fichiers icônes + Convertir libellé + vider.
-  assert.match(html, /packages\/core\/design\.css\?v=0\.11\.4-beta\.1/);
+  assert.match(html, /packages\/core\/design\.css\?v=0\.12\.0-beta\.1/);
   const debutMenu = html.indexOf('id="panneau-menu"');
   const finMenu = html.indexOf("</header>");
   assert.ok(debutMenu > 0 && debutMenu < finMenu);

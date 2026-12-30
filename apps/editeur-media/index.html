@@ -8,8 +8,8 @@
   <title>Éditeur photo et vidéo — Pwavron Bêta</title>
   <link rel="icon" type="image/png" href="assets/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=0.11.4-beta.1">
-  <link rel="stylesheet" href="../../packages/core/design.css?v=0.11.4-beta.1">
+  <link rel="stylesheet" href="styles.css?v=0.12.0-beta.1">
+  <link rel="stylesheet" href="../../packages/core/design.css?v=0.12.0-beta.1">
   <script>addEventListener("beforeinstallprompt",(e)=>{e.preventDefault();window.__pwavronInviteInstallation=e;});</script>
 </head>
 <body>
@@ -29,9 +29,8 @@
       <button type="button" id="enregistrer" class="principal garder-libelle" title="Enregistrer" aria-label="Enregistrer"><svg viewBox="0 0 24 24"><path d="M5 3h12l4 4v14H5Z M8 3v6h8V3M8 21v-7h8v7"/></svg><span>Enregistrer</span></button>
       <button type="button" id="convertir" title="Convertir" aria-label="Convertir"><svg viewBox="0 0 24 24"><path d="M4 7h13m0 0-3-3m3 3-3 3M20 17H7m0 0 3-3m-3 3 3 3"/></svg><span>Convertir</span></button>
       <a id="retour-source" class="bouton-lien" href="../gestionnaire-fichiers/" title="Retour" aria-label="Retour" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7M8 12h11"/></svg><span>Retour</span></a>
-      <label class="recherche"><span class="sr">Rechercher un outil</span><input type="search" id="recherche-outil" placeholder="Rechercher un outil…"></label>
+      <p class="statut" id="statut" role="status">Ouvre une image, un GIF ou une vidéo.</p>
     </div>
-    <p class="statut" id="statut" role="status">Ouvre une image, un GIF ou une vidéo.</p>
     <div class="progression" id="progression-zone" hidden><progress id="progression" max="100" value="0"></progress><button type="button" id="annuler-tache">Annuler la tâche</button></div>
   </header>
 
@@ -46,19 +45,44 @@
 
   <main>
     <section class="scene" id="scene" aria-label="Aperçu du média">
-      <div class="vide" id="vide"><strong>Image, vidéo légère, GIF et animation</strong><span>Retouche locale, sans envoi.</span></div>
+      <div class="vide" id="vide"><strong>Image, vidéo légère, GIF et animation</strong><span>Touche Ouvrir, ou crée une toile.</span></div>
       <canvas id="toile" hidden></canvas>
       <video id="video" controls playsinline preload="metadata" hidden></video>
       <img id="animation" alt="Animation ouverte" hidden>
+      <div class="surcouche" id="surcouche-recadrage" hidden aria-label="Cadre de recadrage">
+        <div class="cadre-recadrage" id="cadre-recadrage">
+          <button type="button" class="poignee" id="poignee-no" data-poignee="no" aria-label="Poignée haut gauche" title="Poignée haut gauche"></button>
+          <button type="button" class="poignee" id="poignee-n" data-poignee="n" aria-label="Poignée haut" title="Poignée haut"></button>
+          <button type="button" class="poignee" id="poignee-ne" data-poignee="ne" aria-label="Poignée haut droit" title="Poignée haut droit"></button>
+          <button type="button" class="poignee" id="poignee-e" data-poignee="e" aria-label="Poignée droite" title="Poignée droite"></button>
+          <button type="button" class="poignee" id="poignee-se" data-poignee="se" aria-label="Poignée bas droit" title="Poignée bas droit"></button>
+          <button type="button" class="poignee" id="poignee-s" data-poignee="s" aria-label="Poignée bas" title="Poignée bas"></button>
+          <button type="button" class="poignee" id="poignee-so" data-poignee="so" aria-label="Poignée bas gauche" title="Poignée bas gauche"></button>
+          <button type="button" class="poignee" id="poignee-o" data-poignee="o" aria-label="Poignée gauche" title="Poignée gauche"></button>
+        </div>
+      </div>
+      <div class="surcouche" id="surcouche-texte" hidden aria-label="Texte ou sticker déplaçable">
+        <div class="element-texte" id="element-texte"><span id="element-texte-contenu">Pwavron</span><img id="element-texte-image" alt="" hidden>
+          <button type="button" class="poignee poignee-taille" id="texte-poignee-taille" aria-label="Redimensionner le texte" title="Redimensionner le texte"></button>
+          <button type="button" class="poignee poignee-rotation" id="texte-poignee-rotation" aria-label="Pivoter le texte" title="Pivoter le texte"></button>
+        </div>
+      </div>
+      <button type="button" id="pastille-couleur-scene" class="pastille-couleur-scene" title="Couleur" aria-label="Couleur" data-description="Ouvre la palette, le nuancier, les couleurs récentes et la pipette." hidden></button>
+      <div class="apercu-pinceau" id="apercu-pinceau" hidden></div>
       <div class="comparaison" id="comparaison" hidden><span>Original</span><input type="range" id="comparaison-curseur" min="0" max="100" value="50" aria-label="Curseur avant après"></div>
     </section>
+  </main>
+
+  <section class="panneau-catalogue" id="panneau-catalogue" hidden aria-label="Tous les outils et fichiers">
+    <div class="panneau-titre"><h2>Tous les outils</h2><button type="button" class="bouton-icone" id="catalogue-fermer" title="Fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+    <label class="recherche"><span class="sr">Rechercher un outil</span><input type="search" id="recherche-outil" placeholder="Rechercher un outil…"></label>
     <section class="fichiers" aria-label="Fichiers ouverts">
       <div class="fichiers-entete"><strong id="fichiers-info">Aucun fichier</strong><button type="button" id="tout-selectionner">Tout</button><button type="button" id="vider">Vider</button></div>
       <div id="liste-fichiers" class="liste-fichiers"></div>
     </section>
     <nav class="familles" id="familles" aria-label="Familles d’outils"></nav>
     <section class="outils" id="outils" aria-label="Catalogue des outils"></section>
-  </main>
+  </section>
 
   <section class="panneau" id="panneau-outil" hidden aria-label="Réglages de l’outil">
     <div class="panneau-titre"><h2 id="outil-titre">Outil</h2><button type="button" class="bouton-icone" id="outil-fermer" title="Fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
@@ -66,10 +90,38 @@
     <div id="outil-reglages" class="reglages"></div>
     <div id="outil-resultat" class="resultat" hidden></div>
     <div class="dialogue-boutons">
+      <button type="button" id="outil-annuler">Annuler</button>
       <button type="button" id="outil-appliquer" class="principal">Appliquer</button>
       <button type="button" id="outil-lot">Appliquer au lot</button>
     </div>
   </section>
+
+  <section class="panneau-couleur" id="panneau-couleur" hidden aria-label="Choisir une couleur">
+    <div class="panneau-titre"><h2>Couleur</h2><span class="couleur-actuelle" id="couleur-actuelle"></span><button type="button" class="bouton-icone" id="couleur-favori" title="Couleur favorite" aria-label="Couleur favorite" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8Z"/></svg></button><button type="button" class="bouton-icone" id="couleur-fermer" title="Fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+    <div class="palette" id="palette-couleurs" aria-label="Palette de couleurs"></div>
+    <p class="doux">Récentes</p><div class="palette palette-petite" id="palette-recentes"></div>
+    <p class="doux">Favorites</p><div class="palette palette-petite" id="palette-favorites"></div>
+    <div class="reglages reglages-couleur">
+      <label>Teinte <output id="sortie-teinte"></output><input type="range" id="couleur-teinte" min="0" max="360" value="330" aria-label="Teinte"></label>
+      <label>Saturation <output id="sortie-saturation"></output><input type="range" id="couleur-saturation" min="0" max="100" value="90" aria-label="Saturation"></label>
+      <label>Luminosité <output id="sortie-luminosite"></output><input type="range" id="couleur-luminosite" min="0" max="100" value="58" aria-label="Luminosité"></label>
+    </div>
+    <div class="dialogue-boutons">
+      <button type="button" id="couleur-pipette" title="Pipette sur l’image" aria-label="Pipette sur l’image">Pipette sur l’image</button>
+      <details class="avance"><summary>Hexadécimal avancé</summary><label>Code <input type="text" id="couleur-hex" value="#ff2d78" pattern="#[0-9a-fA-F]{6}"></label><input type="color" id="couleur-native" value="#ff2d78" aria-label="Nuancier du système"></details>
+    </div>
+  </section>
+
+  <nav class="barre-basse" id="barre-basse" aria-label="Outils fréquents">
+    <button type="button" id="rapide-reglages" data-rapide="reglages" title="Réglages" aria-label="Réglages" data-description="Luminosité, contraste et saturation en curseurs, aperçu en direct."><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h13M20 17h0"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/></svg><span>Réglages</span></button>
+    <button type="button" id="rapide-filtres" data-rapide="filtres" title="Filtres" aria-label="Filtres" data-description="Filtres avec intensité au curseur ou en glissant sur l’image."><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2"/><circle cx="12" cy="12" r="3"/></svg><span>Filtres</span></button>
+    <button type="button" id="rapide-recadrage" data-rapide="recadrage" title="Recadrer" aria-label="Recadrer" data-description="Poignées déplaçables sur l’image, ratios en pastilles, grille des tiers."><svg viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14"/></svg><span>Recadrer</span></button>
+    <button type="button" id="rapide-redimensionner" data-rapide="redimensionner" title="Taille" aria-label="Taille" data-description="Redimensionne en pourcentage ou préréglage, sans taper de pixels."><svg viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5M3 3l6 6M21 3l-6 6M3 21l6-6M21 21l-6-6"/></svg><span>Taille</span></button>
+    <button type="button" id="rapide-dessin" data-rapide="dessin" title="Dessin" aria-label="Dessin" data-description="Dessine au doigt sur l’image, taille et opacité en curseurs."><svg viewBox="0 0 24 24"><path d="m14 5 5 5L8 21H3v-5Z M12 7l5 5"/></svg><span>Dessin</span></button>
+    <button type="button" id="rapide-texte-sticker" data-rapide="texte-sticker" title="Texte" aria-label="Texte" data-description="Texte et stickers déplaçables, redimensionnables et pivotables au doigt."><svg viewBox="0 0 24 24"><path d="M5 5h14M12 5v14M9 19h6"/></svg><span>Texte</span></button>
+    <button type="button" id="barre-couleur" class="barre-couleur" title="Couleur" aria-label="Couleur" data-description="Palette, nuancier, récentes, favorites et pipette."><span class="barre-couleur-pastille" id="barre-couleur-pastille"></span><span>Couleur</span></button>
+    <button type="button" id="catalogue-bouton" title="Tous les outils" aria-label="Tous les outils" data-description="Catalogue complet cherchable et fichiers ouverts."><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span>Outils</span></button>
+  </nav>
 
   <section class="panneau" id="panneau-modules" hidden aria-label="Modules optionnels">
     <div class="panneau-titre"><h2>Modules partagés</h2><button type="button" class="bouton-icone" id="modules-fermer" title="Fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
@@ -87,6 +139,6 @@
   <footer><p>Attention : Code généré par IA · sans pub, sans compte, sans serveur</p></footer>
 </div>
 <input type="file" id="entree-fichiers" multiple hidden accept="image/*,video/*,.gif,.webp,.apng,.png,.jpg,.jpeg,.avif,.svg,.bmp,.ico,.heic,.heif,.tiff,.tif,.mp4,.m4v,.webm,.mkv,.mov,.pdf,.cube,.srt,.vtt,.mp3,.opus,.ogg,.wav,.flac,.m4a,.aac">
-<script type="module" src="app.js?v=0.11.4-beta.1"></script>
+<script type="module" src="app.js?v=0.12.0-beta.1"></script>
 </body>
 </html>

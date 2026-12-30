@@ -366,6 +366,21 @@ média : rien dans le Lecteur multimédia.
 
 ## Éditeur photo et vidéo (`apps/editeur-media`, `packages/editeur-media`)
 
+Refonte tactile : image plein centre, barre basse d'outils fréquents,
+panneau contextuel bas en flux qui ne couvre pas l'image, catalogue
+complet cherchable en feuille. Recadrage aux poignées avec grille des
+tiers et ratios en pastilles, redimensionnement en pourcentage,
+préréglages et tailles courantes (pixels en option avancée), réglages et
+filtres en curseurs avec aperçu en direct, glisser vertical sur l'image
+pour l'intensité et maintien du doigt pour l'original, grande pastille
+couleur (palette, nuancier HSL, récentes et favorites locales, pipette,
+hexadécimal avancé), dessin taille/opacité en curseurs avec aperçu du
+trait et annulation deux doigts, texte et stickers déplaçables,
+redimensionnables et pivotables au doigt. Vidéo : début, fin, vitesse,
+taille en pourcentage et débit en curseurs ou pastilles, valeurs exactes
+en option avancée. Inspiration fonctionnelle Snapseed, Lightroom mobile
+et Image Toolbox, aucun code ni asset repris.
+
 Image, vidéo légère, GIF, WebP animé et APNG en local, esprit Image
 Toolbox à la demande de Miai : inspiration fonctionnelle seulement,
 aucun code ni asset repris d'Image Toolbox (Apache-2.0), projet

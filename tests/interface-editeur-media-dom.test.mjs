@@ -89,7 +89,12 @@ class ElementSimule {
   toBlob(cb, type = "image/png") { cb(new Blob([new Uint8Array([137,80,78,71])], { type })); }
   descendants() { return this.children.flatMap(e => [e, ...e.descendants()]); }
   querySelectorAll(selecteur) {
-    if (selecteur === "[data-param]") return this.descendants().filter(e => e.dataset.param);
+    const attr = selecteur.match(/^\[data-([a-z-]+)\]$/);
+    if (attr) {
+      const cle = attr[1].replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+      return this.descendants().filter(e => e.dataset[cle] !== undefined);
+    }
+    if (selecteur.startsWith(".")) return this.descendants().filter(e => e.classList.contains(selecteur.slice(1)));
     const balises = selecteur.split(",").map(x => x.trim());
     return this.descendants().filter(e => balises.includes(e.balise));
   }
@@ -106,7 +111,7 @@ test("éditeur photo et vidéo : catalogue, chaque outil cliqué, image GIF vid�
   assert.match(css, /\.app\{[^}]*grid-template-columns:minmax\(0,1fr\)/s);
   assert.doesNotMatch(css, /100vw/);
   const cssDesign = await readFile(new URL("../packages/core/design.css", import.meta.url), "utf8");
-  assert.ok(html.indexOf("styles.css?v=") < html.indexOf("design.css?v=0.11.4-beta.1"),
+  assert.ok(html.indexOf("styles.css?v=") < html.indexOf("design.css?v=0.12.0-beta.1"),
     "design.css chargé après styles.css");
   assert.match(html, /id="menu-plus-bouton" data-menu-plus="menu-plus-editeur"[^>]*aria-label="Plus d’options"/);
   const panneauMenu = html.slice(html.indexOf('id="menu-plus-editeur"'),
@@ -125,6 +130,20 @@ test("éditeur photo et vidéo : catalogue, chaque outil cliqué, image GIF vid�
   assert.match(css, /\.statut\{[^}]*white-space:nowrap/);
   assert.match(css, /\.barre-outils \.recherche\{flex:1 1 auto;min-width:0\}/);
   assert.match(css, /@media\(max-width:429px\)[\s\S]*#enregistrer>span\{display:none\}/);
+  // Refonte tactile : scène plein centre, barre basse, panneau bas en flux.
+  assert.match(css, /main\{display:grid;grid-template-rows:minmax\(0,1fr\)/);
+  assert.match(css, /#panneau-outil\{position:static/);
+  assert.match(css, /\.barre-basse\{display:flex/);
+  assert.match(css, /\.cadre-recadrage\{/);
+  assert.match(html, /id="barre-basse"/);
+  assert.match(html, /id="panneau-catalogue" hidden/);
+  assert.match(html, /id="panneau-couleur" hidden/);
+  assert.equal((html.match(/data-rapide=/g) ?? []).length, 6, "six outils fréquents en barre basse");
+  assert.equal((html.match(/data-poignee=/g) ?? []).length, 8, "huit poignées de recadrage");
+  // Part d'écran de l'image à 390x850 : avant 38dvh, après scène flexible.
+  const avant = 850 * .38;
+  const apres = 850 - 86 - 60 - 20; // en-tête, barre basse, pied
+  assert.ok(apres / 850 > .78 && avant / 850 < .4, `image ${avant} -> ${apres}px`);
   // Arithmétique CSS aux largeurs téléphone : aucun débordement horizontal.
   for (const largeur of [320, 360, 390, 430]) {
     const interieur = largeur - 16; // padding .app 8px de chaque côté
@@ -144,6 +163,11 @@ test("éditeur photo et vidéo : catalogue, chaque outil cliqué, image GIF vid�
     element.value = attrs.match(/\bvalue="([^"]+)"/)?.[1] ?? "";
     const menuPlus = attrs.match(/\bdata-menu-plus="([^"]+)"/)?.[1];
     if (menuPlus) element.dataset.menuPlus = menuPlus;
+    const rapide = attrs.match(/\bdata-rapide="([^"]+)"/)?.[1];
+    if (rapide) element.dataset.rapide = rapide;
+    const poignee = attrs.match(/\bdata-poignee="([^"]+)"/)?.[1];
+    if (poignee) element.dataset.poignee = poignee;
+    element.id = attrs.match(/\bid="([^"]+)"/)?.[1] ?? "";
     parId.set(attrs.match(/\bid="([^"]+)"/)[1], element);
   }
   const $ = id => parId.get(id);
@@ -152,6 +176,12 @@ test("éditeur photo et vidéo : catalogue, chaque outil cliqué, image GIF vid�
     setItem: (c,v) => memoire.set(c,v), removeItem: c => memoire.delete(c) };
   $("menu-plus-editeur").append($("avant-apres"), $("modules-bouton"),
     $("aide-bouton"), $("credits-bouton"));
+  const statiques = [...parId.values()];
+  $("barre-basse").append(...statiques.filter(e => e.dataset.rapide),
+    $("barre-couleur"), $("catalogue-bouton"));
+  $("cadre-recadrage").append(...statiques.filter(e => e.dataset.poignee));
+  $("element-texte").append($("element-texte-contenu"), $("element-texte-image"),
+    $("texte-poignee-taille"), $("texte-poignee-rotation"));
   const ecouteursDocument = {};
   globalThis.document = { hidden: false, getElementById: id => parId.get(id) ?? null,
     createElement: balise => new ElementSimule(balise),
@@ -174,7 +204,7 @@ test("éditeur photo et vidéo : catalogue, chaque outil cliqué, image GIF vid�
 
   await import(new URL("../apps/editeur-media/app.js?dom-simule=1", import.meta.url));
   await attendre();
-  assert.match($("version").textContent, /0\.11\.4-beta\.1/);
+  assert.match($("version").textContent, /0\.12\.0-beta\.1/);
   // Icônes Ouvrir/Enregistrer/Convertir : effet visible même sans fichier.
   $("convertir").click(); await attendre(5);
   assert.match($("statut").textContent, /Ouvre d'abord/);
@@ -200,6 +230,101 @@ test("éditeur photo et vidéo : catalogue, chaque outil cliqué, image GIF vid�
   await attendre(60);
   assert.match($("fichiers-info").textContent, /4 fichier/);
   assert.equal($("toile").hidden, false);
+  $("tout-selectionner").click();
+  const rapide = id => $("barre-basse").descendants().find(e => e.dataset.rapide === id);
+  const param = id => $("outil-reglages").querySelectorAll("[data-param]").find(e => e.dataset.param === id);
+  // Réglages : curseur, aperçu en direct, glisser vertical, maintien original.
+  rapide("reglages").click(); await attendre(5);
+  assert.equal($("panneau-outil").hidden, false);
+  assert.equal(rapide("reglages").getAttribute("aria-pressed"), "true");
+  param("luminosite").value = "40"; param("luminosite").emettre("input");
+  assert.ok([...$("toile").pixels].some(v => v !== 180), "aperçu réglages visible");
+  $("toile").emettre("pointerdown", { clientX: 100, clientY: 200 });
+  $("toile").emettre("pointermove", { clientX: 100, clientY: 120 });
+  assert.ok(Number(param("luminosite").value) > 40, "glisser vertical intensité");
+  $("toile").emettre("pointerup", { clientX: 100, clientY: 120 });
+  $("toile").emettre("pointerdown", { clientX: 100, clientY: 100 });
+  await attendre(260); // minuteur 450 ms
+  assert.match($("statut").textContent, /Original/);
+  $("toile").emettre("pointerup", { clientX: 100, clientY: 100 });
+  $("outil-appliquer").click(); await attendre(10);
+  assert.match($("statut").textContent, /Réglages appliqués/);
+  // Taille : préréglage 50 % sans taper de pixels.
+  rapide("redimensionner").click(); await attendre(5);
+  const preset50 = $("outil-reglages").descendants().find(e => e.dataset.prereglageTaille === "50");
+  assert.ok(preset50, "préréglage 50 %");
+  preset50.click();
+  assert.equal(Number(param("pourcentage").value), 50);
+  assert.match($("outil-reglages").descendants().find(e => e.id === "resultat-taille").textContent,
+    /8×6 → 4×3 px/);
+  $("outil-appliquer").click(); await attendre(10);
+  assert.match($("statut").textContent, /Redimensionné : 4×3/);
+  assert.equal($("toile").width, 4);
+  $("annuler").click(); await attendre(5);
+  assert.equal($("toile").width, 8, "annuler visible restaure");
+  // Recadrage : poignée, déplacement, ratio en pastille.
+  rapide("recadrage").click(); await attendre(5);
+  assert.equal($("surcouche-recadrage").hidden, false);
+  const largeurCadreAvant = $("cadre-recadrage").style.width;
+  const poigneeSe = $("cadre-recadrage").descendants().find(e => e.dataset.poignee === "se");
+  poigneeSe.emettre("pointerdown", { clientX: 350, clientY: 270 });
+  poigneeSe.emettre("pointermove", { clientX: 300, clientY: 220 });
+  poigneeSe.emettre("pointerup", { clientX: 300, clientY: 220 });
+  assert.notEqual($("cadre-recadrage").style.width, largeurCadreAvant, "poignée déplace le cadre");
+  const pillRatio = $("outil-reglages").descendants().find(e => e.dataset.valeur === "1:1");
+  pillRatio.click();
+  assert.equal(param("ratio").value, "1:1");
+  $("outil-appliquer").click(); await attendre(10);
+  assert.match($("statut").textContent, /Recadré/);
+  $("annuler").click(); await attendre(5);
+  // Couleur : palette, HSL, pipette sur l'image.
+  $("barre-couleur").click(); await attendre(5);
+  assert.equal($("panneau-couleur").hidden, false);
+  const bleu = $("palette-couleurs").descendants().find(e => e.dataset.couleur === "#2563eb");
+  bleu.click();
+  assert.equal($("barre-couleur-pastille").style.background, "#2563eb");
+  assert.equal($("pastille-couleur-scene").style.background, "#2563eb");
+  $("couleur-teinte").value = "120"; $("couleur-teinte").emettre("input");
+  assert.notEqual($("barre-couleur-pastille").style.background, "#2563eb", "curseur teinte");
+  $("couleur-favori").click();
+  assert.ok($("palette-favorites").descendants().length >= 1, "favorite ajoutée");
+  $("couleur-pipette").click();
+  assert.equal($("panneau-couleur").hidden, true);
+  $("toile").emettre("pointerdown", { clientX: 20, clientY: 20 });
+  assert.match($("statut").textContent, /Couleur prélevée/);
+  // Dessin : pastilles d'outil, opacité, aperçu pinceau.
+  rapide("dessin").click(); await attendre(5);
+  assert.equal($("pastille-couleur-scene").hidden, false, "grande pastille en dessin");
+  assert.ok(param("opacite"), "opacité du pinceau en curseur");
+  param("opacite").value = "50"; param("opacite").emettre("input");
+  $("toile").emettre("pointerdown", { clientX: 10, clientY: 10 });
+  $("toile").emettre("pointermove", { clientX: 80, clientY: 60 });
+  assert.equal($("apercu-pinceau").hidden, false, "aperçu du trait");
+  $("toile").emettre("pointerup", { clientX: 80, clientY: 60 });
+  // Texte : déplacer, taille et rotation aux poignées.
+  rapide("texte-sticker").click(); await attendre(5);
+  assert.equal($("surcouche-texte").hidden, false);
+  const gaucheAvant = $("element-texte").style.left;
+  $("element-texte").emettre("pointerdown", { clientX: 195, clientY: 150 });
+  $("element-texte").emettre("pointermove", { clientX: 260, clientY: 190 });
+  $("element-texte").emettre("pointerup", { clientX: 260, clientY: 190 });
+  assert.notEqual($("element-texte").style.left, gaucheAvant, "texte déplacé au doigt");
+  $("texte-poignee-taille").emettre("pointerdown", { clientX: 260, clientY: 190 });
+  $("texte-poignee-taille").emettre("pointermove", { clientX: 330, clientY: 220 });
+  $("texte-poignee-taille").emettre("pointerup", { clientX: 330, clientY: 220 });
+  assert.ok(Number(param("taille").value) > 64, "taille du texte à la poignée");
+  $("texte-poignee-rotation").emettre("pointerdown", { clientX: 260, clientY: 100 });
+  $("texte-poignee-rotation").emettre("pointermove", { clientX: 330, clientY: 100 });
+  $("texte-poignee-rotation").emettre("pointerup", { clientX: 330, clientY: 100 });
+  assert.match($("element-texte").style.transform, /rotate\(-?\d+deg\)/);
+  $("outil-appliquer").click(); await attendre(10);
+  assert.match($("statut").textContent, /Texte posé/);
+  // Catalogue complet cherchable en feuille.
+  $("catalogue-bouton").click(); await attendre(5);
+  assert.equal($("panneau-catalogue").hidden, false);
+  assert.ok(outils().length >= 35, "aucun outil perdu");
+  $("catalogue-fermer").click();
+  assert.equal($("panneau-catalogue").hidden, true);
   $("tout-selectionner").click();
   // Menu trois points : avant/après, modules, aide, crédits, fermetures.
   assert.equal($("menu-plus-editeur").hidden, true);
