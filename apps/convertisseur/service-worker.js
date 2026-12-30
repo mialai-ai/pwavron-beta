@@ -1,15 +1,15 @@
 // Service worker Convertisseur bêta : coquille hors connexion.
 // Code original, aucune dépendance.
 
-const CACHE = "pwavron-beta-convertisseur-v3";
+const CACHE = "pwavron-beta-convertisseur-v4";
 const PREFIXE_CACHE = "pwavron-beta-convertisseur-";
 const CACHE_MODULES = "pwavron-beta-convertisseur-modules-v1";
 const CACHE_ARCHIVES = "pwavron-beta-archives-zip2.31.0-7z1.2.0";
 const COQUILLE = [
   ".",
   "index.html",
-  "styles.css?v=0.7.0-beta.1",
-  "app.js?v=0.7.0-beta.1",
+  "styles.css?v=0.8.0-beta.1",
+  "app.js?v=0.8.0-beta.1",
   "manifest.webmanifest",
   "assets/logo-convertisseur.png",
   "assets/icon-192.png",

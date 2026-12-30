@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b12">
+  <meta name="description" content="Lecteur multimédia Pwavron bêta : photos, audio et vidéo locaux, sans serveur, hors connexion.">
+  <title>Lecteur multimédia — Pwavron Bêta</title>
+  <link rel="icon" type="image/png" href="assets/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css?v=0.8.0-beta.1">
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="ligne-titre">
+        <a class="retour" href="../../" aria-label="Retour au portail" title="Retour au portail">←</a>
+        <img class="logo-app" src="assets/logo-lecteur-multimedia.png" alt="Logo Lecteur multimédia, poivron cyan reconnaissable, triangle de lecture blanc, tige verte">
+        <div class="titre">
+          <h1>Lecteur multimédia <span class="badge">Bêta</span></h1>
+          <p class="version" id="version"></p>
+        </div>
+        <button type="button" class="bouton-icone" id="modules-bouton" aria-pressed="false" title="Modules optionnels" aria-label="Modules optionnels"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Zm-9 8 9 5 9-5M3 16l9 5 9-5"/></svg></button>
+      </div>
+      <div class="barre-outils" role="toolbar" aria-label="Sources de la bibliothèque">
+        <button type="button" id="source-gestionnaire" title="Dossier mémorisé du Gestionnaire" aria-label="Dossier mémorisé du Gestionnaire"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg><span>Fichiers</span></button>
+        <button type="button" id="source-interne" title="Espace interne Pwavron" aria-label="Espace interne Pwavron"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>Interne</span></button>
+        <button type="button" id="importer" title="Importer des médias" aria-label="Importer des médias"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3"/></svg><span>Importer</span></button>
+        <button type="button" id="importer-dossier" title="Importer un dossier" aria-label="Importer un dossier"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Zm9 3v6m-3-3h6"/></svg><span>Dossier</span></button>
+        <a id="retour-gestionnaire" class="bouton-lien" href="../gestionnaire-fichiers/" hidden>Retour aux Fichiers</a>
+      </div>
+      <nav class="onglets" aria-label="Types de médias">
+        <button type="button" id="onglet-photo" data-onglet="photo" aria-pressed="true">Photos</button>
+        <button type="button" id="onglet-audio" data-onglet="audio" aria-pressed="false">Audio</button>
+        <button type="button" id="onglet-video" data-onglet="video" aria-pressed="false">Vidéos</button>
+        <button type="button" id="onglet-tous" data-onglet="tous" aria-pressed="false">Tous</button>
+      </nav>
+      <div class="filtres">
+        <label class="recherche"><span class="sr">Rechercher</span><input type="search" id="recherche" placeholder="Rechercher titre, artiste, album…"></label>
+        <label>Vue <select id="vue"></select></label>
+        <label>Tri <select id="tri">
+          <option value="date">Date</option><option value="nom">Nom</option>
+          <option value="taille">Taille</option><option value="artiste">Artiste</option>
+          <option value="album">Album</option>
+        </select></label>
+      </div>
+      <p class="statut" id="statut" role="status">Choisis le dossier du Gestionnaire, l’espace interne ou importe des médias. Aucun accès à la photothèque système, aucun envoi réseau.</p>
+    </header>
+
+    <main id="bibliotheque" aria-label="Bibliothèque locale">
+      <section class="vide" id="vide">
+        <h2>Ta bibliothèque locale</h2>
+        <p>Photos, musique et vidéos restent sur ton appareil. Le parcours des dossiers est borné pour protéger la mémoire du téléphone.</p>
+      </section>
+      <div id="groupes"></div>
+    </main>
+
+    <div class="barre-selection" id="barre-selection" hidden>
+      <span id="selection-info"></span>
+      <button type="button" id="sel-favori">Favori</button>
+      <button type="button" id="sel-file">File</button>
+      <button type="button" id="sel-playlist">Playlist</button>
+      <button type="button" id="sel-convertir">Convertir</button>
+      <button type="button" id="sel-partager">Partager</button>
+      <button type="button" id="sel-supprimer" class="danger">Corbeille</button>
+      <button type="button" id="sel-annuler">Annuler</button>
+    </div>
+
+    <section class="lecteur-audio" id="lecteur-audio" hidden aria-label="Lecteur audio">
+      <img id="audio-pochette" alt="" hidden>
+      <div class="audio-infos">
+        <strong id="audio-titre">Aucun titre</strong>
+        <span id="audio-artiste"></span>
+        <div class="audio-progression">
+          <span id="audio-temps">0:00</span>
+          <input type="range" id="audio-seek" min="0" max="1000" value="0" aria-label="Position de lecture">
+          <span id="audio-duree">0:00</span>
+        </div>
+      </div>
+      <div class="audio-boutons">
+        <button type="button" class="bouton-icone" id="audio-aleatoire" aria-pressed="false" title="Lecture aléatoire" aria-label="Lecture aléatoire"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h4l8 12h4m0 0-3-3m3 3-3 3M4 18h4l2.5-3.8M13.5 9.8 16 6h4m0 0-3-3m3 3-3 3"/></svg></button>
+        <button type="button" class="bouton-icone" id="audio-precedent" title="Précédent" aria-label="Précédent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 5l-9 7 9 7Z"/></svg></button>
+        <button type="button" class="bouton-icone principal" id="audio-lecture" title="Lire ou pause" aria-label="Lire ou pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="audio-lecture-icone" d="M7 4l13 8-13 8Z"/></svg></button>
+        <button type="button" class="bouton-icone" id="audio-suivant" title="Suivant" aria-label="Suivant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 5l9 7-9 7Z"/></svg></button>
+        <button type="button" class="bouton-icone" id="audio-repetition" aria-pressed="false" title="Répétition" aria-label="Répétition"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l4 4-4 4M21 7H8a5 5 0 0 0-5 5M7 21l-4-4 4-4M3 17h13a5 5 0 0 0 5-5"/></svg><span id="audio-repetition-badge"></span></button>
+        <button type="button" class="bouton-icone" id="audio-details-bouton" aria-pressed="false" title="File, paroles et réglages audio" aria-label="File, paroles et réglages audio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+      </div>
+      <audio id="audio" preload="metadata"></audio>
+    </section>
+
+    <section class="panneau" id="panneau-audio" hidden aria-label="Détails audio">
+      <h2 id="panneau-audio-titre">Audio</h2>
+      <div class="reglages-audio">
+        <label>Vitesse <select id="audio-vitesse">
+          <option value="0.5">0,5×</option><option value="0.75">0,75×</option>
+          <option value="1" selected>1×</option><option value="1.25">1,25×</option>
+          <option value="1.5">1,5×</option><option value="2">2×</option>
+        </select></label>
+        <label>Volume <input type="range" id="audio-volume" min="0" max="100" value="100"></label>
+        <label>Minuteur de sommeil <select id="audio-sommeil">
+          <option value="0" selected>Désactivé</option><option value="5">5 min</option>
+          <option value="15">15 min</option><option value="30">30 min</option>
+          <option value="60">60 min</option>
+        </select></label>
+      </div>
+      <fieldset class="egaliseur"><legend>Égaliseur</legend>
+        <label>Graves <input type="range" id="eq-graves" min="-12" max="12" value="0"></label>
+        <label>Médiums <input type="range" id="eq-mediums" min="-12" max="12" value="0"></label>
+        <label>Aigus <input type="range" id="eq-aigus" min="-12" max="12" value="0"></label>
+        <button type="button" id="eq-reinitialiser">Réinitialiser l’égaliseur</button>
+      </fieldset>
+      <h3>Paroles</h3>
+      <div id="paroles" class="paroles">Aucune parole intégrée ni fichier .lrc à côté du titre.</div>
+      <h3>File d’attente</h3>
+      <ol id="file-attente" class="file-attente"></ol>
+      <div class="dialogue-boutons">
+        <button type="button" id="file-vider">Vider la file</button>
+        <button type="button" id="panneau-audio-fermer">Fermer</button>
+      </div>
+    </section>
+
+    <section class="visionneuse" id="visionneuse-photo" hidden aria-label="Visionneuse photo">
+      <div class="visionneuse-barre">
+        <button type="button" class="bouton-icone" id="photo-fermer" title="Fermer" aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+        <strong id="photo-titre"></strong><span id="photo-compteur"></span>
+        <button type="button" class="bouton-icone" id="photo-favori" aria-pressed="false" title="Favori" aria-label="Favori"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9Z"/></svg></button>
+        <button type="button" class="bouton-icone" id="photo-menu" title="Actions photo" aria-label="Actions photo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></button>
+      </div>
+      <div class="photo-scene" id="photo-scene">
+        <img id="photo-image" alt="">
+        <p id="photo-erreur" hidden></p>
+      </div>
+      <div class="visionneuse-barre bas">
+        <button type="button" class="bouton-icone" id="photo-precedente" title="Photo précédente" aria-label="Photo précédente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button type="button" class="bouton-icone" id="photo-zoom-moins" title="Zoom arrière" aria-label="Zoom arrière"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="M15 15l5 5M7 10h6"/></svg></button>
+        <button type="button" class="bouton-icone" id="photo-diaporama" aria-pressed="false" title="Diaporama" aria-label="Diaporama"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8Z"/></svg></button>
+        <button type="button" class="bouton-icone" id="photo-rotation" title="Pivoter l’affichage" aria-label="Pivoter l’affichage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/></svg></button>
+        <button type="button" class="bouton-icone" id="photo-zoom-plus" title="Zoom avant" aria-label="Zoom avant"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="M15 15l5 5M10 7v6M7 10h6"/></svg></button>
+        <button type="button" class="bouton-icone" id="photo-suivante" title="Photo suivante" aria-label="Photo suivante"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+    </section>
+
+    <section class="visionneuse" id="visionneuse-video" hidden aria-label="Lecteur vidéo">
+      <div class="visionneuse-barre">
+        <button type="button" class="bouton-icone" id="video-fermer" title="Fermer" aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+        <strong id="video-titre"></strong><span id="video-compteur"></span>
+        <button type="button" class="bouton-icone" id="video-favori" aria-pressed="false" title="Favori" aria-label="Favori"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9Z"/></svg></button>
+        <button type="button" class="bouton-icone" id="video-menu" title="Actions vidéo" aria-label="Actions vidéo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></button>
+      </div>
+      <div class="video-scene" id="video-scene">
+        <video id="video" controls playsinline preload="metadata"></video>
+        <p id="video-erreur" hidden></p>
+        <p id="video-geste" aria-live="polite"></p>
+      </div>
+      <div class="visionneuse-barre bas video-controles">
+        <button type="button" class="bouton-icone" id="video-precedente" title="Vidéo précédente" aria-label="Vidéo précédente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 5l-9 7 9 7Z"/></svg></button>
+        <button type="button" id="video-retour">−10 s</button>
+        <button type="button" class="bouton-icone principal" id="video-lecture" title="Lire ou pause" aria-label="Lire ou pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="video-lecture-icone" d="M7 4l13 8-13 8Z"/></svg></button>
+        <button type="button" id="video-avance">+10 s</button>
+        <button type="button" class="bouton-icone" id="video-suivante" title="Vidéo suivante" aria-label="Vidéo suivante"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 5l9 7-9 7Z"/></svg></button>
+        <label>Vitesse <select id="video-vitesse">
+          <option value="0.5">0,5×</option><option value="0.75">0,75×</option>
+          <option value="1" selected>1×</option><option value="1.25">1,25×</option>
+          <option value="1.5">1,5×</option><option value="2">2×</option>
+        </select></label>
+        <button type="button" class="bouton-icone" id="video-sous-titres" aria-pressed="false" title="Sous-titres" aria-label="Sous-titres"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 12h4M7 16h7M14 12h3"/></svg></button>
+        <button type="button" class="bouton-icone" id="video-pip" title="Picture-in-picture" aria-label="Picture-in-picture"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="12" width="7" height="5"/></svg></button>
+        <button type="button" class="bouton-icone" id="video-plein-ecran" title="Plein écran" aria-label="Plein écran"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      </div>
+    </section>
+
+    <section class="panneau" id="panneau-modules" hidden aria-label="Modules optionnels">
+      <h2>Modules optionnels partagés</h2>
+      <p class="doux">Téléchargement explicite, poids et licence affichés, cache hors-ligne partagé avec le Convertisseur et le Gestionnaire, supprimables. Jamais précachés, aucun CDN.</p>
+      <div id="modules"></div>
+      <details class="credits"><summary>Crédits, inspirations et limites</summary>
+        <p id="credits-texte"></p>
+      </details>
+      <button type="button" id="modules-fermer">Fermer les modules</button>
+    </section>
+
+    <section class="panneau dialogue" id="dialogue" hidden role="dialog" aria-modal="true" aria-labelledby="dialogue-titre">
+      <h2 id="dialogue-titre"></h2>
+      <div id="dialogue-corps"></div>
+      <label id="dialogue-champ-zone" hidden><span id="dialogue-champ-libelle"></span>
+        <input id="dialogue-champ" type="text">
+      </label>
+      <div class="dialogue-boutons" id="dialogue-boutons"></div>
+    </section>
+
+    <footer><p>Attention : Code généré par IA · sans pub, sans compte, sans serveur · inspirations fonctionnelles Fossify Galerie, Booming Music et VLC, projet indépendant non affilié</p></footer>
+  </div>
+  <input type="file" id="entree-fichiers" multiple hidden accept="image/*,audio/*,video/*,.heic,.heif,.tiff,.tif,.mkv,.opus,.flac,.lrc,.srt,.vtt,.zip,.7z,.rar,.tar,.tgz,.gz">
+  <input type="file" id="entree-dossier" multiple hidden webkitdirectory>
+  <script type="module" src="app.js?v=0.8.0-beta.1"></script>
+</body>
+</html>

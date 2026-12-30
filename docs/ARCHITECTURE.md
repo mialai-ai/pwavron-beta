@@ -11,6 +11,7 @@ packages/core/                   Canal, version, thème, réglages partagés
 packages/files/                  Accès fichiers et dossiers, replis
 packages/storage/                Données locales cloisonnées par canal
 packages/modules/                Registre des modules optionnels
+packages/media/                  Logique média partagée du Lecteur multimédia
 packages/calcul/                 Intégration des moteurs de calcul tiers épinglés
 packages/musique/                Logique musicale et détection de hauteur épinglée
 packages/editeur/                Types, aperçus, exécution et moteurs épinglés de l'Éditeur
@@ -19,6 +20,8 @@ apps/calculatrice/               Première application : Calculatrice
 apps/compagnon-musique/          Deuxième application : métronome, accordeur, diapason piano
 apps/gestionnaire-fichiers/      Troisième application : gestionnaire de fichiers
 apps/editeur/                    Quatrième application : éditeur texte, code, Markdown, Marp, LaTeX
+apps/convertisseur/              Cinquième application : conversion locale multiformats
+apps/lecteur-multimedia/         Sixième application : photos, audio et vidéo locaux
 tools/build.mjs                  Construction du site statique
 tests/                           Tests de structure
 docs/                            Règles du projet et architecture
@@ -164,9 +167,8 @@ catégories ou familles acceptées, sélection multiple ou dossiers
 acceptés, priorité et disponibilité. `declarerActionsIntegres()`
 déclare les actions de la suite : `editer` vers l'Éditeur,
 `convertir` vers le Convertisseur, `parcourir-archive` dans le
-Gestionnaire, et les points d'extension `lire-media` et
-`voir-galerie`, déclarés indisponibles tant que le lecteur
-multimédia et la galerie n'existent pas. Le Gestionnaire construit
+Gestionnaire, `lire-media` et `voir-galerie` vers le Lecteur
+multimédia. Le Gestionnaire construit
 son menu d'actions, son appui long et son clic droit depuis
 `actionsPourEntrees(entrees)` : ajouter une application ne demande
 pas de modifier le Gestionnaire.
@@ -226,3 +228,72 @@ extraire ici ou vers l'espace interne, créer une archive depuis une
 sélection, ajouter à une archive ZIP, 7z, TAR ou TAR.GZ existante
 par réécriture. Convertisseur : conversion d'archives entre les
 formats d'écriture, mot de passe d'entrée et de sortie indépendants.
+
+
+## Lecteur multimédia (`apps/lecteur-multimedia`, `packages/media`)
+
+Bibliothèque locale depuis le dossier mémorisé du Gestionnaire,
+l'espace interne ou l'import de fichiers et dossiers ; parcours
+récursif borné en entrées et profondeur, aucune donnée envoyée,
+aucun accès à la photothèque système. Inspirations fonctionnelles
+de Miai : Fossify Galerie pour les photos, Booming Music pour
+l'audio, VLC pour la vidéo ; aucun code ni asset repris, projet
+indépendant non affilié. Snae Player (MIT) audité puis écarté comme
+base : application SvelteKit complète, compteur GoatCounter et copie
+IndexedDB incompatibles avec le socle partagé.
+
+Photo : albums par dossier, toutes les photos, tri, recherche,
+favoris, visionneuse plein écran, pincé, double toucher, balayage,
+diaporama, EXIF lu localement, rotation d'affichage, partage,
+export, corbeille du Gestionnaire avec confirmation, sélection
+multiple, appui long et clic droit. HEIC et TIFF passent par le
+module images avancées partagé avec le Convertisseur.
+
+Audio : titres, albums, artistes, dossiers, playlists, favoris,
+historique, recherche, pochettes et métadonnées ID3, FLAC, Ogg et
+MP4 lues localement, file d'attente, aléatoire, répétition,
+égaliseur Web Audio, vitesse, minuteur de sommeil, paroles intégrées
+et fichiers .lrc voisins synchronisés, reprise de position, Media
+Session quand le navigateur l'offre.
+
+Vidéo : MP4 et WebM natifs, MKV et MOV quand les codecs sont
+compatibles, sinon conversion temporaire locale par le module média
+Mediabunny partagé si l'appareil sait décoder ; sous-titres .srt et
+.vtt voisins, pistes intégrées quand le navigateur les expose,
+vitesse, double toucher ±10 s, glisser vertical volume et
+luminosité d'affichage, plein écran, picture-in-picture si
+disponible, reprise de position, playlist vidéo. Limites affichées :
+codecs du navigateur seulement hors module média, aucun équivalent
+VLC complet promis.
+
+Autres médias : GIF animé et SVG dans la visionneuse, médias dans
+les archives ZIP, 7z, RAR en lecture, TAR, TAR.GZ et GZIP par le
+module archives partagé, mot de passe demandé sans stockage,
+ouverture depuis le Gestionnaire et le Convertisseur par les
+actions `lire-media` et `voir-galerie`, retour au Gestionnaire,
+conversion depuis le lecteur. Modules lourds jamais précachés,
+caches partagés avec le Convertisseur et le Gestionnaire,
+supprimables, aucun CDN.
+
+## Site local (`packages/site-local`)
+
+Moteur partagé de lecture d'un fichier HTML avec ses fichiers locaux :
+CSS et `@import`, JS classiques, modules ES locaux regroupés, images,
+polices et médias, chemins relatifs et sous-dossiers résolus dans une
+frontière explicite (dossier choisi ou espace interne), jamais au-delà.
+Les ressources locales sont intégrées au document ; les références
+externes sont retirées et signalées, les ressources manquantes ou trop
+grosses listées lisiblement. Le document est affiché dans un cadre
+sandboxé `allow-scripts` sans `allow-same-origin`, avec une CSP
+`default-src 'none'` et `connect-src 'none'` : le site lu ne peut ni
+joindre le réseau, ni accéder au parent, au stockage ou aux données
+Pwavron. Les liens vers d'autres pages locales passent par le parent,
+qui ne sert que les pages construites par le moteur.
+
+Deux portes d'entrée, aucune duplication : le Gestionnaire de fichiers
+touche un HTML et l'ouvre par l'action `lire-site` du registre
+d'intégrations (menu contextuel aussi, retour au dossier, rechargement
+depuis le disque), et l'Éditeur sert le même moteur d'aperçu site pour
+le fichier en cours d'édition, ressources voisines relues dans le
+dossier d'origine, rechargement après enregistrement. Ce n'est pas un
+média : rien dans le Lecteur multimédia.

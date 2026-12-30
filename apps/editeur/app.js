@@ -13,6 +13,9 @@ import {
   echapperHtml, preparerSvgInline,
 } from "../../packages/editeur/apercu.js";
 import { lireDemandeInterApp } from "../../packages/integrations/index.js";
+import {
+  SANDBOX_SITE_LOCAL, construireSiteLocal, lireRessourceDepuisDossier,
+} from "../../packages/site-local/index.js";
 import { LIMITE_JS_MS, LIMITE_PYTHON_MS, codeWorkerJavascript } from "../../packages/editeur/execution.js";
 import {
   TAILLE_PYTHON, modulePythonTelecharge, supprimerModulePython, telechargerModulePython,
@@ -175,6 +178,7 @@ function majBarres() {
   $("diapo-precedente").hidden = !marp || toutes;
   $("diapo-suivante").hidden = !marp || toutes;
   $("presenter").hidden = !marp;
+  $("recharger-apercu").hidden = vue !== "apercu" || doc?.type !== "html";
   $("exporter-html").hidden = vue !== "apercu" || !type?.apercu;
   $("imprimer").hidden = vue !== "apercu" || !type?.apercu;
   $("diapo-info").hidden = !marp;
@@ -427,6 +431,7 @@ async function enregistrer() {
         doc.modifie = false;
         afficherOnglets(); majBarres(); sauverBrouillons();
         statut(`« ${doc.nom} » enregistré dans ${doc.source.racineNom ?? "le dossier d'origine"}.`);
+        if (vue === "apercu" && doc.type === "html") rendreApercu();
       }
     } else {
       await enregistrerSous();
@@ -496,6 +501,7 @@ function exporter() {
 // --- Aperçu ---
 const modulesApercu = {};
 let dernierApercuHtml = "";
+let pagesSiteApercu = {};
 let diapoCourante = 0; let diapoTotal = 0;
 
 async function rendreApercu() {
@@ -547,8 +553,25 @@ async function rendreApercu() {
       dernierApercuHtml = documentLatex(boite.innerHTML, baseCss, doc.nom);
       cadre.setAttribute("sandbox", "");
     } else if (doc.type === "html") {
-      dernierApercuHtml = doc.contenu;
-      cadre.setAttribute("sandbox", "allow-scripts");
+      // Aperçu site : même moteur partagé que « Lire le site » du
+      // Gestionnaire. Le contenu en cours d'édition fait foi pour la
+      // page, les CSS/JS/images/polices voisins sont relus dans le
+      // dossier d'origine ; réseau bloqué, cadre isolé.
+      const resultat = await construireSiteLocal({
+        nom: doc.nom,
+        html: doc.contenu,
+        baseSegments: [],
+        lireRessource: doc.source.parent
+          ? lireRessourceDepuisDossier(doc.source.parent) : null,
+      });
+      dernierApercuHtml = resultat.html;
+      pagesSiteApercu = resultat.pages;
+      cadre.setAttribute("sandbox", SANDBOX_SITE_LOCAL);
+      const problemes = [...resultat.manquantes.map((m) => `manquant : ${m}`),
+        ...resultat.bloquees];
+      statut(`Aperçu site local : ${resultat.ressources.length} ressource(s) du dossier intégrée(s), réseau bloqué, cadre isolé.`
+        + (doc.source.parent ? "" : " Fichier sans dossier d'origine : les ressources voisines sont introuvables.")
+        + (problemes.length ? ` Problèmes : ${problemes.join(" ; ")}` : ""));
     }
     cadre.srcdoc = dernierApercuHtml;
     if (doc.type === "latex") {
@@ -562,6 +585,12 @@ async function rendreApercu() {
 }
 
 globalThis.addEventListener?.("message", (evenement) => {
+  if (evenement.data?.type === "pwavron-site-page"
+      && evenement.source === $("apercu").contentWindow) {
+    const page = pagesSiteApercu[evenement.data.page];
+    if (page) $("apercu").srcdoc = page;
+    return;
+  }
   if (evenement.data?.type === "pwavron-marp") {
     diapoCourante = evenement.data.courante;
     diapoTotal = evenement.data.total;
@@ -805,6 +834,7 @@ function brancherBoutons() {
   }
   $("diapo-precedente").addEventListener("click", () => versDiapo("pwavron-marp-precedent"));
   $("diapo-suivante").addEventListener("click", () => versDiapo("pwavron-marp-suivant"));
+  $("recharger-apercu").addEventListener("click", () => rendreApercu());
   $("presenter").addEventListener("click", async () => {
     try { await $("zone-apercu").requestFullscreen(); }
     catch { statut("Plein écran refusé par le navigateur ; les boutons Diapositive restent utilisables.", true); }

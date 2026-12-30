@@ -5,14 +5,15 @@ import {
   lireDemandeInterApp, preparerDemandeInterApp,
 } from "../packages/integrations/index.js";
 
-test("registre inter-applications : actions selon type, futurs lecteurs honnêtes", () => {
+test("registre inter-applications : actions selon type, lecteur multimédia inclus", () => {
   declarerActionsIntegres();
   const ids = (entrees, options) => actionsPourEntrees(entrees, options).map((a) => a.id);
   assert.ok(ids([{ nom: "note.md", kind: "file" }]).includes("editer"));
   assert.ok(ids([{ nom: "note.md", kind: "file" }]).includes("convertir"));
   assert.ok(ids([{ nom: "photo.webp", kind: "file" }]).includes("convertir"));
-  assert.ok(!ids([{ nom: "photo.webp", kind: "file" }]).includes("voir-galerie"));
-  assert.ok(ids([{ nom: "photo.webp", kind: "file" }], { inclureIndisponibles: true }).includes("voir-galerie"));
+  assert.ok(ids([{ nom: "photo.webp", kind: "file" }]).includes("voir-galerie"));
+  assert.ok(ids([{ nom: "chanson.opus", kind: "file" }]).includes("lire-media"));
+  assert.ok(ids([{ nom: "film.mkv", kind: "file" }]).includes("lire-media"));
   assert.ok(ids([{ nom: "sauvegarde.7z", kind: "file" }]).includes("parcourir-archive"));
   assert.ok(ids([{ nom: "a.mp3", kind: "file" }, { nom: "b.opus", kind: "file" }]).includes("convertir"));
   assert.ok(!ids([{ nom: "a.md", kind: "file" }, { nom: "b.md", kind: "file" }]).includes("editer"));

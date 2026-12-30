@@ -303,8 +303,10 @@ function ouvrirEntree(entree) {
   }
   if (extensionArchive(entree.nom)) { parcourirArchive(entree); return; }
   const actions = actionsPourEntrees([entree]);
-  if (actions.some((action) => action.id === "editer")) {
-    lancerAction("editer", [entree]);
+  const actionOuverture = ["lire-site", "editer", "lire-media", "voir-galerie"]
+    .find((id) => actions.some((action) => action.id === id));
+  if (actionOuverture) {
+    lancerAction(actionOuverture, [entree]);
     return;
   }
   informations(entree, true);
@@ -323,7 +325,7 @@ async function informations(entree, sansLecteur = false) {
   lignes.push(["Emplacement", [racine.nom, ...entree.segments].join(" / ")]);
   const corps = `<dl>${lignes.map(([k, v]) => `<dt>${echapper(k)}</dt><dd>${echapper(v)}</dd>`).join("")}</dl>`
     + (sansLecteur
-      ? "<p>Ce type de fichier ne peut pas encore être lu directement : les fichiers texte et code s'ouvrent dans l'Éditeur, les archives se parcourent ici, et Convertir reste disponible dans le menu. Lecteur multimédia et galerie sont préparés dans le registre d'intégrations, pas encore construits.</p>"
+      ? "<p>Ce type de fichier ne peut pas encore être lu directement : texte et code s'ouvrent dans l'Éditeur, photos, audio et vidéo dans le Lecteur multimédia, un HTML se lit comme site local, les archives se parcourent ici, et Convertir reste disponible dans le menu.</p>"
       : "");
   await dialogue({ titre: "Informations", corps, ok: "Fermer", annuler: "Retour" });
 }
@@ -345,6 +347,9 @@ async function actionsEntree(entree) {
     if (cibles.length === 1 && actions.some((a) => a.id === "editer")) {
       bouton("ouvrir", "Ouvrir dans l’Éditeur");
     }
+    if (cibles.length === 1 && actions.some((a) => a.id === "lire-site")) bouton("lire-site", "Lire le site");
+    if (actions.some((a) => a.id === "lire-media")) bouton("lire-media", "Lire");
+    if (actions.some((a) => a.id === "voir-galerie")) bouton("voir-galerie", "Voir");
     if (actions.some((a) => a.id === "convertir")) bouton("convertir", "Convertir");
     if (cibles.length === 1 && extensionArchive(entree.nom)) {
       bouton("parcourir-archive", "Parcourir l’archive");
@@ -378,6 +383,9 @@ async function actionsEntree(entree) {
 async function executerAction(action, cibles) {
   try {
     if (action === "ouvrir") lancerAction("editer", cibles);
+    else if (action === "lire-site") lancerAction("lire-site", cibles);
+    else if (action === "lire-media") lancerAction("lire-media", cibles.filter((c) => c.kind === "file"));
+    else if (action === "voir-galerie") lancerAction("voir-galerie", cibles.filter((c) => c.kind === "file"));
     else if (action === "convertir") lancerAction("convertir", cibles.filter((c) => c.kind === "file"));
     else if (action === "parcourir-archive") await parcourirArchive(cibles[0]);
     else if (action === "extraire") await extraireCibles(cibles, "courant");

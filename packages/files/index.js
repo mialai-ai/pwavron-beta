@@ -67,8 +67,8 @@ export function formaterTaille(octets) {
 }
 
 const CATEGORIES = [
-  ["image", ["png", "jpg", "jpeg", "gif", "webp", "avif", "svg", "bmp", "ico", "heic"]],
-  ["audio", ["mp3", "ogg", "opus", "wav", "flac", "m4a", "aac", "mid", "midi"]],
+  ["image", ["png", "jpg", "jpeg", "gif", "webp", "avif", "svg", "bmp", "ico", "heic", "heif", "tiff", "tif"]],
+  ["audio", ["mp3", "ogg", "opus", "wav", "flac", "m4a", "aac", "weba", "mid", "midi"]],
   ["video", ["mp4", "webm", "mkv", "mov", "avi", "m4v"]],
   ["document", ["pdf", "odt", "docx", "doc", "rtf", "txt", "md", "ods", "xlsx", "odp", "pptx", "epub"]],
   ["code", ["js", "mjs", "ts", "html", "css", "json", "py", "java", "kt", "c", "h", "cpp", "rs", "go", "sh", "xml", "yml", "yaml", "toml"]],

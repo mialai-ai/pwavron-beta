@@ -96,18 +96,21 @@ export function declarerActionsIntegres() {
     url: "../gestionnaire-fichiers/", priorite: 5, interne: true,
     extensions: ["zip", "7z", "tar", "tgz", "gz", "rar"],
   });
-  // Points d'extension préparés, honnêtement indisponibles tant que les
-  // applications n'existent pas : le menu peut les annoncer sans promettre.
+  enregistrerActionInterApp({
+    id: "lire-site", app: "gestionnaire-fichiers", libelle: "Lire le site",
+    verbe: "lire le site", url: "../gestionnaire-fichiers/site.html", priorite: 8,
+    extensions: ["html", "htm"],
+  });
   enregistrerActionInterApp({
     id: "lire-media", app: "lecteur-multimedia", libelle: "Lire",
     verbe: "lire", url: "../lecteur-multimedia/", priorite: 15,
-    disponible: false, raisonIndisponible: "Lecteur multimédia à venir",
+    accepterPlusieurs: true,
     categories: ["audio", "video"],
   });
   enregistrerActionInterApp({
-    id: "voir-galerie", app: "galerie", libelle: "Voir dans la Galerie",
-    verbe: "voir", url: "../galerie/", priorite: 15,
-    disponible: false, raisonIndisponible: "Galerie à venir",
+    id: "voir-galerie", app: "lecteur-multimedia", libelle: "Voir",
+    verbe: "voir", url: "../lecteur-multimedia/", priorite: 15,
+    accepterPlusieurs: true,
     categories: ["image"],
   });
   return actionsEnregistrees();

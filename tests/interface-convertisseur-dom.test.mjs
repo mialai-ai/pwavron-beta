@@ -157,7 +157,7 @@ test("convertisseur : chaque bouton fonctionne, conversion JSON vers CSV réelle
 
   await import(new URL("../apps/convertisseur/app.js?dom-simule=1", import.meta.url));
   await attendre();
-  assert.match($("version").textContent, /0\.7\.0-beta\.1/);
+  assert.match($("version").textContent, /0\.8\.0-beta\.1/);
   assert.match($("catalogue").textContent, /Opus/);
   assert.match($("catalogue").textContent, /LibreOffice/);
   assert.match($("catalogue").textContent, /7z/);

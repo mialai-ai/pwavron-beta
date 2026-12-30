@@ -1,15 +1,15 @@
 // Service worker Éditeur bêta : coquille hors connexion.
 // Code original, aucune dépendance.
 
-const CACHE = "pwavron-beta-editeur-v6";
+const CACHE = "pwavron-beta-editeur-v7";
 const PREFIXE_CACHE = "pwavron-beta-editeur-";
 const CACHE_PYTHON = "pwavron-beta-python-314.0.8";
 const COQUILLE = [
   ".",
   "index.html",
-  "styles.css?v=0.7.0-beta.1",
-  "app.js?v=0.7.0-beta.1",
-  "python-worker.js?v=0.7.0-beta.1",
+  "styles.css?v=0.8.0-beta.1",
+  "app.js?v=0.8.0-beta.1",
+  "python-worker.js?v=0.8.0-beta.1",
   "manifest.webmanifest",
   "assets/logo-editeur.png",
   "assets/icon-192.png",
@@ -23,6 +23,8 @@ const COQUILLE = [
   "../../packages/editeur/apercu.js",
   "../../packages/editeur/execution.js",
   "../../packages/python/index.js",
+  "../../packages/site-local/index.js",
+  "../../packages/convertisseur/catalogue.js",
   // CodeMirror est précaché : c'est le cœur de l'application. Les moteurs
   // d'aperçu (Markdown, Marp, LaTeX) et le module Python ne le sont
   // jamais : cache d'abord seulement après premier usage explicite.

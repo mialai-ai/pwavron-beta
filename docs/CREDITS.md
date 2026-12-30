@@ -191,3 +191,20 @@ registre npm pour ces versions exactes.
 - TAR, TAR.GZ et GZIP : code Pwavron et CompressionStream du
   navigateur, aucune brique tierce, pas de mot de passe dans ces
   formats.
+
+## Lecteur multimédia
+
+- **Snae Player** (minht11/local-music-pwa, MIT) — audité le 2026-12-30
+  comme piste audio, mais non repris : application SvelteKit/Tailwind
+  complète, compteur de visites GoatCounter à retirer, copie des fichiers
+  dans IndexedDB hors Chrome, et aucun socle fichiers, intégrations, photo
+  ou vidéo Pwavron. Aucun code ni asset de Snae Player n'est utilisé ;
+  l'interface et la logique média (`packages/media`) sont originales.
+- **Fossify Galerie, Booming Music, VLC** — inspirations fonctionnelles
+  seulement, à la demande de Miai. Aucun code ni asset repris, projet
+  indépendant non affilié.
+- Moteurs partagés déjà épinglés ci-dessus, sans duplication : ImageMagick
+  via magick-wasm pour HEIC/TIFF, Mediabunny pour MKV et codecs selon
+  l'appareil, zip.js et 7z-wasm pour les médias dans les archives.
+  Modules optionnels jamais précachés, caches partagés avec le
+  Convertisseur et le Gestionnaire de fichiers.

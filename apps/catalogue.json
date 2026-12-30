@@ -47,17 +47,12 @@
     },
     {
       "compatibilite": "chrome-renforce",
-      "description": "Lecteur audio local, playlists et paroles.",
-      "id": "musique",
-      "nom": "Musique",
-      "statut": "prevue"
-    },
-    {
-      "compatibilite": "chrome-renforce",
-      "description": "Photos et vidéos locales.",
-      "id": "galerie",
-      "nom": "Galerie",
-      "statut": "prevue"
+      "description": "Photos, audio et vidéo locaux, playlists, paroles, sous-titres et archives.",
+      "id": "lecteur-multimedia",
+      "nom": "Lecteur multimédia",
+      "statut": "disponible",
+      "lien": "apps/lecteur-multimedia/",
+      "icone": "apps/lecteur-multimedia/assets/logo-lecteur-multimedia.png"
     },
     {
       "compatibilite": "universelle",

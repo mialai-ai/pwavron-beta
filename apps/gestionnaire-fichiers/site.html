@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b12">
+  <meta name="description" content="Lecture d'un site local : HTML, CSS, JS, images et polices du dossier, sans réseau, cadre isolé.">
+  <title>Lire le site — Pwavron Bêta</title>
+  <link rel="icon" href="assets/logo-gestionnaire-fichiers.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="site.css?v=0.8.0-beta.1">
+</head>
+<body>
+  <header class="entete">
+    <button type="button" id="retour" class="bouton-icone" aria-label="Retour au Gestionnaire de fichiers" title="Retour au Gestionnaire de fichiers">←</button>
+    <img class="logo-app" src="assets/logo-gestionnaire-fichiers.png" alt="" width="34" height="34">
+    <div class="titres">
+      <h1 id="titre">Lire le site</h1>
+      <p><span class="badge-beta">Bêta</span> <span id="version"></span></p>
+    </div>
+    <button type="button" id="recharger" aria-label="Recharger le site depuis le dossier" title="Recharger le site depuis le dossier">↻ Recharger</button>
+    <button type="button" id="problemes-bouton" aria-expanded="false" hidden>Problèmes</button>
+  </header>
+  <p id="statut" role="status" aria-live="polite"></p>
+  <section id="problemes" hidden aria-label="Ressources manquantes ou bloquées"></section>
+  <button type="button" id="autoriser" hidden>Autoriser le dossier</button>
+  <main>
+    <iframe id="cadre" title="Site local lu en cadre isolé" sandbox="allow-scripts"></iframe>
+  </main>
+  <footer>
+    <p>Site lu en local, sans réseau : ressources externes bloquées, cadre isolé sans accès aux données Pwavron.</p>
+    <p>Attention : Code généré par IA</p>
+  </footer>
+  <script type="module" src="site.js?v=0.8.0-beta.1"></script>
+</body>
+</html>
