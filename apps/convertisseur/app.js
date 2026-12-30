@@ -8,7 +8,7 @@ import {
   normaliserErreur, ouvrirEspaceInterne, relireDossierMemorise,
   resoudreDossier, resoudreEntree, validerNom,
 } from "../../packages/files/index.js";
-import { CLE_DEMANDE_INTER_APP, lireDemandeInterApp }
+import { CLE_DEMANDE_INTER_APP, lancerActionInterApp, lireDemandeInterApp }
   from "../../packages/integrations/index.js";
 import { brancherOuvertureSysteme } from "../../packages/integrations/ouverture-systeme.js";
 import { FORMATS, MODULES, MIME, extensionDe, formatDe, nomSortie, sortiesPour }
@@ -232,6 +232,27 @@ function afficherFile() {
       telecharger.addEventListener("click", () =>
         exporterFichier(element.resultat.blob, element.resultat.nom));
       droite.append(enregistrer, telecharger);
+    }
+    if (["Images", "Vidéo"].includes(element.format?.famille)) {
+      const editer = document.createElement("button");
+      editer.type = "button"; editer.textContent = "Éditer média";
+      editer.title = "Ouvrir dans l’Éditeur média";
+      editer.addEventListener("click", async () => {
+        try {
+          const interne = await ouvrirEspaceInterne();
+          const dossier = await interne.sousDossier("Media-edites", { creer: true });
+          const source = element.resultat
+            ? new File([element.resultat.blob], element.resultat.nom) : element.fichier;
+          let nom = source.name, n = 2;
+          while (await dossier.existe(nom)) nom = source.name.replace(/(\.[^.]+)?$/, ` (${n++})$1`);
+          await dossier.ecrireFichier(nom, source);
+          lancerActionInterApp("editer-media", [{ nom, kind: "file", segments: ["Media-edites", nom] }], {
+            source: "interne", racineNom: "Pwavron", pile: ["Media-edites"],
+            retour: { app: "convertisseur", url: "../convertisseur/", pile: [] },
+          });
+        } catch (erreur) { statut(normaliserErreur(erreur).message); }
+      });
+      droite.append(editer);
     }
     const retirer = document.createElement("button");
     retirer.type = "button";

@@ -12,17 +12,18 @@ Site bêta : https://mialai-ai.github.io/pwavron-beta/
 
 ## État actuel
 
-Version bêta `0.9.2-beta.1` : portail catalogue, socle commun et module fichiers/dossiers partagé, avec six applications :
+Version bêta `0.10.0-beta.1` : portail catalogue, socle commun et module fichiers/dossiers partagé, avec sept applications :
 
 - **Calculatrice** : simple en apparence, scientifique et formelle selon les options. Elle réutilise math.js et Nerdamer, épinglés et hébergés localement.
 - **Compagnon de musique** : métronome, accordeur au micro sur appui explicite et diapason sous forme de piano.
 - **Gestionnaire de fichiers** : vrai dossier sous Chrome ou espace interne, corbeille, appui long et clic droit, archives ZIP/7z/TAR/GZIP avec mots de passe en module optionnel ; les fichiers texte s'ouvrent dans l'Éditeur, photos, audio et vidéo dans le Lecteur multimédia, un HTML se lit comme site local (CSS, JS, images et polices du dossier, sans réseau, cadre isolé), et Convertir envoie la sélection au Convertisseur.
 - **Éditeur** : texte, code, Markdown, présentation Marp, LaTeX et site HTML local avec aperçu, exécution JavaScript isolée et module Python optionnel avec matplotlib, téléchargé sur demande.
 - **Convertisseur** : images, audio, vidéo, documents LibreOffice/Microsoft/PDF, données et archives ZIP/7z/TAR/GZIP avec mots de passe, convertis en local ; chargement et enregistrement depuis le Gestionnaire de fichiers, moteurs lourds en modules optionnels téléchargés sur demande.
+- **Éditeur média** : image, vidéo légère, GIF, WebP animé et APNG, esprit Image Toolbox ; 102 filtres, dessin et annotation, recadrage, assemblage, collage, photomosaïque, palette, filigranes, EXIF, codes-barres, stéganographie, PDF images, traitement par lots et vidéo découper/recadrer/vitesse/audio/sous-titres/planche contact. IA et OCR reportés honnêtement sans modèle libre audité.
 - **Lecteur multimédia** : photos, audio et vidéo locaux depuis le dossier du Gestionnaire, l'espace interne ou l'import ; albums, playlists, file d'attente, paroles, sous-titres, favoris et médias dans les archives, avec les mêmes modules optionnels partagés.
 
 Intégration système des applications installées : l'Éditeur, le Lecteur
-multimédia, le Convertisseur et le Gestionnaire de fichiers apparaissent
+multimédia, l'Éditeur média, le Convertisseur et le Gestionnaire de fichiers apparaissent
 dans « Ouvrir avec » pour leurs types de fichiers sur Chrome et Edge de
 bureau seulement (Chrome Android ignore l'association de fichiers des
 PWA), et dans le menu Partager d'Android après installation, fichiers,

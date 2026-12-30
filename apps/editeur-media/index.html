@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b12">
+  <meta name="description" content="Éditeur image, vidéo légère et GIF Pwavron bêta, local et hors connexion.">
+  <title>Éditeur média — Pwavron Bêta</title>
+  <link rel="icon" type="image/png" href="assets/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css?v=0.10.0-beta.1">
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="ligne-titre">
+      <a class="retour" href="../../index.html" aria-label="Retour au portail" title="Retour au portail">←</a>
+      <img class="logo-app" src="assets/logo-editeur-media.png" alt="Logo Éditeur média, poivron magenta reconnaissable, pinceau blanc, tige verte">
+      <div class="titre"><h1>Éditeur média <span class="badge">Bêta</span></h1><p class="version" id="version"></p></div>
+      <button type="button" class="bouton-icone" id="annuler" title="Annuler" aria-label="Annuler"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h9a7 7 0 0 1 0 14h-3"/></svg></button>
+      <button type="button" class="bouton-icone" id="retablir" title="Rétablir" aria-label="Rétablir"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9h-9a7 7 0 0 0 0 14h3"/></svg></button>
+      <button type="button" class="bouton-icone" id="modules-bouton" aria-pressed="false" title="Modules optionnels" aria-label="Modules optionnels"><svg viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Zm-9 8 9 5 9-5M3 16l9 5 9-5"/></svg></button>
+    </div>
+    <div class="barre-outils" role="toolbar" aria-label="Fichiers">
+      <button type="button" id="ouvrir"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg><span>Ouvrir</span></button>
+      <button type="button" id="nouveau"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Nouveau</span></button>
+      <button type="button" id="enregistrer"><svg viewBox="0 0 24 24"><path d="M5 3h12l4 4v14H5Z M8 3v6h8V3M8 21v-7h8v7"/></svg><span>Enregistrer</span></button>
+      <button type="button" id="convertir"><svg viewBox="0 0 24 24"><path d="M4 7h13m0 0-3-3m3 3-3 3M20 17H7m0 0 3-3m-3 3 3 3"/></svg><span>Convertir</span></button>
+      <a id="retour-source" class="bouton-lien" href="../gestionnaire-fichiers/" hidden>Retour</a>
+    </div>
+    <div class="ligne-recherche">
+      <label class="recherche"><span class="sr">Rechercher un outil</span><input type="search" id="recherche-outil" placeholder="Rechercher un outil…"></label>
+      <button type="button" id="avant-apres" aria-pressed="false" title="Comparer avant et après" aria-label="Comparer avant et après">Avant/après</button>
+    </div>
+    <p class="statut" id="statut" role="status">Ouvre une image, un GIF ou une vidéo.</p>
+    <div class="progression" id="progression-zone" hidden><progress id="progression" max="100" value="0"></progress><button type="button" id="annuler-tache">Annuler la tâche</button></div>
+  </header>
+
+  <main>
+    <section class="scene" id="scene" aria-label="Aperçu du média">
+      <div class="vide" id="vide"><strong>Image, vidéo légère, GIF et animation</strong><span>Retouche locale, sans envoi.</span></div>
+      <canvas id="toile" hidden></canvas>
+      <video id="video" controls playsinline preload="metadata" hidden></video>
+      <img id="animation" alt="Animation ouverte" hidden>
+      <div class="comparaison" id="comparaison" hidden><span>Original</span><input type="range" id="comparaison-curseur" min="0" max="100" value="50" aria-label="Curseur avant après"></div>
+    </section>
+    <section class="fichiers" aria-label="Fichiers ouverts">
+      <div class="fichiers-entete"><strong id="fichiers-info">Aucun fichier</strong><button type="button" id="tout-selectionner">Tout</button><button type="button" id="vider">Vider</button></div>
+      <div id="liste-fichiers" class="liste-fichiers"></div>
+    </section>
+    <nav class="familles" id="familles" aria-label="Familles d’outils"></nav>
+    <section class="outils" id="outils" aria-label="Catalogue des outils"></section>
+  </main>
+
+  <section class="panneau" id="panneau-outil" hidden aria-label="Réglages de l’outil">
+    <div class="panneau-titre"><h2 id="outil-titre">Outil</h2><button type="button" class="bouton-icone" id="outil-fermer" title="Fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+    <p class="doux" id="outil-description"></p>
+    <div id="outil-reglages" class="reglages"></div>
+    <div id="outil-resultat" class="resultat" hidden></div>
+    <div class="dialogue-boutons">
+      <button type="button" id="outil-appliquer" class="principal">Appliquer</button>
+      <button type="button" id="outil-lot">Appliquer au lot</button>
+    </div>
+  </section>
+
+  <section class="panneau" id="panneau-modules" hidden aria-label="Modules optionnels">
+    <div class="panneau-titre"><h2>Modules partagés</h2><button type="button" class="bouton-icone" id="modules-fermer" title="Fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+    <p class="doux">Optionnels, poids et licence affichés, jamais précachés, aucun CDN.</p>
+    <div id="modules"></div>
+    <details class="credits"><summary>Crédits, inspirations et limites</summary><p id="credits-texte"></p></details>
+  </section>
+
+  <section class="panneau dialogue" id="dialogue" hidden role="dialog" aria-modal="true" aria-labelledby="dialogue-titre">
+    <h2 id="dialogue-titre"></h2><div id="dialogue-corps"></div>
+    <label id="dialogue-champ-zone" hidden><span id="dialogue-champ-libelle"></span><input id="dialogue-champ" type="text"></label>
+    <div class="dialogue-boutons" id="dialogue-boutons"></div>
+  </section>
+
+  <footer><p>Attention : Code généré par IA · sans pub, sans compte, sans serveur</p><button type="button" id="credits-bouton">Crédits</button></footer>
+</div>
+<input type="file" id="entree-fichiers" multiple hidden accept="image/*,video/*,.gif,.webp,.apng,.png,.jpg,.jpeg,.avif,.svg,.bmp,.ico,.heic,.heif,.tiff,.tif,.mp4,.m4v,.webm,.mkv,.mov,.pdf,.cube,.srt,.vtt,.mp3,.opus,.ogg,.wav,.flac,.m4a,.aac">
+<script type="module" src="app.js?v=0.10.0-beta.1"></script>
+</body>
+</html>

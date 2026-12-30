@@ -14,7 +14,7 @@ test("le canal est la bêta et les données sont cloisonnées", () => {
 test("le catalogue est valide et sans doublon", async () => {
   const brut = await readFile(new URL("../apps/catalogue.json", import.meta.url), "utf8");
   const { applications } = JSON.parse(brut);
-  assert.ok(applications.length >= 10);
+  assert.ok(applications.length >= 9);
   const ids = applications.map((application) => application.id);
   assert.equal(new Set(ids).size, ids.length);
   for (const application of applications) {

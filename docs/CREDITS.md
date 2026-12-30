@@ -208,3 +208,20 @@ registre npm pour ces versions exactes.
   l'appareil, zip.js et 7z-wasm pour les médias dans les archives.
   Modules optionnels jamais précachés, caches partagés avec le
   Convertisseur et le Gestionnaire de fichiers.
+
+## Éditeur média
+
+- **Image Toolbox** (T8RIN/ImageToolbox, Apache-2.0) — inspiration
+  fonctionnelle seulement, inventaire consulté le 2026-12-30 à la
+  demande de Miai. Aucun code, asset, filtre ou modèle repris ;
+  interface, catalogue et logique `packages/editeur-media` originaux,
+  projet indépendant non affilié.
+- Moteurs partagés déjà épinglés ci-dessus, sans duplication :
+  Mediabunny et encodeurs MP3/FLAC/AAC (MPL-2.0, 2 714 262 octets),
+  ImageMagick via magick-wasm (Apache-2.0, délégués LGPL,
+  15 981 774 octets), pdf-lib (MIT) et PDF.js (Apache-2.0,
+  2 358 536 octets). Modules optionnels jamais précachés, caches
+  partagés avec le Convertisseur, le Lecteur et le Gestionnaire.
+- Aucun modèle IA ni OCR intégré : fond automatique, visages,
+  upscale, débruitage, colorisation et OCR reportés faute de modèle
+  libre audité, poids et licence à afficher avant tout ajout.

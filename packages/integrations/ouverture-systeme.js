@@ -139,6 +139,19 @@ export const DECLARATIONS_SYSTEME = {
       "text/x-tex": [".tex"],
     },
   },
+  "editeur-media": {
+    texte: false,
+    accept: {
+      "image/png": [".png"], "image/jpeg": [".jpg", ".jpeg"],
+      "image/gif": [".gif"], "image/webp": [".webp"], "image/avif": [".avif"],
+      "image/svg+xml": [".svg"], "image/bmp": [".bmp"], "image/x-icon": [".ico"],
+      "image/heic": [".heic"], "image/heif": [".heif"],
+      "image/tiff": [".tiff", ".tif"], "image/apng": [".apng"],
+      "video/mp4": [".mp4", ".m4v"], "video/webm": [".webm"],
+      "video/x-matroska": [".mkv"], "video/quicktime": [".mov"],
+      "application/pdf": [".pdf"],
+    },
+  },
   "gestionnaire-fichiers": {
     texte: false,
     accept: {

@@ -7,17 +7,17 @@
 importScripts("../../packages/integrations/partage-sw.js");
 self.PwavronPartageSW.brancherPartageSysteme("gestionnaire-fichiers", ["zip", "7z", "rar", "tar", "gz", "tgz"]);
 
-const CACHE = "pwavron-beta-gestionnaire-fichiers-v12";
+const CACHE = "pwavron-beta-gestionnaire-fichiers-v13";
 const PREFIXE_CACHE = "pwavron-beta-gestionnaire-fichiers-";
 const CACHE_ARCHIVES = "pwavron-beta-archives-zip2.31.0-7z1.2.0";
 const COQUILLE = [
   ".",
   "index.html",
   "site.html",
-  "site.css?v=0.9.2-beta.1",
-  "site.js?v=0.9.2-beta.1",
-  "styles.css?v=0.9.2-beta.1",
-  "app.js?v=0.9.2-beta.1",
+  "site.css?v=0.10.0-beta.1",
+  "site.js?v=0.10.0-beta.1",
+  "styles.css?v=0.10.0-beta.1",
+  "app.js?v=0.10.0-beta.1",
   "manifest.webmanifest",
   "assets/logo-gestionnaire-fichiers.png",
   "assets/icon-192.png",

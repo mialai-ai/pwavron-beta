@@ -283,6 +283,7 @@ function afficherSelection() {
   $("sel-extraire").hidden = !vueArchive;
   $("sel-convertir").hidden = Boolean(vueArchive);
   $("sel-archiver").hidden = Boolean(vueArchive);
+  $("sel-editer-media").hidden = Boolean(vueArchive);
   $("selection-info").textContent = selection.size
     ? `${selection.size} élément${selection.size > 1 ? "s" : ""} sélectionné${selection.size > 1 ? "s" : ""}`
     : "";
@@ -478,6 +479,7 @@ async function actionsEntree(entree) {
     if (cibles.length === 1 && actions.some((a) => a.id === "lire-site")) bouton("lire-site", "Lire le site");
     if (actions.some((a) => a.id === "lire-media")) bouton("lire-media", "Lire");
     if (actions.some((a) => a.id === "voir-galerie")) bouton("voir-galerie", "Voir");
+    if (actions.some((a) => a.id === "editer-media")) bouton("editer-media", "Éditer le média");
     if (actions.some((a) => a.id === "convertir")) bouton("convertir", "Convertir");
     if (cibles.length === 1 && extensionArchive(entree.nom)) {
       bouton("parcourir-archive", "Parcourir l’archive");
@@ -514,6 +516,7 @@ async function executerAction(action, cibles) {
     else if (action === "lire-site") lancerAction("lire-site", cibles);
     else if (action === "lire-media") lancerAction("lire-media", cibles.filter((c) => c.kind === "file"));
     else if (action === "voir-galerie") lancerAction("voir-galerie", cibles.filter((c) => c.kind === "file"));
+    else if (action === "editer-media") lancerAction("editer-media", cibles.filter((c) => c.kind === "file"));
     else if (action === "convertir") lancerAction("convertir", cibles.filter((c) => c.kind === "file"));
     else if (action === "parcourir-archive") await parcourirArchive(cibles[0]);
     else if (action === "extraire") await extraireCibles(cibles, "courant");
@@ -1050,6 +1053,7 @@ $("vue").addEventListener("click", () => {
 afficherVue();
 const ciblesSelection = () => entrees.filter((entree) => selection.has(entree.nom));
 $("sel-convertir").addEventListener("click", () => executerAction("convertir", ciblesSelection()));
+$("sel-editer-media").addEventListener("click", () => executerAction("editer-media", ciblesSelection()));
 $("sel-archiver").addEventListener("click", () => executerAction("creer-archive", ciblesSelection()));
 $("sel-extraire").addEventListener("click", () => executerAction("extraire", ciblesSelection()));
 $("module-archives").addEventListener("click", () => gererModuleArchives().catch(signaler));

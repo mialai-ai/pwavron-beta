@@ -1,0 +1,146 @@
+{
+  "background_color": "#0b0b12",
+  "description": "Éditeur image, vidéo légère, GIF et animation. Sans serveur, hors connexion.",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "assets/icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "assets/icon-512.png",
+      "type": "image/png"
+    }
+  ],
+  "lang": "fr",
+  "name": "Éditeur média — Pwavron Bêta",
+  "scope": ".",
+  "short_name": "Média β",
+  "start_url": ".",
+  "theme_color": "#0b0b12",
+  "file_handlers": [
+    {
+      "action": "./",
+      "accept": {
+        "image/png": [
+          ".png"
+        ],
+        "image/jpeg": [
+          ".jpg",
+          ".jpeg"
+        ],
+        "image/gif": [
+          ".gif"
+        ],
+        "image/webp": [
+          ".webp"
+        ],
+        "image/avif": [
+          ".avif"
+        ],
+        "image/svg+xml": [
+          ".svg"
+        ],
+        "image/bmp": [
+          ".bmp"
+        ],
+        "image/x-icon": [
+          ".ico"
+        ],
+        "image/heic": [
+          ".heic"
+        ],
+        "image/heif": [
+          ".heif"
+        ],
+        "image/tiff": [
+          ".tiff",
+          ".tif"
+        ],
+        "image/apng": [
+          ".apng"
+        ],
+        "video/mp4": [
+          ".mp4",
+          ".m4v"
+        ],
+        "video/webm": [
+          ".webm"
+        ],
+        "video/x-matroska": [
+          ".mkv"
+        ],
+        "video/quicktime": [
+          ".mov"
+        ],
+        "application/pdf": [
+          ".pdf"
+        ]
+      },
+      "icons": [
+        {
+          "src": "assets/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ],
+      "launch_type": "single-client"
+    }
+  ],
+  "share_target": {
+    "action": "partage",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "files": [
+        {
+          "name": "fichiers",
+          "accept": [
+            "image/png",
+            "image/jpeg",
+            "image/gif",
+            "image/webp",
+            "image/avif",
+            "image/svg+xml",
+            "image/bmp",
+            "image/x-icon",
+            "image/heic",
+            "image/heif",
+            "image/tiff",
+            "image/apng",
+            "video/mp4",
+            "video/webm",
+            "video/x-matroska",
+            "video/quicktime",
+            "application/pdf",
+            ".png",
+            ".jpg",
+            ".jpeg",
+            ".gif",
+            ".webp",
+            ".avif",
+            ".svg",
+            ".bmp",
+            ".ico",
+            ".heic",
+            ".heif",
+            ".tiff",
+            ".tif",
+            ".apng",
+            ".mp4",
+            ".m4v",
+            ".webm",
+            ".mkv",
+            ".mov",
+            ".pdf"
+          ]
+        }
+      ]
+    }
+  },
+  "id": "./"
+}

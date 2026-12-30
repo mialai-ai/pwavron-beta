@@ -55,18 +55,13 @@
       "icone": "apps/lecteur-multimedia/assets/logo-lecteur-multimedia.png"
     },
     {
-      "compatibilite": "universelle",
-      "description": "Dessin, retouche et compression d'images.",
-      "id": "image",
-      "nom": "Éditeur d'image",
-      "statut": "prevue"
-    },
-    {
       "compatibilite": "chrome-renforce",
-      "description": "Découper, assembler, ajouter du texte.",
-      "id": "video",
-      "nom": "Éditeur vidéo léger",
-      "statut": "prevue"
+      "description": "Image, vidéo légère, GIF et animation : filtres, dessin, assemblage, filigranes, EXIF, codes et outils par lots.",
+      "id": "editeur-media",
+      "nom": "Éditeur média",
+      "statut": "disponible",
+      "lien": "apps/editeur-media/",
+      "icone": "apps/editeur-media/assets/logo-editeur-media.png"
     },
     {
       "compatibilite": "universelle",

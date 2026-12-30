@@ -102,6 +102,12 @@ export function declarerActionsIntegres() {
     extensions: ["html", "htm"],
   });
   enregistrerActionInterApp({
+    id: "editer-media", app: "editeur-media", libelle: "Éditer le média",
+    verbe: "éditer le média", url: "../editeur-media/", priorite: 12,
+    accepterPlusieurs: true, categories: ["image", "video"],
+    extensions: ["gif", "apng", "pdf"],
+  });
+  enregistrerActionInterApp({
     id: "lire-media", app: "lecteur-multimedia", libelle: "Lire",
     verbe: "lire", url: "../lecteur-multimedia/", priorite: 15,
     accepterPlusieurs: true,

@@ -701,7 +701,7 @@ async function ajouterAPlaylist(items) {
   sauvegarder(); afficher();
   statut(`${audios.length} titre(s) ajouté(s) à « ${nom} ».`);
 }
-async function convertirItems(items) {
+async function convertirItems(items, action = "convertir") {
   const fichiers = items.filter((i) => i.type !== "archive");
   if (!fichiers.length) { statut("Rien à convertir dans la sélection."); return; }
   try {
@@ -726,7 +726,7 @@ async function convertirItems(items) {
         source = "interne";
       }
     }
-    lancerActionInterApp("convertir", entrees, {
+    lancerActionInterApp(action, entrees, {
       source, racineNom: racine?.nom ?? "Espace interne", pile: [],
       retour: { app: "lecteur-multimedia", url: "../lecteur-multimedia/", pile: [] },
     });
@@ -780,6 +780,7 @@ async function menuMedia(item) {
   ajouter("infos", "Informations");
   ajouter("partager", "Partager");
   ajouter("exporter", "Exporter");
+  if (["photo", "video"].includes(item.type)) ajouter("editer-media", "Éditer le média");
   if (item.type !== "archive") ajouter("convertir", "Convertir");
   ajouter("supprimer", "Mettre à la corbeille", true);
   ajouter("fermer", "Fermer");
@@ -799,6 +800,7 @@ async function menuMedia(item) {
     } else if (choix.action === "infos") await informationsItem(item);
     else if (choix.action === "partager") await partagerItem(item);
     else if (choix.action === "exporter") await exporterItem(item);
+    else if (choix.action === "editer-media") await convertirItems([item], "editer-media");
     else if (choix.action === "convertir") await convertirItems([item]);
     else if (choix.action === "supprimer") await supprimerItems([item]);
   } catch (erreur) { signaler(erreur); }

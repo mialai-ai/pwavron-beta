@@ -12,6 +12,7 @@ packages/files/                  Accès fichiers et dossiers, replis
 packages/storage/                Données locales cloisonnées par canal
 packages/modules/                Registre des modules optionnels
 packages/media/                  Logique média partagée du Lecteur multimédia
+packages/editeur-media/          Filtres et logique pure de l’Éditeur média
 packages/calcul/                 Intégration des moteurs de calcul tiers épinglés
 packages/musique/                Logique musicale et détection de hauteur épinglée
 packages/editeur/                Types, aperçus, exécution et moteurs épinglés de l'Éditeur
@@ -22,6 +23,7 @@ apps/gestionnaire-fichiers/      Troisième application : gestionnaire de fichie
 apps/editeur/                    Quatrième application : éditeur texte, code, Markdown, Marp, LaTeX
 apps/convertisseur/              Cinquième application : conversion locale multiformats
 apps/lecteur-multimedia/         Sixième application : photos, audio et vidéo locaux
+apps/editeur-media/              Septième application : image, vidéo légère, GIF et animation
 tools/build.mjs                  Construction du site statique
 tests/                           Tests de structure
 docs/                            Règles du projet et architecture
@@ -357,3 +359,41 @@ depuis le disque), et l'Éditeur sert le même moteur d'aperçu site pour
 le fichier en cours d'édition, ressources voisines relues dans le
 dossier d'origine, rechargement après enregistrement. Ce n'est pas un
 média : rien dans le Lecteur multimédia.
+
+## Éditeur média (`apps/editeur-media`, `packages/editeur-media`)
+
+Image, vidéo légère, GIF, WebP animé et APNG en local, esprit Image
+Toolbox à la demande de Miai : inspiration fonctionnelle seulement,
+aucun code ni asset repris d'Image Toolbox (Apache-2.0), projet
+indépendant non affilié. Catalogue d'outils cherchable par familles,
+crédits en sous-menu, aucun texte permanent long.
+
+Image : 102 filtres paramétrables et chaînes partageables, réglages,
+courbes et histogramme, LUT .cube, dessin et annotation, formes,
+texte et stickers, lasso et masques manuels, recadrage, taille,
+compression et profils, assemblage, grille, collage, photomosaïque,
+comparaison, palette et pipette, dégradés, filigranes,
+stéganographie LSB, EXIF, codes-barres, Base64, ASCII art,
+générateurs, chiffrement AES-GCM local, traitement par lots.
+Animation : images vers GIF/WebP/APNG, décomposition, fusion et
+conversion. PDF : images vers PDF et pages vers images par le module
+PDF partagé. Vidéo : découper, diviser, vitesse, inverser et boucler
+en clips courts, recadrer, redimensionner, compresser, rotation,
+filtres, audio extraire/couper/remplacer, silences de début et fin,
+filigrane, sous-titres incrustés et piste WebVTT, images, planche
+contact, GIF, assemblage, collage, fondu, superposition et image
+figée, par Mediabunny partagé. Limites codecs et mémoire affichées ;
+les assemblages par images sont courts et sans audio.
+
+Intégrations : action `editer-media` depuis Gestionnaire, Lecteur et
+Convertisseur, retour conservé, enregistrement dossier d'origine sans
+écrasement silencieux, conversion depuis l'éditeur, `file_handlers`
+bureau et `share_target` Android image, vidéo et PDF. Modules lourds
+partagés existants réutilisés, jamais précachés, aucun CDN.
+
+Reporté honnêtement : suppression de fond automatique, masquage de
+visages automatique, upscale, débruitage, colorisation et OCR,
+faute de modèle ou moteur libre léger audité ; versions manuelles au
+lasso et au flou disponibles. Génération QR non incluse, lecture QR
+selon `BarcodeDetector` du navigateur ; Code 39 et EAN-13 créés.
+JXL non intégré faute de moteur libre propre dans les modules actuels.
