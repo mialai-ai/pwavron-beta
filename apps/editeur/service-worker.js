@@ -1,15 +1,21 @@
 // Service worker Éditeur bêta : coquille hors connexion.
 // Code original, aucune dépendance.
 
-const CACHE = "pwavron-beta-editeur-v7";
+// Partage système (menu Partager Android) : interception locale du
+// POST share_target, dépôt cloisonné, redirection sans contenu dans
+// l'URL. « Ouvrir avec » (file_handlers) est bureau seulement.
+importScripts("../../packages/integrations/partage-sw.js");
+self.PwavronPartageSW.brancherPartageSysteme("editeur", ["txt", "text", "log", "ini", "cfg", "conf", "env", "gitignore", "ts", "tsx", "jsx", "java", "kt", "kts", "c", "h", "cpp", "cxx", "hpp", "cs", "rs", "go", "php", "rb", "pl", "lua", "r", "swift", "toml", "sql", "md", "markdown", "mdown", "tex", "latex", "sty", "cls", "bib", "py", "pyw", "js", "mjs", "cjs", "html", "htm", "xhtml", "css", "scss", "less", "json", "jsonc", "xml", "svg", "yml", "yaml", "sh", "bash", "zsh", "csv", "tsv"]);
+
+const CACHE = "pwavron-beta-editeur-v8";
 const PREFIXE_CACHE = "pwavron-beta-editeur-";
 const CACHE_PYTHON = "pwavron-beta-python-314.0.8";
 const COQUILLE = [
   ".",
   "index.html",
-  "styles.css?v=0.8.0-beta.1",
-  "app.js?v=0.8.0-beta.1",
-  "python-worker.js?v=0.8.0-beta.1",
+  "styles.css?v=0.9.0-beta.1",
+  "app.js?v=0.9.0-beta.1",
+  "python-worker.js?v=0.9.0-beta.1",
   "manifest.webmanifest",
   "assets/logo-editeur.png",
   "assets/icon-192.png",
@@ -19,6 +25,7 @@ const COQUILLE = [
   "../../packages/storage/index.js",
   "../../packages/files/index.js",
   "../../packages/integrations/index.js",
+  "../../packages/integrations/ouverture-systeme.js",
   "../../packages/editeur/types.js",
   "../../packages/editeur/apercu.js",
   "../../packages/editeur/execution.js",
@@ -113,6 +120,7 @@ self.addEventListener("activate", (evenement) => {
 self.addEventListener("fetch", (evenement) => {
   const url = new URL(evenement.request.url);
   if (evenement.request.method !== "GET" || url.origin !== self.location.origin) return;
+  if (/\/partage$/.test(url.pathname)) return; // géré par partage-sw.js
   evenement.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {

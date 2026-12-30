@@ -13,6 +13,7 @@ import {
   echapperHtml, preparerSvgInline,
 } from "../../packages/editeur/apercu.js";
 import { lireDemandeInterApp } from "../../packages/integrations/index.js";
+import { brancherOuvertureSysteme } from "../../packages/integrations/ouverture-systeme.js";
 import {
   SANDBOX_SITE_LOCAL, construireSiteLocal, lireRessourceDepuisDossier,
 } from "../../packages/site-local/index.js";
@@ -41,7 +42,11 @@ $("credits-texte").textContent =
   + "LaTeX.js 0.13.2 (MIT, polices CMU non embarquées), "
   + "Pyodide 314.0.8 (MPL-2.0, CPython 3.14.2) et matplotlib 3.10.8 "
   + "en module optionnel. Détail, poids et empreintes : docs/CREDITS.md du dépôt bêta. "
-  + "Code d'intégration Pwavron : AGPL-3.0-or-later.";
+  + "Code d'intégration Pwavron : AGPL-3.0-or-later."
+ + " Intégration système : « Ouvrir avec » sur Chrome et Edge de bureau "
+  + "seulement (Android l'ignore pour les PWA), menu Partager sur Android "
+  + "après installation ; une réinstallation peut être nécessaire après "
+  + "une mise à jour pour que le système écrive les nouvelles associations.";
 
 // --- Dialogue maison, même contrat que le Gestionnaire de fichiers ---
 function dialogue({ titre, corps = "", champ = null, ok = "Valider", annuler = "Annuler" }) {
@@ -931,5 +936,29 @@ $("retour-fichiers").addEventListener("click", async () => {
   location.href = $("retour-fichiers").dataset.url || "../gestionnaire-fichiers/";
 });
 
-demarrer();
+// « Ouvrir avec » (bureau) et Partager (Android) : consommateur
+// launchQueue enregistré dès le démarrage, fichiers livrés après la fin
+// du démarrage pour ne pas écraser les brouillons restaurés. Un HTML
+// reçu seul s'ouvre en document ; son aperçu reste dans le cadre isolé
+// existant, sans réseau ni accès aux données de la suite.
+let resoudrePret;
+const pretDemarrage = new Promise((resoudre) => { resoudrePret = resoudre; });
+brancherOuvertureSysteme("editeur", async ({ fichiers, titre, texte, url, source }) => {
+  await pretDemarrage;
+  for (const fichier of fichiers) {
+    nouveauDocument({
+      nom: fichier.name, contenu: await fichier.text(),
+      source: { kind: "importe" }, modifie: false,
+    });
+  }
+  if (texte || url) {
+    const contenu = [titre && `# ${titre}`, texte, url].filter(Boolean).join("\n\n") + "\n";
+    nouveauDocument({ nom: "partage.md", contenu, source: { kind: "importe" }, modifie: true });
+  }
+  statut(fichiers.length
+    ? `${fichiers.length} fichier(s) ouvert(s) depuis ${source === "partage" ? "le menu Partager" : "« Ouvrir avec »"}. Enregistrer écrira dans l'espace interne ou un dossier choisi, sans écrasement silencieux.`
+    : "Texte partagé ouvert en nouveau document.");
+}, { signaler: (message) => statut(message, true) });
+
+demarrer().finally(() => resoudrePret());
 enregistrerServiceWorker();

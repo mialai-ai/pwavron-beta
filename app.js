@@ -54,9 +54,13 @@ async function afficherCatalogue() {
 
 function afficherCapacites() {
   const capacites = capacitesFichiers();
-  document.getElementById("capacites").textContent = capacites.dossierDirect
+  document.getElementById("capacites").textContent = (capacites.dossierDirect
     ? "Accès direct aux dossiers disponible dans ce navigateur."
-    : "Accès direct aux dossiers indisponible ici : les applications utiliseront la sélection de fichiers.";
+    : "Accès direct aux dossiers indisponible ici : les applications utiliseront la sélection de fichiers.")
+    + " Applications installées : « Ouvrir avec » sur Chrome et Edge de bureau seulement"
+    + " (Android l'ignore pour les PWA), menu Partager sur Android après installation ;"
+    + " une réinstallation peut être nécessaire après une mise à jour pour que le"
+    + " système écrive les nouvelles associations.";
 }
 
 afficherCatalogue();

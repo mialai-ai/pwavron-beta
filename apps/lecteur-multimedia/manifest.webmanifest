@@ -1,1 +1,182 @@
-{"background_color": "#0b0b12", "description": "Lecteur multimédia : photos, audio et vidéo locaux. Sans serveur, hors connexion.", "display": "standalone", "icons": [{"purpose": "any", "sizes": "192x192", "src": "assets/icon-192.png", "type": "image/png"}, {"purpose": "any", "sizes": "512x512", "src": "assets/icon-512.png", "type": "image/png"}], "lang": "fr", "name": "Lecteur multimédia — Pwavron Bêta", "scope": ".", "short_name": "Médias β", "start_url": ".", "theme_color": "#0b0b12"}
+{
+  "background_color": "#0b0b12",
+  "description": "Lecteur multimédia : photos, audio et vidéo locaux. Sans serveur, hors connexion.",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "assets/icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "assets/icon-512.png",
+      "type": "image/png"
+    }
+  ],
+  "lang": "fr",
+  "name": "Lecteur multimédia — Pwavron Bêta",
+  "scope": ".",
+  "short_name": "Médias β",
+  "start_url": ".",
+  "theme_color": "#0b0b12",
+  "file_handlers": [
+    {
+      "action": "./",
+      "accept": {
+        "image/png": [
+          ".png"
+        ],
+        "image/jpeg": [
+          ".jpg",
+          ".jpeg"
+        ],
+        "image/gif": [
+          ".gif"
+        ],
+        "image/webp": [
+          ".webp"
+        ],
+        "image/avif": [
+          ".avif"
+        ],
+        "image/svg+xml": [
+          ".svg"
+        ],
+        "image/bmp": [
+          ".bmp"
+        ],
+        "image/x-icon": [
+          ".ico"
+        ],
+        "image/heic": [
+          ".heic"
+        ],
+        "image/heif": [
+          ".heif"
+        ],
+        "image/tiff": [
+          ".tiff",
+          ".tif"
+        ],
+        "audio/mpeg": [
+          ".mp3"
+        ],
+        "audio/ogg": [
+          ".ogg"
+        ],
+        "audio/opus": [
+          ".opus"
+        ],
+        "audio/wav": [
+          ".wav"
+        ],
+        "audio/flac": [
+          ".flac"
+        ],
+        "audio/mp4": [
+          ".m4a"
+        ],
+        "audio/aac": [
+          ".aac"
+        ],
+        "audio/webm": [
+          ".weba"
+        ],
+        "audio/midi": [
+          ".mid",
+          ".midi"
+        ],
+        "video/mp4": [
+          ".mp4",
+          ".m4v"
+        ],
+        "video/webm": [
+          ".webm"
+        ],
+        "video/x-matroska": [
+          ".mkv"
+        ],
+        "video/quicktime": [
+          ".mov"
+        ]
+      },
+      "icons": [
+        {
+          "src": "assets/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ],
+      "launch_type": "single-client"
+    }
+  ],
+  "share_target": {
+    "action": "partage",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "files": [
+        {
+          "name": "fichiers",
+          "accept": [
+            "image/png",
+            "image/jpeg",
+            "image/gif",
+            "image/webp",
+            "image/avif",
+            "image/svg+xml",
+            "image/bmp",
+            "image/x-icon",
+            "image/heic",
+            "image/heif",
+            "image/tiff",
+            "audio/mpeg",
+            "audio/ogg",
+            "audio/opus",
+            "audio/wav",
+            "audio/flac",
+            "audio/mp4",
+            "audio/aac",
+            "audio/webm",
+            "audio/midi",
+            "video/mp4",
+            "video/webm",
+            "video/x-matroska",
+            "video/quicktime",
+            ".png",
+            ".jpg",
+            ".jpeg",
+            ".gif",
+            ".webp",
+            ".avif",
+            ".svg",
+            ".bmp",
+            ".ico",
+            ".heic",
+            ".heif",
+            ".tiff",
+            ".tif",
+            ".mp3",
+            ".ogg",
+            ".opus",
+            ".wav",
+            ".flac",
+            ".m4a",
+            ".aac",
+            ".weba",
+            ".mid",
+            ".midi",
+            ".mp4",
+            ".m4v",
+            ".webm",
+            ".mkv",
+            ".mov"
+          ]
+        }
+      ]
+    }
+  }
+}

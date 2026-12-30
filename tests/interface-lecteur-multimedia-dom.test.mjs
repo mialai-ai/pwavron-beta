@@ -196,7 +196,7 @@ test("lecteur multimédia : chaque bouton fonctionne, photo audio vidéo réels"
 
   await import(new URL("../apps/lecteur-multimedia/app.js?dom-simule=1", import.meta.url));
   await attendre();
-  assert.match($("version").textContent, /0\.8\.0-beta\.1/);
+  assert.match($("version").textContent, /0\.9\.0-beta\.1/);
   // Demande du Gestionnaire : bibliothèque chargée, photo ouverte, retour visible.
   assert.equal($("retour-gestionnaire").hidden, false);
   assert.equal($("visionneuse-photo").hidden, false);

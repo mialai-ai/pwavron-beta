@@ -198,6 +198,49 @@ Interactions communes : boutons icônes vectorielles avec
 souris ouvrant le même menu contextuel que le bouton d'actions,
 sélection de l'entrée au passage.
 
+## Intégration système : « Ouvrir avec » et Partager
+
+Deux portes d'entrée du système d'exploitation vers les applications
+installées, déclarées dans `packages/integrations/ouverture-systeme.js`
+(source de vérité des types par application, vérifiée contre les
+manifestes et les service workers par
+`tests/ouverture-systeme.test.mjs`) :
+
+- `file_handlers` : association « Ouvrir avec » sur Chrome et Edge de
+  bureau seulement (Windows, macOS, Linux, ChromeOS). Chrome Android
+  ignore ce membre du manifeste : sur Android, une PWA ne peut pas
+  apparaître dans « Ouvrir avec ». Les fichiers arrivent par
+  `window.launchQueue`, consommé dès le démarrage de l'application.
+  Types déclarés, exactement ce que chaque application ouvre : Éditeur
+  texte, code, Markdown, LaTeX, Marp, HTML ; Lecteur multimédia photo,
+  audio, vidéo, GIF, SVG (pas AVI, non lu) ; Convertisseur les familles
+  de son catalogue ; Gestionnaire de fichiers archives ZIP, 7z, RAR,
+  TAR, GZIP.
+- `share_target` : menu Partager d'Android après installation. POST
+  multipart vers « partage » dans le scope de l'application, intercepté
+  localement par `packages/integrations/partage-sw.js` (script classique
+  chargé par `importScripts`, les service workers Pwavron n'étant pas
+  des modules). Validation des types, du nombre (50) et des tailles
+  (512 Mo par fichier et au total), noms assainis, dépôt dans le cache
+  cloisonné `pwavron-beta-partage-<application>`, redirection 303 avec
+  le seul drapeau `?partage=1` : aucun contenu ni nom de fichier dans
+  l'URL, aucun envoi réseau. L'application consomme le dépôt au
+  démarrage, charge les fichiers dans la bonne vue, puis supprime le
+  cache ; un partage non consommé périme après une heure. Texte et lien
+  partagés aussi vers l'Éditeur (nouveau document) et le Convertisseur
+  (fichier texte convertible).
+
+Réception par application : Éditeur en onglets, HTML seul lu comme
+document avec aperçu dans le cadre isolé existant ; Lecteur en mémoire,
+premier média ouvert dans sa vue ; Convertisseur déjà dans la file avec
+formats de sortie proposés ; Gestionnaire importé dans l'espace interne
+sans écrasement (nom suffixé si conflit, original intact), sélectionné
+puis parcouru. Les refus de type ou de taille sont nommés, jamais
+silencieux. Une réinstallation de l'application peut être nécessaire
+après un changement du manifeste pour que le système écrive la
+nouvelle association ; c'est dit dans chaque application et sur le
+portail.
+
 ## Archives (`packages/archives`)
 
 Moteur partagé par le Gestionnaire de fichiers et le Convertisseur,

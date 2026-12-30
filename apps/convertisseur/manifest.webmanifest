@@ -1,1 +1,306 @@
-{"background_color": "#0b0b12", "description": "Convertisseur : images, audio, vidéo, documents, données et archives convertis en local. Sans serveur, hors connexion.", "display": "standalone", "icons": [{"purpose": "any", "sizes": "192x192", "src": "assets/icon-192.png", "type": "image/png"}, {"purpose": "any", "sizes": "512x512", "src": "assets/icon-512.png", "type": "image/png"}], "lang": "fr", "name": "Convertisseur — Pwavron Bêta", "scope": ".", "short_name": "Convertisseur β", "start_url": ".", "theme_color": "#0b0b12"}
+{
+  "background_color": "#0b0b12",
+  "description": "Convertisseur : images, audio, vidéo, documents, données et archives convertis en local. Sans serveur, hors connexion.",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "assets/icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "assets/icon-512.png",
+      "type": "image/png"
+    }
+  ],
+  "lang": "fr",
+  "name": "Convertisseur — Pwavron Bêta",
+  "scope": ".",
+  "short_name": "Convertisseur β",
+  "start_url": ".",
+  "theme_color": "#0b0b12",
+  "file_handlers": [
+    {
+      "action": "./",
+      "accept": {
+        "image/png": [
+          ".png"
+        ],
+        "image/jpeg": [
+          ".jpg",
+          ".jpeg"
+        ],
+        "image/webp": [
+          ".webp"
+        ],
+        "image/avif": [
+          ".avif"
+        ],
+        "image/gif": [
+          ".gif"
+        ],
+        "image/bmp": [
+          ".bmp"
+        ],
+        "image/tiff": [
+          ".tiff",
+          ".tif"
+        ],
+        "image/x-icon": [
+          ".ico"
+        ],
+        "image/svg+xml": [
+          ".svg"
+        ],
+        "image/heic": [
+          ".heic"
+        ],
+        "image/heif": [
+          ".heif"
+        ],
+        "audio/mpeg": [
+          ".mp3"
+        ],
+        "audio/opus": [
+          ".opus"
+        ],
+        "audio/ogg": [
+          ".ogg"
+        ],
+        "audio/wav": [
+          ".wav"
+        ],
+        "audio/flac": [
+          ".flac"
+        ],
+        "audio/mp4": [
+          ".m4a"
+        ],
+        "audio/aac": [
+          ".aac"
+        ],
+        "audio/webm": [
+          ".weba"
+        ],
+        "video/mp4": [
+          ".mp4",
+          ".m4v"
+        ],
+        "video/webm": [
+          ".webm"
+        ],
+        "video/x-matroska": [
+          ".mkv"
+        ],
+        "video/quicktime": [
+          ".mov"
+        ],
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [
+          ".docx"
+        ],
+        "application/vnd.oasis.opendocument.text": [
+          ".odt"
+        ],
+        "application/rtf": [
+          ".rtf"
+        ],
+        "application/epub+zip": [
+          ".epub"
+        ],
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [
+          ".xlsx"
+        ],
+        "application/vnd.oasis.opendocument.spreadsheet": [
+          ".ods"
+        ],
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation": [
+          ".pptx"
+        ],
+        "application/vnd.oasis.opendocument.presentation": [
+          ".odp"
+        ],
+        "application/pdf": [
+          ".pdf"
+        ],
+        "application/json": [
+          ".json"
+        ],
+        "text/csv": [
+          ".csv"
+        ],
+        "text/tab-separated-values": [
+          ".tsv"
+        ],
+        "application/xml": [
+          ".xml"
+        ],
+        "application/yaml": [
+          ".yaml",
+          ".yml"
+        ],
+        "application/x-ndjson": [
+          ".ndjson"
+        ],
+        "application/zip": [
+          ".zip"
+        ],
+        "application/x-7z-compressed": [
+          ".7z"
+        ],
+        "application/vnd.rar": [
+          ".rar"
+        ],
+        "application/x-tar": [
+          ".tar"
+        ],
+        "application/gzip": [
+          ".gz",
+          ".tgz"
+        ],
+        "text/plain": [
+          ".txt"
+        ],
+        "text/markdown": [
+          ".md",
+          ".markdown"
+        ],
+        "text/html": [
+          ".html",
+          ".htm"
+        ],
+        "text/x-tex": [
+          ".tex"
+        ]
+      },
+      "icons": [
+        {
+          "src": "assets/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ],
+      "launch_type": "single-client"
+    }
+  ],
+  "share_target": {
+    "action": "partage",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "titre",
+      "text": "texte",
+      "url": "lien",
+      "files": [
+        {
+          "name": "fichiers",
+          "accept": [
+            "image/png",
+            "image/jpeg",
+            "image/webp",
+            "image/avif",
+            "image/gif",
+            "image/bmp",
+            "image/tiff",
+            "image/x-icon",
+            "image/svg+xml",
+            "image/heic",
+            "image/heif",
+            "audio/mpeg",
+            "audio/opus",
+            "audio/ogg",
+            "audio/wav",
+            "audio/flac",
+            "audio/mp4",
+            "audio/aac",
+            "audio/webm",
+            "video/mp4",
+            "video/webm",
+            "video/x-matroska",
+            "video/quicktime",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "application/vnd.oasis.opendocument.text",
+            "application/rtf",
+            "application/epub+zip",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "application/vnd.oasis.opendocument.spreadsheet",
+            "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            "application/vnd.oasis.opendocument.presentation",
+            "application/pdf",
+            "application/json",
+            "text/csv",
+            "text/tab-separated-values",
+            "application/xml",
+            "application/yaml",
+            "application/x-ndjson",
+            "application/zip",
+            "application/x-7z-compressed",
+            "application/vnd.rar",
+            "application/x-tar",
+            "application/gzip",
+            "text/plain",
+            "text/markdown",
+            "text/html",
+            "text/x-tex",
+            ".png",
+            ".jpg",
+            ".jpeg",
+            ".webp",
+            ".avif",
+            ".gif",
+            ".bmp",
+            ".tiff",
+            ".tif",
+            ".ico",
+            ".svg",
+            ".heic",
+            ".heif",
+            ".mp3",
+            ".opus",
+            ".ogg",
+            ".wav",
+            ".flac",
+            ".m4a",
+            ".aac",
+            ".weba",
+            ".mp4",
+            ".m4v",
+            ".webm",
+            ".mkv",
+            ".mov",
+            ".docx",
+            ".odt",
+            ".rtf",
+            ".epub",
+            ".xlsx",
+            ".ods",
+            ".pptx",
+            ".odp",
+            ".pdf",
+            ".json",
+            ".csv",
+            ".tsv",
+            ".xml",
+            ".yaml",
+            ".yml",
+            ".ndjson",
+            ".zip",
+            ".7z",
+            ".rar",
+            ".tar",
+            ".gz",
+            ".tgz",
+            ".txt",
+            ".md",
+            ".markdown",
+            ".html",
+            ".htm",
+            ".tex"
+          ]
+        }
+      ]
+    }
+  }
+}

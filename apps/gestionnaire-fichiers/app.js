@@ -12,6 +12,7 @@ import {
 import {
   actionsPourEntrees, declarerActionsIntegres, lancerActionInterApp,
 } from "../../packages/integrations/index.js";
+import { brancherOuvertureSysteme } from "../../packages/integrations/ouverture-systeme.js";
 
 const $ = (id) => document.getElementById(id);
 const stockage = creerStockage("gestionnaire-fichiers");
@@ -29,6 +30,7 @@ $("capacite").textContent = capacites.dossierDirect
   : "Ce navigateur ne permet pas d'ouvrir un vrai dossier de l'appareil (fonction Chrome). L'espace interne Pwavron et l'import de fichiers restent disponibles, sans faux semblant.";
 $("choisir-dossier").disabled = !capacites.dossierDirect;
 $("espace-interne").disabled = !capacites.espaceInterne;
+$("capacite").textContent += " Intégration système : « Ouvrir avec » une archive sur Chrome et Edge de bureau seulement (Android l'ignore pour les PWA), menu Partager sur Android après installation ; une réinstallation peut être nécessaire après une mise à jour pour que le système écrive les nouvelles associations.";
 
 let racine = null;          // DossierPwavron racine ouverte
 let pile = [];              // segments du dossier courant depuis la racine
@@ -953,5 +955,28 @@ $("sel-annuler").addEventListener("click", () => { selection.clear(); afficher()
   }
   await rafraichir();
 })();
+
+// « Ouvrir avec » (bureau) et Partager (Android) : l'archive reçue est
+// importée dans l'espace interne sans écrasement (nom suffixé si
+// conflit, original intact), sélectionnée, puis parcourue. Le module
+// archives reste optionnel : son téléchargement est proposé si besoin.
+brancherOuvertureSysteme("gestionnaire-fichiers", async ({ fichiers, source }) => {
+  const interne = await ouvrirEspaceInterne();
+  const avant = new Set((await interne.lister()).map((entree) => entree.nom));
+  await importerDans(interne, fichiers);
+  racine = interne;
+  pile = [];
+  vueArchive = null;
+  await rafraichir();
+  const importees = entrees.filter((entree) => !avant.has(entree.nom));
+  selection = new Set(importees.map((entree) => entree.nom));
+  afficher();
+  afficherSelection();
+  message(`${fichiers.length} archive(s) importée(s) dans l'espace interne depuis ${source === "partage" ? "le menu Partager" : "« Ouvrir avec »"}, sans écrasement.`);
+  if (importees.length) {
+    try { await parcourirArchive(importees[0]); }
+    catch (erreur) { signaler(erreur); }
+  }
+}, { signaler: (messageTexte) => message(messageTexte, true) });
 
 enregistrerServiceWorker();

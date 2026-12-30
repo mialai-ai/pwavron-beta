@@ -12,7 +12,7 @@ Site bêta : https://mialai-ai.github.io/pwavron-beta/
 
 ## État actuel
 
-Version bêta `0.8.0-beta.1` : portail catalogue, socle commun et module fichiers/dossiers partagé, avec six applications :
+Version bêta `0.9.0-beta.1` : portail catalogue, socle commun et module fichiers/dossiers partagé, avec six applications :
 
 - **Calculatrice** : simple en apparence, scientifique et formelle selon les options. Elle réutilise math.js et Nerdamer, épinglés et hébergés localement.
 - **Compagnon de musique** : métronome, accordeur au micro sur appui explicite et diapason sous forme de piano.
@@ -20,6 +20,16 @@ Version bêta `0.8.0-beta.1` : portail catalogue, socle commun et module fichier
 - **Éditeur** : texte, code, Markdown, présentation Marp, LaTeX et site HTML local avec aperçu, exécution JavaScript isolée et module Python optionnel avec matplotlib, téléchargé sur demande.
 - **Convertisseur** : images, audio, vidéo, documents LibreOffice/Microsoft/PDF, données et archives ZIP/7z/TAR/GZIP avec mots de passe, convertis en local ; chargement et enregistrement depuis le Gestionnaire de fichiers, moteurs lourds en modules optionnels téléchargés sur demande.
 - **Lecteur multimédia** : photos, audio et vidéo locaux depuis le dossier du Gestionnaire, l'espace interne ou l'import ; albums, playlists, file d'attente, paroles, sous-titres, favoris et médias dans les archives, avec les mêmes modules optionnels partagés.
+
+Intégration système des applications installées : l'Éditeur, le Lecteur
+multimédia, le Convertisseur et le Gestionnaire de fichiers apparaissent
+dans « Ouvrir avec » pour leurs types de fichiers sur Chrome et Edge de
+bureau seulement (Chrome Android ignore l'association de fichiers des
+PWA), et dans le menu Partager d'Android après installation, fichiers,
+texte et lien selon l'application. Une réinstallation peut être
+nécessaire après une mise à jour pour que le système écrive les
+nouvelles associations. Tout reste local : aucun fichier reçu n'est
+envoyé sur le réseau.
 
 Voir [docs/CREDITS.md](docs/CREDITS.md) pour les briques tierces et leurs licences.
 

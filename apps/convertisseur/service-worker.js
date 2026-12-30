@@ -1,15 +1,21 @@
 // Service worker Convertisseur bêta : coquille hors connexion.
 // Code original, aucune dépendance.
 
-const CACHE = "pwavron-beta-convertisseur-v4";
+// Partage système (menu Partager Android) : interception locale du
+// POST share_target, dépôt cloisonné, redirection sans contenu dans
+// l'URL. « Ouvrir avec » (file_handlers) est bureau seulement.
+importScripts("../../packages/integrations/partage-sw.js");
+self.PwavronPartageSW.brancherPartageSysteme("convertisseur", ["png", "jpg", "jpeg", "webp", "avif", "gif", "bmp", "tiff", "tif", "ico", "svg", "heic", "heif", "mp3", "opus", "ogg", "wav", "flac", "m4a", "aac", "weba", "mp4", "m4v", "webm", "mkv", "mov", "docx", "odt", "rtf", "epub", "xlsx", "ods", "pptx", "odp", "pdf", "json", "csv", "tsv", "xml", "yaml", "yml", "ndjson", "zip", "7z", "rar", "tar", "gz", "tgz", "txt", "md", "markdown", "html", "htm", "tex"]);
+
+const CACHE = "pwavron-beta-convertisseur-v5";
 const PREFIXE_CACHE = "pwavron-beta-convertisseur-";
 const CACHE_MODULES = "pwavron-beta-convertisseur-modules-v1";
 const CACHE_ARCHIVES = "pwavron-beta-archives-zip2.31.0-7z1.2.0";
 const COQUILLE = [
   ".",
   "index.html",
-  "styles.css?v=0.8.0-beta.1",
-  "app.js?v=0.8.0-beta.1",
+  "styles.css?v=0.9.0-beta.1",
+  "app.js?v=0.9.0-beta.1",
   "manifest.webmanifest",
   "assets/logo-convertisseur.png",
   "assets/icon-192.png",
@@ -19,6 +25,7 @@ const COQUILLE = [
   "../../packages/storage/index.js",
   "../../packages/files/index.js",
   "../../packages/integrations/index.js",
+  "../../packages/integrations/ouverture-systeme.js",
   "../../packages/archives/index.js",
   "../../packages/convertisseur/catalogue.js",
   "../../packages/convertisseur/conversions.js",
@@ -109,6 +116,7 @@ self.addEventListener("activate", (evenement) => {
 self.addEventListener("fetch", (evenement) => {
   const url = new URL(evenement.request.url);
   if (evenement.request.method !== "GET" || url.origin !== self.location.origin) return;
+  if (/\/partage$/.test(url.pathname)) return; // géré par partage-sw.js
   evenement.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {

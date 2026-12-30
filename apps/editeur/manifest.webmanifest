@@ -1,1 +1,228 @@
-{"background_color": "#0b0b12", "description": "Éditeur : texte, code, Markdown, Marp, LaTeX, aperçu et exécution Python et JavaScript en local. Sans serveur, hors connexion.", "display": "standalone", "icons": [{"purpose": "any", "sizes": "192x192", "src": "assets/icon-192.png", "type": "image/png"}, {"purpose": "any", "sizes": "512x512", "src": "assets/icon-512.png", "type": "image/png"}], "lang": "fr", "name": "Éditeur — Pwavron Bêta", "scope": ".", "short_name": "Éditeur β", "start_url": ".", "theme_color": "#0b0b12"}
+{
+  "background_color": "#0b0b12",
+  "description": "Éditeur : texte, code, Markdown, Marp, LaTeX, aperçu et exécution Python et JavaScript en local. Sans serveur, hors connexion.",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "assets/icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "assets/icon-512.png",
+      "type": "image/png"
+    }
+  ],
+  "lang": "fr",
+  "name": "Éditeur — Pwavron Bêta",
+  "scope": ".",
+  "short_name": "Éditeur β",
+  "start_url": ".",
+  "theme_color": "#0b0b12",
+  "file_handlers": [
+    {
+      "action": "./",
+      "accept": {
+        "text/plain": [
+          ".txt",
+          ".text",
+          ".log",
+          ".ini",
+          ".cfg",
+          ".conf",
+          ".env",
+          ".gitignore",
+          ".ts",
+          ".tsx",
+          ".jsx",
+          ".java",
+          ".kt",
+          ".kts",
+          ".c",
+          ".h",
+          ".cpp",
+          ".cxx",
+          ".hpp",
+          ".cs",
+          ".rs",
+          ".go",
+          ".php",
+          ".rb",
+          ".pl",
+          ".lua",
+          ".r",
+          ".swift",
+          ".toml",
+          ".sql"
+        ],
+        "text/markdown": [
+          ".md",
+          ".markdown",
+          ".mdown"
+        ],
+        "text/x-tex": [
+          ".tex",
+          ".latex",
+          ".sty",
+          ".cls",
+          ".bib"
+        ],
+        "text/x-python": [
+          ".py",
+          ".pyw"
+        ],
+        "text/javascript": [
+          ".js",
+          ".mjs",
+          ".cjs"
+        ],
+        "text/html": [
+          ".html",
+          ".htm"
+        ],
+        "application/xhtml+xml": [
+          ".xhtml"
+        ],
+        "text/css": [
+          ".css"
+        ],
+        "text/x-scss": [
+          ".scss"
+        ],
+        "text/x-less": [
+          ".less"
+        ],
+        "application/json": [
+          ".json",
+          ".jsonc"
+        ],
+        "application/xml": [
+          ".xml"
+        ],
+        "image/svg+xml": [
+          ".svg"
+        ],
+        "application/yaml": [
+          ".yml",
+          ".yaml"
+        ],
+        "text/x-shellscript": [
+          ".sh",
+          ".bash",
+          ".zsh"
+        ],
+        "text/csv": [
+          ".csv"
+        ],
+        "text/tab-separated-values": [
+          ".tsv"
+        ]
+      },
+      "icons": [
+        {
+          "src": "assets/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ],
+      "launch_type": "single-client"
+    }
+  ],
+  "share_target": {
+    "action": "partage",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "titre",
+      "text": "texte",
+      "url": "lien",
+      "files": [
+        {
+          "name": "fichiers",
+          "accept": [
+            "text/plain",
+            "text/markdown",
+            "text/x-tex",
+            "text/x-python",
+            "text/javascript",
+            "text/html",
+            "application/xhtml+xml",
+            "text/css",
+            "text/x-scss",
+            "text/x-less",
+            "application/json",
+            "application/xml",
+            "image/svg+xml",
+            "application/yaml",
+            "text/x-shellscript",
+            "text/csv",
+            "text/tab-separated-values",
+            ".txt",
+            ".text",
+            ".log",
+            ".ini",
+            ".cfg",
+            ".conf",
+            ".env",
+            ".gitignore",
+            ".ts",
+            ".tsx",
+            ".jsx",
+            ".java",
+            ".kt",
+            ".kts",
+            ".c",
+            ".h",
+            ".cpp",
+            ".cxx",
+            ".hpp",
+            ".cs",
+            ".rs",
+            ".go",
+            ".php",
+            ".rb",
+            ".pl",
+            ".lua",
+            ".r",
+            ".swift",
+            ".toml",
+            ".sql",
+            ".md",
+            ".markdown",
+            ".mdown",
+            ".tex",
+            ".latex",
+            ".sty",
+            ".cls",
+            ".bib",
+            ".py",
+            ".pyw",
+            ".js",
+            ".mjs",
+            ".cjs",
+            ".html",
+            ".htm",
+            ".xhtml",
+            ".css",
+            ".scss",
+            ".less",
+            ".json",
+            ".jsonc",
+            ".xml",
+            ".svg",
+            ".yml",
+            ".yaml",
+            ".sh",
+            ".bash",
+            ".zsh",
+            ".csv",
+            ".tsv"
+          ]
+        }
+      ]
+    }
+  }
+}

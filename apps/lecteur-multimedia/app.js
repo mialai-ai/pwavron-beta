@@ -13,6 +13,7 @@ import {
 import {
   lancerActionInterApp, lireDemandeInterApp,
 } from "../../packages/integrations/index.js";
+import { brancherOuvertureSysteme } from "../../packages/integrations/ouverture-systeme.js";
 import { MODULES } from "../../packages/convertisseur/catalogue.js";
 import {
   analyserExif, analyserLrc, analyserMetadonneesAudio, balayerBibliotheque,
@@ -38,7 +39,11 @@ $("credits-texte").textContent =
   + "HEIC/TIFF, Mediabunny (MPL-2.0) pour MKV et codecs selon l'appareil, zip.js (BSD-3-Clause) "
   + "et 7z-wasm (LGPL-2.1-or-later, RAR en lecture seulement) pour les archives. "
   + "Limites : pas d'accès à la photothèque système, codecs du navigateur seulement hors module "
-  + "média, pas d'équivalent VLC complet. Versions épinglées, hébergées localement, aucun CDN.";
+  + "média, pas d'équivalent VLC complet. Versions épinglées, hébergées localement, aucun CDN."
+ + " Intégration système : « Ouvrir avec » sur Chrome et Edge de bureau "
+  + "seulement (Android l'ignore pour les PWA), menu Partager sur Android "
+  + "après installation ; une réinstallation peut être nécessaire après "
+  + "une mise à jour pour que le système écrive les nouvelles associations.";
 
 let racine = null;
 let sourceBibliotheque = "aucune";
@@ -1419,6 +1424,18 @@ async function traiterDemande() {
 definirOnglet(["photo", "audio", "video", "tous"].includes(onglet) ? onglet : "photo");
 afficherFile();
 traiterDemande();
+
+// « Ouvrir avec » (bureau) et Partager (Android) : médias importés en
+// mémoire, premier média ouvert dans sa vue (photo, audio ou vidéo).
+brancherOuvertureSysteme("lecteur-multimedia", async ({ fichiers, source }) => {
+  await importerFichiers(fichiers);
+  const premier = medias[0];
+  if (premier) {
+    definirOnglet(premier.type === "archive" ? "tous" : premier.type);
+    ouvrirMedia(premier);
+  }
+  statut(`${fichiers.length} média(s) ouvert(s) depuis ${source === "partage" ? "le menu Partager" : "« Ouvrir avec »"}, en mémoire seulement. Rien n'a été envoyé.`);
+}, { signaler: (message) => statut(message) });
 
 if ("serviceWorker" in navigator) {
   import("../../packages/core/service-worker.js")

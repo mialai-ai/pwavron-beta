@@ -10,6 +10,7 @@ import {
 } from "../../packages/files/index.js";
 import { CLE_DEMANDE_INTER_APP, lireDemandeInterApp }
   from "../../packages/integrations/index.js";
+import { brancherOuvertureSysteme } from "../../packages/integrations/ouverture-systeme.js";
 import { FORMATS, MODULES, MIME, extensionDe, formatDe, nomSortie, sortiesPour }
   from "../../packages/convertisseur/catalogue.js";
 import * as C from "../../packages/convertisseur/conversions.js";
@@ -27,7 +28,11 @@ $("credits-texte").textContent =
   + "(Apache-2.0, délégués LGPL), pdf-lib (MIT), PDF.js (Apache-2.0), "
   + "fflate, PapaParse, js-yaml et nanotar (MIT), zip.js (BSD-3-Clause) "
   + "et 7z-wasm (LGPL-2.1-or-later, lecture RAR seulement). Versions épinglées, "
-  + "hébergées localement, aucun CDN. Détail dans docs/CREDITS.md du dépôt.";
+  + "hébergées localement, aucun CDN. Détail dans docs/CREDITS.md du dépôt."
+ + " Intégration système : « Ouvrir avec » sur Chrome et Edge de bureau "
+  + "seulement (Android l'ignore pour les PWA), menu Partager sur Android "
+  + "après installation ; une réinstallation peut être nécessaire après "
+  + "une mise à jour pour que le système écrive les nouvelles associations.";
 
 const file = []; // { fichier, sortie, etat, resultat, element... }
 let annulation = false;
@@ -884,6 +889,19 @@ $("convertir").addEventListener("click", async () => {
     statut(`${normaliserErreur(erreur).message} Touche « Fichiers » pour charger la sélection.`);
   }
 })();
+
+// « Ouvrir avec » (bureau) et Partager (Android) : fichiers déjà dans
+// la file, formats de sortie proposés selon le type. Un texte ou un lien
+// partagé devient un fichier texte convertible.
+brancherOuvertureSysteme("convertisseur", ({ fichiers, titre, texte, url, source }) => {
+  const aConvertir = [...fichiers];
+  if (texte || url) {
+    const contenu = [titre, texte, url].filter(Boolean).join("\n\n") + "\n";
+    aConvertir.push(new File([contenu], "partage.txt", { type: "text/plain" }));
+  }
+  ajouterFichiers(aConvertir);
+  statut(`${aConvertir.length} fichier(s) chargé(s) depuis ${source === "partage" ? "le menu Partager" : "« Ouvrir avec »"}. Choisis les formats de sortie puis Convertir.`);
+}, { signaler: (message) => statut(message) });
 
 if ("serviceWorker" in navigator) {
   import("../../packages/core/service-worker.js")
