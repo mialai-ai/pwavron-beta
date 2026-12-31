@@ -85,6 +85,13 @@ export function declarerActionsIntegres() {
     extensions: EXTENSIONS_TEXTE,
   });
   enregistrerActionInterApp({
+    id: "lire-document", app: "documents", libelle: "Ouvrir dans Documents",
+    verbe: "lire", url: "../documents/", priorite: 9,
+    accepterPlusieurs: true,
+    extensions: ["pdf", "docx", "odt", "rtf", "xlsx", "ods", "csv", "tsv",
+      "pptx", "odp", "epub"],
+  });
+  enregistrerActionInterApp({
     id: "convertir", app: "convertisseur", libelle: "Convertir",
     verbe: "convertir", url: "../convertisseur/", priorite: 20,
     accepterPlusieurs: true,

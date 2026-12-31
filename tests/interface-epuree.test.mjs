@@ -64,7 +64,7 @@ test("menu trois points : ouverture, action, Échap, clic extérieur", () => {
 
 const APPLICATIONS = [
   "calculatrice", "compagnon-musique", "gestionnaire-fichiers", "editeur",
-  "convertisseur", "lecteur-multimedia", "editeur-media",
+  "convertisseur", "lecteur-multimedia", "editeur-media", "documents",
 ];
 
 test("chaque application charge le socle design et un menu trois points", async () => {

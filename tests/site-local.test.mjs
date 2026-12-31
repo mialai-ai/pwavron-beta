@@ -142,7 +142,7 @@ test("site local : action Lire le site et deux portes d'entrée", async () => {
     readFile(new URL("../apps/editeur/app.js", import.meta.url), "utf8"),
     readFile(new URL("../apps/gestionnaire-fichiers/site.html", import.meta.url), "utf8"),
   ]);
-  assert.match(gestionnaire, /"lire-site", "editer"/);
+  assert.match(gestionnaire, /"lire-site", "lire-document", "editer"/);
   assert.match(gestionnaire, /bouton\("lire-site", "Lire le site"\)/);
   assert.match(editeur, /construireSiteLocal/);
   assert.match(editeur, /recharger-apercu/);

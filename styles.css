@@ -117,3 +117,8 @@ h1 { font-size: 1.25rem; }
   .grille { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .carte p { -webkit-line-clamp: 3; }
 }
+
+/* Couleur PWApps de chaque application sur sa carte, portail orange. */
+.carte{border-top:5px solid var(--carte-accent,var(--accent))}
+.carte .etiquette{border-color:var(--carte-accent,var(--accent-2))}
+.carte-logo{box-shadow:0 0 0 2px var(--carte-accent,transparent)}

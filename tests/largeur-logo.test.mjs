@@ -60,10 +60,10 @@ test("logo propre à la Calculatrice, distinct du logo général", async () => {
   );
   const { applications } = JSON.parse(catalogueBrut);
   const avecIcone = applications.filter((application) => application.icone);
-  assert.deepEqual(avecIcone.map((a) => a.id), ["calculatrice", "compagnon-musique", "gestionnaire-fichiers", "editeur", "convertisseur", "lecteur-multimedia", "editeur-media"]);
+  assert.deepEqual(avecIcone.map((a) => a.id), ["calculatrice", "compagnon-musique", "gestionnaire-fichiers", "editeur", "convertisseur", "lecteur-multimedia", "editeur-media", "documents"]);
   assert.equal(avecIcone[0].icone, "apps/calculatrice/assets/logo-calculatrice.png");
   assert.match(portailJs, /application\.icone/);
-  assert.match(svg, /poivron rouge reconnaissable/);
+  assert.match(svg, /poivron marron reconnaissable/);
   assert.match(svg, /42 × π/);
   assert.doesNotMatch(svg, /3\+4/);
   for (const [chemin, taille] of [

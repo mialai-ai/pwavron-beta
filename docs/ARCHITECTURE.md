@@ -32,7 +32,7 @@ docs/                            Règles du projet et architecture
 ## Paquets partagés
 
 - `core` : canal, version, espace de noms des données, préférences communes.
-- `files` : module fichiers et dossiers partagé, détaillé ci-dessous. Utilisé par le Gestionnaire de fichiers, l'Éditeur de code et le Convertisseur, et prévu pour l’Accordeur et métronome, la Galerie et les Documents.
+- `files` : module fichiers et dossiers partagé, détaillé ci-dessous. Utilisé par le Gestionnaire de fichiers, l'Éditeur de code et le Convertisseur, le Lecteur multimédia, l'Éditeur photo et vidéo et Documents.
 - `integrations` : registre partagé des actions inter-applications, détaillé ci-dessous.
 - `archives` : moteur partagé ZIP, 7z, TAR, TAR.GZ, GZIP et RAR en lecture, détaillé ci-dessous.
 - `storage` : lecture et écriture locales, cloisonnées par canal et par application.
@@ -69,7 +69,7 @@ Règle commune depuis la refonte du 2026-12-30, demandée par Miai : sur mobile,
 
 ## Logos par application
 
-Chaque application a son **logo distinct**, déclinaison de la famille poivron Pwavron : même orbite cyan-violet et satellite, mais couleur et symbole propres à l'application, lisibles en petite taille. Le logo général orange reste celui du portail et de la suite. Le logo propre est utilisé comme favicon, icônes PWA 192 et 512, en-tête de l'application et carte du catalogue (champ `icone` de `apps/catalogue.json`). Exemples : la Calculatrice, poivron rouge reconnaissable à tige verte avec écran « 42 × π » et symboles de calcul ; l’Accordeur et métronome, poivron jaune reconnaissable à tige verte avec orbite en portée de partition et notes ; le Gestionnaire de fichiers, poivron vert reconnaissable à tige verte avec dossier jaune et document ; l'Éditeur de code, poivron violet reconnaissable à tige verte avec chevrons de code blancs. Les applications à venir reçoivent leur logo quand elles sont construites, pas avant. Chaque logo doit être de qualité professionnelle, vérifié visuellement en grande taille et en miniature 48 px : poivron immédiatement reconnaissable, aucun dessin approximatif.
+Chaque application a son **logo distinct**, déclinaison de la famille poivron Pwavron : même orbite cyan-violet et satellite, mais couleur et symbole propres à l'application, lisibles en petite taille. Le logo général orange reste celui du portail et de la suite. Le logo propre est utilisé comme favicon, icônes PWA 192 et 512, en-tête de l'application et carte du catalogue (champ `icone` de `apps/catalogue.json`). Couleurs PWApps, appliquées à la fois au poivron du logo et à l'interface entière de chaque application (accents, boutons, onglets, curseurs, états actifs, theme-color, carte du catalogue champ `couleur`) : Calculatrice marron, Accordeur et métronome noir à notes blanches, Gestionnaire de fichiers jaune, Éditeur de code violet, Convertisseur rouge, Lecteur multimédia orange (distinct du portail orange par son triangle de lecture), Éditeur photo et vidéo vert, Documents bleu indigo. Contraste du texte sur accent et de l'accent secondaire vérifié en clair et en sombre par `tests/couleurs-apps.test.mjs`, texte sombre sur jaune et orange. Les applications à venir reçoivent leur logo quand elles sont construites, pas avant. Chaque logo doit être de qualité professionnelle, vérifié visuellement en grande taille et en miniature 48 px : poivron immédiatement reconnaissable, aucun dessin approximatif.
 
 ## Module fichiers et dossiers (`packages/files`)
 
@@ -174,7 +174,7 @@ acceptés, priorité et disponibilité. `declarerActionsIntegres()`
 déclare les actions de la suite : `editer` vers l'Éditeur de code,
 `convertir` vers le Convertisseur, `parcourir-archive` dans le
 Gestionnaire, `lire-media` et `voir-galerie` vers le Lecteur
-multimédia. Le Gestionnaire construit
+multimédia, `lire-document` vers Documents. Le Gestionnaire construit
 son menu d'actions, son appui long et son clic droit depuis
 `actionsPourEntrees(entrees)` : ajouter une application ne demande
 pas de modifier le Gestionnaire.
@@ -434,3 +434,46 @@ limitée à trois générations simultanées avec annulation hors écran,
 et mises en cache local borné (800 vignettes, purge des plus
 anciennes, vidable depuis le menu trois points), clé par chemin,
 date et taille du fichier. Espace réservé stable, aucun saut.
+
+## Documents (`apps/documents`, `packages/documents`)
+
+Huitième application : lecteur et éditeur PDF, Office et EPUB, sans
+nouvelle brique tierce. Elle réutilise les modules optionnels déjà
+partagés avec le Convertisseur, jamais précachés, téléchargés sur
+demande explicite avec poids et licence, cache partagé
+`pwavron-beta-convertisseur-modules-v1` supprimable : PDF
+(PDF.js 6.5.438 Apache-2.0 pour le rendu, la couche texte
+sélectionnable, le sommaire et la recherche ; @cantoo/pdf-lib 2.11.1
+MIT pour annotations, formulaires, organisation, fusion, division,
+compression, métadonnées et protection, 2 358 536 octets) et données
+(fflate, PapaParse, js-yaml, nanotar, MIT, 120 994 octets).
+`packages/documents/index.js` est le modèle pur testable : blocs de
+texte riche DOCX/ODT/RTF/TXT/Markdown/HTML assaini, tableur
+XLSX/ODS/CSV/TSV multi-feuilles avec formules de base recalculées,
+présentation PPTX/ODP diapositive par diapositive avec notes, EPUB
+chapitres et sommaire. `packages/documents/pdf.js` enveloppe pdf-lib
+injecté, testable en Node avec le vrai bundle.
+
+Bibliothèque comme le Lecteur : dossier mémorisé du Gestionnaire,
+espace interne ou import, changement de dossier toujours possible,
+balayage progressif annulable borné, index local, récents, favoris,
+recherche, tri, vignettes première page PDF paresseuses en cache
+borné partagé. Le Gestionnaire ouvre PDF et Office ici au toucher
+(action `lire-document` du registre) et par menu contextuel, retour
+conservé ; Convertir, Éditeur de code pour le texte brut et Retouche
+pour les pages images partent d'ici avec retour. `file_handlers`
+bureau et `share_target` Android déclarés dans
+`packages/integrations/ouverture-systeme.js`. Enregistrement au même
+emplacement après confirmation, enregistrement sous avec conflit
+annoncé et suffixe proposé, jamais d'écrasement silencieux.
+
+Limites honnêtes, dites dans l'application : mise en page Office
+complexe non fidèlement reproduite (contenu, tableaux et images
+convertis), conversion Office vers PDF fidèle reportée car
+ZetaOffice/LibreOffice WASM est incompatible avec GitHub Pages
+(COOP/COEP absents, fichiers de plus de 100 Mio, environ 1,6 Go de
+RAM) ; audit du 2026-12-31 : BentoPDF écarté comme dépendance
+(application AGPL, moteurs CDN), Univer écarté (XLSX commercial),
+Tiptap/Lexical sans conversion Office gratuite, FortuneSheet en
+sommeil, EmbedPDF/PDFium, foliate-js, mammoth et Pandoc WASM gardés
+comme modules futurs possibles étiquetés. Voir `docs/CREDITS.md`.

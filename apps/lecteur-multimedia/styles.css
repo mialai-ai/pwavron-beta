@@ -1,7 +1,7 @@
 :root {
   color-scheme: dark;
   --fond: #0b0b12; --surface: #171722; --surface-2: #222233;
-  --texte: #f4f2ea; --doux: #b9b6c9; --accent: #0e7490; --accent-2: #37c8d9;
+  --texte: #f4f2ea; --doux: #b9b6c9; --accent: #f97316; --accent-2: #ffb067;
   --danger: #ff6b5e; --ok: #35b558;
 }
 * { box-sizing: border-box; }
@@ -166,3 +166,10 @@ header .onglets > button { flex: 1 1 0; min-width: 0; padding: 6px 4px; }
 }
 
 .carte .visuel { aspect-ratio: 4 / 3; background: var(--surface-2); }
+
+/* Couleur PWApps de l'application : interface entière et poivron du logo. */
+html:root{--pw-accent:#f97316;--pw-accent-2:#ffb067;--sur-accent:#2a1400}
+input[type="range"],input[type="checkbox"],input[type="radio"]{accent-color:var(--accent)}
+::selection{background:var(--accent);color:var(--sur-accent)}
+.badge,button[aria-pressed="true"],.menu-plus button[aria-pressed="true"]{color:var(--sur-accent)}body .bouton-icone.principal,body .bouton-icone.principal:hover,body .bouton-icone.principal:active,body .visionneuse-barre .bouton-icone.principal,body .visionneuse-barre .bouton-icone.principal:hover{background:var(--accent);color:var(--sur-accent);border-color:var(--accent)}
+@media (prefers-color-scheme: light){html:root{--accent-2:#c2410c;--pw-accent-2:#c2410c}}

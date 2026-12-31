@@ -1,15 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Logo Calculatrice Pwavron, poivron rouge reconnaissable avec tige verte et écran 42 fois pi">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Logo Calculatrice Pwavron, poivron marron reconnaissable avec tige verte et écran 42 fois pi">
   <defs>
     <linearGradient id="orbite" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="#8b5cf6"/>
       <stop offset="1" stop-color="#37c8d9"/>
     </linearGradient>
     <linearGradient id="chair" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#a4133c"/>
-      <stop offset="0.28" stop-color="#d90429"/>
-      <stop offset="0.52" stop-color="#ef233c"/>
-      <stop offset="0.76" stop-color="#d90429"/>
-      <stop offset="1" stop-color="#a4133c"/>
+      <stop offset="0" stop-color="#5d3a17"/>
+      <stop offset="0.28" stop-color="#8a5a2b"/>
+      <stop offset="0.52" stop-color="#a9713a"/>
+      <stop offset="0.76" stop-color="#8a5a2b"/>
+      <stop offset="1" stop-color="#5d3a17"/>
     </linearGradient>
   </defs>
 
@@ -41,7 +41,7 @@
   <!-- Sillons entre lobes et reflets, pour lire le légume avant l'écran. -->
   <path d="M385 335 C340 470 340 690 405 835" fill="none" stroke="#800e13" stroke-width="22" stroke-linecap="round" opacity="0.5"/>
   <path d="M639 335 C684 470 684 690 619 835" fill="none" stroke="#800e13" stroke-width="22" stroke-linecap="round" opacity="0.5"/>
-  <path d="M512 345 C500 500 500 690 512 840" fill="none" stroke="#a4133c" stroke-width="16" stroke-linecap="round" opacity="0.35"/>
+  <path d="M512 345 C500 500 500 690 512 840" fill="none" stroke="#5d3a17" stroke-width="16" stroke-linecap="round" opacity="0.35"/>
   <path d="M318 405 C285 520 292 665 335 765" fill="none" stroke="#ffb3c1" stroke-width="26" stroke-linecap="round" opacity="0.5"/>
   <path d="M455 380 C438 470 438 555 452 640" fill="none" stroke="#ffffff" stroke-width="14" stroke-linecap="round" opacity="0.28"/>
 

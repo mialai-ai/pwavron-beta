@@ -5,8 +5,8 @@
   --surface-2: #26263a;
   --texte: #f4f2ea;
   --texte-doux: #b9b6c9;
-  --accent: #ff8a3d;
-  --accent-2: #37c8d9;
+  --accent: #8a5a2b;
+  --accent-2: #d9a05b;
 }
 
 * { box-sizing: border-box; }
@@ -305,3 +305,10 @@ footer p {
   .retour .libelle { display: inline; }
   header .retour { gap: 4px; padding: 0 10px; }
 }
+
+/* Couleur PWApps de l'application : interface entière et poivron du logo. */
+html:root{--pw-accent:#8a5a2b;--pw-accent-2:#d9a05b;--sur-accent:#ffffff}
+input[type="range"],input[type="checkbox"],input[type="radio"]{accent-color:var(--accent)}
+::selection{background:var(--accent);color:var(--sur-accent)}
+.pave .egal{color:var(--sur-accent)}
+@media (prefers-color-scheme: light){html:root{--accent-2:#7c4a1e;--pw-accent-2:#7c4a1e}}

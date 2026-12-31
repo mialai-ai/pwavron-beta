@@ -1,7 +1,7 @@
 :root {
   color-scheme: dark;
   --fond: #0b0b12; --surface: #171722; --surface-2: #222233;
-  --texte: #f4f2ea; --doux: #b9b6c9; --accent: #35b558; --accent-2: #37c8d9;
+  --texte: #f4f2ea; --doux: #b9b6c9; --accent: #f2c200; --accent-2: #ffd83d;
   --danger: #ff6b5e;
 }
 * { box-sizing: border-box; }
@@ -156,3 +156,10 @@ button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke
 
 .entree img.vignette { object-fit: cover; border-radius: 8px; background: var(--surface-2); }
 .liste.grille .entree img.vignette { width: 100%; height: 84px; }
+
+/* Couleur PWApps de l'application : interface entière et poivron du logo. */
+html:root{--pw-accent:#f2c200;--pw-accent-2:#ffd83d;--sur-accent:#241a00}
+input[type="range"],input[type="checkbox"],input[type="radio"]{accent-color:var(--accent)}
+::selection{background:var(--accent);color:var(--sur-accent)}
+.badge,#choisir-dossier,#dialogue-ok{color:var(--sur-accent)}
+@media (prefers-color-scheme: light){html:root{--accent-2:#8a6d00;--pw-accent-2:#8a6d00}}

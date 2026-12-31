@@ -1,7 +1,7 @@
 :root {
   color-scheme: dark;
   --fond: #0b0b12; --surface: #171722; --surface-2: #222233;
-  --texte: #f4f2ea; --doux: #b9b6c9; --accent: #7c3aed; --accent-2: #37c8d9;
+  --texte: #f4f2ea; --doux: #b9b6c9; --accent: #7c3aed; --accent-2: #b79cff;
   --danger: #ff6b5e;
 }
 * { box-sizing: border-box; }
@@ -173,3 +173,10 @@ dialog h2 { margin: 0 0 10px; font-size: 1.2rem; overflow-wrap: anywhere; }
 .dialogue-boutons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .dialogue-boutons button { flex: 1 1 auto; }
 #dialogue-ok { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+/* Couleur PWApps de l'application : interface entière et poivron du logo. */
+html:root{--pw-accent:#7c3aed;--pw-accent-2:#b79cff;--sur-accent:#ffffff}
+input[type="range"],input[type="checkbox"],input[type="radio"]{accent-color:var(--accent)}
+::selection{background:var(--accent);color:var(--sur-accent)}
+#executer{background:var(--accent);color:var(--sur-accent);border-color:var(--accent)}
+@media (prefers-color-scheme: light){html:root{--accent-2:#6d28d9;--pw-accent-2:#6d28d9}}

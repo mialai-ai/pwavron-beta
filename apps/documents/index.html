@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#315fc4">
+  <meta name="description" content="Documents Pwavron bêta : PDF, Office et EPUB locaux, lecture, annotation et édition, sans serveur, hors connexion.">
+  <title>Documents — Pwavron Bêta</title>
+  <link rel="icon" type="image/png" href="assets/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css?v=0.13.0-beta.1">
+  <link rel="stylesheet" href="../../packages/core/design.css?v=0.13.0-beta.1">
+  <script>addEventListener("beforeinstallprompt",(e)=>{e.preventDefault();window.__pwavronInviteInstallation=e;});</script>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="ligne-titre">
+        <a class="retour" href="../../index.html" aria-label="Retour au portail" title="Retour au portail">←</a>
+        <img class="logo-app" src="assets/logo-documents.png" alt="Logo Documents, poivron bleu indigo reconnaissable, page blanche, orbite cyan-violet">
+        <div class="titre">
+          <h1>Documents <span class="badge">Bêta</span></h1>
+          <p class="version" id="version"></p>
+        </div>
+        <button type="button" class="bouton-icone" id="retour-bibliotheque" title="Retour à la bibliothèque" aria-label="Retour à la bibliothèque" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7M8 12h11"/></svg></button>
+        <button type="button" class="menu-plus-bouton" id="menu-plus-bouton" data-menu-plus="menu-plus-documents" aria-haspopup="menu" aria-expanded="false" title="Plus d’options" aria-label="Plus d’options"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></button>
+      </div>
+      <div class="barre-outils barre-sources" id="barre-bibliotheque" role="toolbar" aria-label="Sources et recherche">
+        <button type="button" id="source-dossier" title="Source des documents : changer de dossier" aria-label="Source des documents : changer de dossier" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg><span>Fichiers</span></button>
+        <button type="button" id="source-interne" title="Espace interne Pwavron" aria-label="Espace interne Pwavron"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>Interne</span></button>
+        <button type="button" id="importer" title="Importer des documents" aria-label="Importer des documents"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3"/></svg><span>Importer</span></button>
+        <button type="button" id="creer" title="Créer un document" aria-label="Créer un document"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Créer</span></button>
+        <a id="retour-gestionnaire" class="bouton-lien" href="../gestionnaire-fichiers/" title="Retour aux Fichiers" aria-label="Retour aux Fichiers" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7M8 12h11"/></svg><span>Retour aux Fichiers</span></a>
+        <label class="recherche"><span class="sr">Rechercher</span><input type="search" id="recherche" placeholder="Rechercher un document…"></label>
+      </div>
+      <nav class="onglets" id="onglets-bibliotheque" aria-label="Types de documents">
+        <button type="button" data-onglet="tous" aria-pressed="true">Tous</button>
+        <button type="button" data-onglet="recents" aria-pressed="false">Récents</button>
+        <button type="button" data-onglet="favoris" aria-pressed="false">Favoris</button>
+        <button type="button" data-onglet="pdf" aria-pressed="false">PDF</button>
+        <button type="button" data-onglet="texte-riche" aria-pressed="false">Texte</button>
+        <button type="button" data-onglet="tableur" aria-pressed="false">Tableurs</button>
+        <button type="button" data-onglet="presentation" aria-pressed="false">Présentations</button>
+        <button type="button" data-onglet="epub" aria-pressed="false">Livres</button>
+      </nav>
+      <p class="statut" id="statut" role="status">Choisis une source : dossier, espace interne ou import.</p>
+      <button type="button" id="balayage-annuler" hidden>Annuler le balayage</button>
+    </header>
+
+    <div class="menu-plus" id="menu-plus-documents" role="menu" aria-label="Plus d’options" hidden>
+      <p class="menu-groupe">Bibliothèque</p>
+      <label><span>Tri</span><select id="tri" aria-label="Tri">
+        <option value="date">Date</option><option value="nom">Nom</option>
+        <option value="taille">Taille</option><option value="type">Type</option>
+      </select></label>
+      <label><span>Vue</span><select id="vue" aria-label="Vue">
+        <option value="grille">Grille</option><option value="liste">Liste</option>
+      </select></label>
+      <button type="button" id="vignettes-vider"><span>Vider le cache des vignettes</span></button>
+      <p class="menu-groupe">Document ouvert</p>
+      <button type="button" id="doc-enregistrer"><span>Enregistrer</span></button>
+      <button type="button" id="doc-enregistrer-sous"><span>Enregistrer sous…</span></button>
+      <button type="button" id="doc-exporter"><span>Exporter / partager</span></button>
+      <button type="button" id="doc-convertir"><span>Convertir…</span></button>
+      <button type="button" id="doc-imprimer"><span>Imprimer</span></button>
+      <button type="button" id="doc-infos"><span>Informations et métadonnées</span></button>
+      <p class="menu-groupe">Application</p>
+      <button type="button" id="modules-bouton" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Zm-9 8 9 5 9-5M3 16l9 5 9-5"/></svg><span>Modules optionnels</span></button>
+      <button type="button" id="aide-bouton"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5A2.5 2.5 0 1 1 12 12v1M12 17h.01"/></svg><span>Aide et limites</span></button>
+      <button type="button" id="credits-bouton"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>Crédits et licences</span></button>
+    </div>
+
+    <main id="bibliotheque" aria-label="Bibliothèque de documents">
+      <section class="vide" id="vide">
+        <h2>Ta bibliothèque locale</h2>
+        <p>PDF, Office et EPUB restent sur ton appareil.</p>
+      </section>
+      <div id="grille" class="grille"></div>
+    </main>
+
+    <section id="lecteur" hidden aria-label="Document ouvert">
+      <div class="barre-outils barre-document" role="toolbar" aria-label="Outils du document">
+        <strong id="doc-titre"></strong>
+        <span id="doc-etat"></span>
+        <button type="button" class="bouton-icone" id="doc-sommaire" title="Sommaire" aria-label="Sommaire"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+        <button type="button" class="bouton-icone" id="doc-rechercher" title="Rechercher dans le document" aria-label="Rechercher dans le document"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="M15 15l5 5"/></svg></button>
+        <button type="button" class="bouton-icone" id="doc-zoom-moins" title="Zoom arrière" aria-label="Zoom arrière"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="M15 15l5 5M7 10h6"/></svg></button>
+        <button type="button" class="bouton-icone" id="doc-zoom-plus" title="Zoom avant" aria-label="Zoom avant"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="M15 15l5 5M10 7v6M7 10h6"/></svg></button>
+        <button type="button" class="bouton-icone" id="doc-sauver" title="Enregistrer" aria-label="Enregistrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h12l4 4v14H5Z"/><path d="M8 3v5h8V3M8 21v-7h8v7"/></svg></button>
+      </div>
+
+      <div id="vue-pdf" class="vue" hidden>
+        <div class="barre-outils" role="toolbar" aria-label="Outils PDF">
+          <button type="button" id="pdf-precedente" title="Page précédente" aria-label="Page précédente">‹</button>
+          <span id="pdf-compteur"></span>
+          <button type="button" id="pdf-suivante" title="Page suivante" aria-label="Page suivante">›</button>
+          <button type="button" id="pdf-mode" title="Défilement continu ou page par page" aria-label="Défilement continu ou page par page">Continu</button>
+          <button type="button" id="pdf-annoter" title="Annoter la page" aria-label="Annoter la page">Annoter</button>
+          <button type="button" id="pdf-pages" title="Organiser les pages" aria-label="Organiser les pages">Pages</button>
+          <button type="button" id="pdf-formulaire" title="Formulaire" aria-label="Formulaire">Formulaire</button>
+          <button type="button" id="pdf-outils" title="Fusionner, diviser, compresser, protéger" aria-label="Fusionner, diviser, compresser, protéger">Outils</button>
+        </div>
+        <div id="pdf-pages-zone" class="pdf-pages"></div>
+      </div>
+
+      <div id="vue-riche" class="vue" hidden>
+        <div class="barre-outils" role="toolbar" aria-label="Mise en forme">
+          <button type="button" id="riche-gras" title="Gras" aria-label="Gras"><strong>G</strong></button>
+          <button type="button" id="riche-italique" title="Italique" aria-label="Italique"><em>I</em></button>
+          <button type="button" id="riche-titre" title="Titre" aria-label="Titre">Titre</button>
+          <button type="button" id="riche-liste" title="Liste à puces" aria-label="Liste à puces">Liste</button>
+          <button type="button" id="riche-lien" title="Lien" aria-label="Lien">Lien</button>
+          <button type="button" id="riche-tableau" title="Insérer un tableau" aria-label="Insérer un tableau">Tableau</button>
+          <button type="button" id="riche-image" title="Insérer une image" aria-label="Insérer une image">Image</button>
+          <button type="button" id="riche-code" title="Ouvrir le texte brut dans l’Éditeur de code" aria-label="Ouvrir le texte brut dans l’Éditeur de code">Code</button>
+        </div>
+        <article id="riche-zone" class="page-riche" contenteditable="true" aria-label="Texte du document"></article>
+      </div>
+
+      <div id="vue-tableur" class="vue" hidden>
+        <div class="barre-outils" role="toolbar" aria-label="Outils tableur">
+          <span id="cellule-ref">A1</span>
+          <input id="cellule-formule" type="text" placeholder="Valeur ou =SOMME(A1:A3)" aria-label="Valeur ou formule de la cellule">
+          <button type="button" id="tableur-trier" title="Trier par la colonne choisie" aria-label="Trier par la colonne choisie">Trier</button>
+          <button type="button" id="tableur-filtrer" title="Filtrer les lignes" aria-label="Filtrer les lignes">Filtrer</button>
+          <button type="button" id="tableur-feuille" title="Ajouter une feuille" aria-label="Ajouter une feuille">+ Feuille</button>
+        </div>
+        <nav class="onglets" id="feuilles" aria-label="Feuilles"></nav>
+        <div class="tableur-zone"><table id="tableur-table"></table></div>
+      </div>
+
+      <div id="vue-presentation" class="vue" hidden>
+        <div class="barre-outils" role="toolbar" aria-label="Outils présentation">
+          <button type="button" id="pres-precedente" title="Diapositive précédente" aria-label="Diapositive précédente">‹</button>
+          <span id="pres-compteur"></span>
+          <button type="button" id="pres-suivante" title="Diapositive suivante" aria-label="Diapositive suivante">›</button>
+          <button type="button" id="pres-plein-ecran" title="Présenter en plein écran" aria-label="Présenter en plein écran">Présenter</button>
+          <button type="button" id="pres-editer" title="Éditer le texte de la diapositive" aria-label="Éditer le texte de la diapositive">Éditer</button>
+          <button type="button" id="pres-ajouter" title="Ajouter une diapositive" aria-label="Ajouter une diapositive">+ Diapo</button>
+        </div>
+        <article id="pres-zone" class="diapo"></article>
+        <p id="pres-notes" class="notes"></p>
+      </div>
+
+      <div id="vue-epub" class="vue" hidden>
+        <div class="barre-outils" role="toolbar" aria-label="Outils de lecture">
+          <button type="button" id="epub-precedent" title="Chapitre précédent" aria-label="Chapitre précédent">‹</button>
+          <span id="epub-compteur"></span>
+          <button type="button" id="epub-suivant" title="Chapitre suivant" aria-label="Chapitre suivant">›</button>
+          <button type="button" id="epub-texte-moins" title="Texte plus petit" aria-label="Texte plus petit">A−</button>
+          <button type="button" id="epub-texte-plus" title="Texte plus grand" aria-label="Texte plus grand">A+</button>
+          <button type="button" id="epub-theme" title="Thème de lecture" aria-label="Thème de lecture">Thème</button>
+        </div>
+        <article id="epub-zone" class="page-epub"></article>
+      </div>
+    </section>
+
+    <section class="panneau" id="panneau-modules" hidden aria-label="Modules optionnels">
+      <h2>Modules optionnels partagés</h2>
+      <p class="doux">Téléchargement explicite, poids et licence affichés, cache hors-ligne partagé avec le Convertisseur, supprimables. Jamais précachés, aucun CDN.</p>
+      <div id="modules"></div>
+      <details class="credits" id="credits-details"><summary>Crédits, briques écartées et limites</summary>
+        <p id="credits-texte"></p>
+      </details>
+      <button type="button" id="modules-fermer">Fermer les modules</button>
+    </section>
+
+    <section class="panneau dialogue" id="dialogue" hidden role="dialog" aria-modal="true" aria-labelledby="dialogue-titre">
+      <h2 id="dialogue-titre"></h2>
+      <div id="dialogue-corps"></div>
+      <label id="dialogue-champ-zone" hidden><span id="dialogue-champ-libelle"></span>
+        <input id="dialogue-champ" type="text">
+      </label>
+      <canvas id="dialogue-canvas" width="520" height="220" hidden aria-label="Zone de dessin ou de signature"></canvas>
+      <div class="dialogue-boutons" id="dialogue-boutons"></div>
+    </section>
+
+    <footer><p>Attention : Code généré par IA · sans pub, sans compte, sans serveur</p></footer>
+  </div>
+  <input type="file" id="entree-fichiers" multiple hidden accept=".pdf,.docx,.odt,.rtf,.txt,.md,.markdown,.html,.htm,.xlsx,.ods,.csv,.tsv,.pptx,.odp,.epub">
+  <input type="file" id="entree-dossier" multiple hidden webkitdirectory>
+  <input type="file" id="entree-image" hidden accept="image/png,image/jpeg,image/gif,image/webp">
+  <script type="module" src="app.js?v=0.13.0-beta.1"></script>
+</body>
+</html>

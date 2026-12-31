@@ -152,6 +152,25 @@ export const DECLARATIONS_SYSTEME = {
       "application/pdf": [".pdf"],
     },
   },
+  documents: {
+    texte: true,
+    accept: {
+      "application/pdf": [".pdf"],
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
+      "application/vnd.oasis.opendocument.text": [".odt"],
+      "application/rtf": [".rtf"],
+      "text/plain": [".txt"],
+      "text/markdown": [".md", ".markdown"],
+      "text/html": [".html", ".htm"],
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
+      "application/vnd.oasis.opendocument.spreadsheet": [".ods"],
+      "text/csv": [".csv"],
+      "text/tab-separated-values": [".tsv"],
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation": [".pptx"],
+      "application/vnd.oasis.opendocument.presentation": [".odp"],
+      "application/epub+zip": [".epub"],
+    },
+  },
   "gestionnaire-fichiers": {
     texte: false,
     accept: {

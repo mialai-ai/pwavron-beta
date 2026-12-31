@@ -21,7 +21,7 @@
   "scope": ".",
   "short_name": "Fichiers β",
   "start_url": ".",
-  "theme_color": "#0b0b12",
+  "theme_color": "#f2c200",
   "file_handlers": [
     {
       "action": "./",

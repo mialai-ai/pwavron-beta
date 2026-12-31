@@ -225,3 +225,34 @@ registre npm pour ces versions exactes.
 - Aucun modèle IA ni OCR intégré : fond automatique, visages,
   upscale, débruitage, colorisation et OCR reportés faute de modèle
   libre audité, poids et licence à afficher avant tout ajout.
+
+## Documents
+
+- Aucune nouvelle brique tierce. Moteurs partagés déjà épinglés
+  ci-dessus, sans duplication : PDF.js 6.5.438 (Apache-2.0) et
+  @cantoo/pdf-lib 2.11.1 (MIT), module PDF de 2 358 536 octets ;
+  fflate 0.8.4, PapaParse 5.7.2, js-yaml 5.6.2, nanotar 0.3.0
+  (MIT), module données de 120 994 octets. Modules optionnels
+  jamais précachés, cache partagé avec le Convertisseur,
+  supprimables, aucun CDN. Modèle Office/EPUB et enveloppe PDF
+  originaux dans `packages/documents/`.
+- Audit du 2026-12-31, candidats écartés comme dépendances :
+  **BentoPDF** (AGPL-3.0, application entière, moteurs PyMuPDF et
+  LibreOffice WASM chargés via CDN, hors-ligne complet environ
+  370 Mo ; catalogue d'idées seulement) ; **ZetaOffice/LibreOffice
+  WASM** (74 à 262 Mo, COOP/COEP requis, fichiers de plus de
+  100 Mio, environ 1,6 Go de RAM : incompatible GitHub Pages et
+  téléphone, conversion Office vers PDF fidèle reportée) ;
+  **Univer** (cœur Apache-2.0 mais import/export XLSX commercial,
+  environ 400 Mo d'onglet) ; **FortuneSheet** (MIT mais en
+  sommeil) ; **epub.js** (BSD-2-Clause, npm figé en 2022) ;
+  **Lexical** (MIT, pré-1.0, doublon de Tiptap) ; **SheetJS CE**
+  (Apache-2.0, styles et calcul en version Pro, npm vulnérable :
+  seulement si le .xls legacy est demandé un jour).
+- Candidats futurs en modules optionnels étiquetés, par valeur :
+  **foliate-js** (MIT, EPUB et livres, commit à épingler),
+  **mammoth** (BSD-2-Clause, DOCX vers HTML sémantique, à assainir),
+  **Tiptap** cœur MIT sans les extensions Pro, **EmbedPDF/PDFium
+  WASM** (environ 7,5 Mo, licence de la version épinglée à
+  vérifier), **Pandoc WASM** (GPL-2.0-or-later, environ 56 Mo,
+  conversions sémantiques non fidèles).

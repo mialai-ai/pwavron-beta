@@ -21,7 +21,7 @@
   "scope": ".",
   "short_name": "Convertisseur β",
   "start_url": ".",
-  "theme_color": "#0b0b12",
+  "theme_color": "#d92b2b",
   "file_handlers": [
     {
       "action": "./",

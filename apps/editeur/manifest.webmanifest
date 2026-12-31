@@ -21,7 +21,7 @@
   "scope": ".",
   "short_name": "Code",
   "start_url": ".",
-  "theme_color": "#0b0b12",
+  "theme_color": "#7c3aed",
   "file_handlers": [
     {
       "action": "./",

@@ -362,7 +362,7 @@ function ouvrirEntree(entree) {
   // à un toucher dans l'aperçu et dans le menu contextuel.
   if (typeApercu(entree)) { ouvrirApercu(entree); return; }
   const actions = actionsPourEntrees([entree]);
-  const actionOuverture = ["lire-site", "editer", "lire-media", "voir-galerie"]
+  const actionOuverture = ["lire-site", "lire-document", "editer", "lire-media", "voir-galerie"]
     .find((id) => actions.some((action) => action.id === id));
   if (actionOuverture) {
     lancerAction(actionOuverture, [entree]);
@@ -375,7 +375,7 @@ function ouvrirEntree(entree) {
 // --- Aperçu rapide intégré au Gestionnaire ---
 const EXTENSIONS_TEXTE_APERCU = new Set(["txt", "md", "js", "mjs", "ts", "css", "json",
   "py", "java", "kt", "c", "h", "cpp", "rs", "go", "sh", "xml", "yml", "yaml", "toml",
-  "csv", "log", "ini", "cfg"]);
+  "log", "ini", "cfg"]);
 function typeApercu(entree) {
   if (entree.kind !== "file") return null;
   const categorie = categorieFichier(entree.nom);

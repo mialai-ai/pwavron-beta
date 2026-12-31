@@ -1,4 +1,4 @@
-:root{color-scheme:dark;--fond:#0b0b12;--surface:#171722;--surface-2:#222233;--texte:#f4f2ea;--doux:#b9b6c9;--accent:#c2187a;--accent-2:#f472b6;--danger:#ff6b5e;--ok:#35b558}
+:root{color-scheme:dark;--fond:#0b0b12;--surface:#171722;--surface-2:#222233;--texte:#f4f2ea;--doux:#b9b6c9;--accent:#177245;--accent-2: #6fd598;--danger:#ff6b5e;--ok:#35b558}
 *{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0;padding:0}
 body{background:var(--fond);color:var(--texte);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 .app{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:4px;width:100%;max-width:min(1080px,100%);height:100dvh;margin:0 auto;padding:6px 8px}
@@ -121,3 +121,10 @@ footer p{margin:0}
   .reglages{grid-template-columns:minmax(0,1fr)}
   .barre-basse>button{font-size:.62rem}
 }
+
+/* Couleur PWApps de l'application : interface entière et poivron du logo. */
+html:root{--pw-accent:#177245;--pw-accent-2:#6fd598;--sur-accent:#ffffff}
+input[type="range"],input[type="checkbox"],input[type="radio"]{accent-color:var(--accent)}
+::selection{background:var(--accent);color:var(--sur-accent)}
+
+@media (prefers-color-scheme: light){html:root{--accent-2:#146c43;--pw-accent-2:#146c43}}

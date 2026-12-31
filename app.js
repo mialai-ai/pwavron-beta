@@ -20,6 +20,7 @@ async function afficherCatalogue() {
       const disponible = application.statut === "disponible" && application.lien;
       const carte = document.createElement("li");
       carte.className = "carte";
+      if (application.couleur) carte.style.setProperty("--carte-accent", application.couleur);
       const enteteCarte = document.createElement("div");
       enteteCarte.className = "carte-entete";
       if (application.icone) {

@@ -21,7 +21,7 @@
   "scope": ".",
   "short_name": "Retouche",
   "start_url": ".",
-  "theme_color": "#0b0b12",
+  "theme_color": "#177245",
   "file_handlers": [
     {
       "action": "./",
