@@ -332,7 +332,7 @@ test("documents : chaque bouton principal fonctionne, vrais fichiers", async () 
 
   await import(new URL("../apps/documents/app.js?dom-simule=1", import.meta.url));
   await attendre();
-  assert.match($("version").textContent, /0\.13\.0-beta\.1/);
+  assert.match($("version").textContent, /0\.13\.1-beta\.1/);
 
   const boutonTexte = (zone, texte) =>
     zone.descendants().find((e) => e.balise === "button" && e.textContent.trim() === texte);

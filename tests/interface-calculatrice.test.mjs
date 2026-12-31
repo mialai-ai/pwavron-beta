@@ -54,8 +54,8 @@ test("les caches des applications sont cloisonnés", async () => {
   // Aucun caches.match global : chaque service worker lit son propre cache.
   assert.doesNotMatch(portail, /caches\.match\(/);
   assert.doesNotMatch(calculatrice, /caches\.match\(/);
-  assert.match(calculatrice, /pwavron-beta-calculatrice-v29/);
-  assert.match(portail, /pwavron-beta-portail-v30/);
+  assert.match(calculatrice, /pwavron-beta-calculatrice-v30/);
+  assert.match(portail, /pwavron-beta-portail-v31/);
 });
 
 test("les interrupteurs de niveau sont visibles sans panneau", async () => {
