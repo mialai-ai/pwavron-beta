@@ -28,7 +28,8 @@ import { MODULES, MIME, extensionDe, moduleParDefaut } from "../../packages/conv
 import {
   EXTENSIONS_DOCUMENTS, blocsVersHtml, ecrirePresentation, ecrireTableur,
   ecrireTexteRiche, htmlVersBlocs, lireEpub, lirePresentation, lireTableur,
-  lireTexteRiche, recalculer, texteDepuisFragmentsPdf, typeDocument,
+  lireTexteRiche, outilsTexteRiche, pertesMiseEnForme, recalculer,
+  texteDepuisFragmentsPdf, typeDocument,
 } from "../../packages/documents/index.js";
 import * as Pdf from "../../packages/documents/pdf.js";
 
@@ -802,17 +803,80 @@ async function octetsActuels() {
   return doc.octets;
 }
 
+// Filet honnête à l'enregistrement (bug .txt du 2026-12-31) : si le
+// document contient de la mise en forme que le format de destination ne
+// conserve pas (collée, importée, créée avant le correctif), avertir
+// avant d'écrire et laisser choisir. Jamais de perte silencieuse.
+function blocsRicheActuels() {
+  const blocs = htmlVersBlocs($("riche-zone").innerHTML);
+  if (doc?.riche) doc.riche.blocs = blocs;
+  return blocs;
+}
+async function octetsPourExtension(ext) {
+  const libs = await moteurDonnees();
+  return ecrireTexteRiche(blocsRicheActuels(), ext, libs.fflate,
+    { titre: doc.nom });
+}
+function nomAvecExtension(nom, ext) {
+  const ancienne = extensionDe(nom);
+  const base = ancienne ? nom.slice(0, -(ancienne.length + 1)) : nom;
+  return `${base}.${ext}`;
+}
+// Renvoie l'extension retenue, ou null si l'utilisateur annule.
+async function choisirFormatSansPerte(extCible) {
+  const pertes = pertesMiseEnForme(blocsRicheActuels(), extCible);
+  if (!pertes.length) return extCible;
+  const choix = await dialogue({
+    titre: `Mise en forme perdue en .${extCible}`,
+    corps: `<p>Ce document contient : ${echapper(pertes.join(", "))}. `
+      + `Le format .${extCible} ne les conserve pas à la réouverture. `
+      + "Enregistrez en .md ou .docx pour les conserver.</p>",
+    boutons: [
+      { action: "md", libelle: "Enregistrer en .md" },
+      { action: "docx", libelle: "Enregistrer en .docx" },
+      { action: "brut", danger: true, libelle: extCible === "txt"
+        ? "Enregistrer en texte brut quand même"
+        : `Enregistrer en .${extCible} quand même` },
+      { action: "annuler", libelle: "Annuler" },
+    ],
+  });
+  return choix.action === "annuler" ? null
+    : choix.action === "brut" ? extCible : choix.action;
+}
+function adopterFormat(nom, ext) {
+  if (doc.ext === ext && doc.nom === nom) return;
+  doc.nom = nom;
+  doc.ext = ext;
+  doc.item = null;
+  $("doc-titre").textContent = nom;
+  adapterBarreRiche();
+}
+
 async function enregistrer({ sous = false } = {}) {
   if (!doc) { statut("Aucun document ouvert."); return; }
-  const octets = await octetsActuels();
-  const fichier = new File([octets], doc.nom, { type: MIME[doc.ext] ?? "" });
+  let nomCible = doc.nom;
+  let extCible = doc.ext;
+  if (doc.type === "texte-riche" && !sous) {
+    const extChoisie = await choisirFormatSansPerte(extCible);
+    if (extChoisie === null) return;
+    if (extChoisie !== extCible) {
+      extCible = extChoisie;
+      nomCible = nomAvecExtension(doc.nom, extCible);
+      sous = true; // nouveau format : choisir la destination
+    }
+  }
+  let octets = doc.type === "texte-riche"
+    ? await octetsPourExtension(extCible)
+    : await octetsActuels();
   if (!sous && racine && doc.item?.segments && doc.item.source !== "import") {
     // Même emplacement, seulement après confirmation explicite si le
     // fichier d'origine serait écrasé par une version modifiée.
     if (doc.modifie && !await confirmer("Enregistrer",
       `Remplacer « ${doc.nom} » dans son dossier d'origine ?`, "Remplacer")) return;
     const parent = await resoudreDossier(racine, doc.item.segments.slice(0, -1));
-    await parent.ecrireFichier(doc.nom, fichier, { ecraser: true });
+    await parent.ecrireFichier(doc.nom,
+      new File([octets], doc.nom, { type: MIME[doc.ext] ?? "" }),
+      { ecraser: true });
     doc.octets = octets;
     marquerPropre();
     statut(`« ${doc.nom} » enregistré dans son dossier.`);
@@ -822,7 +886,7 @@ async function enregistrer({ sous = false } = {}) {
     titre: "Enregistrer sous",
     corps: "<p>Destination : espace interne, dossier du Gestionnaire ou téléchargement. "
       + "Un conflit de nom sera annoncé, jamais écrasé en silence.</p>",
-    champ: { libelle: "Nom du fichier", valeur: doc.nom },
+    champ: { libelle: "Nom du fichier", valeur: nomCible },
     boutons: [
       { action: "interne", libelle: "Espace interne" },
       { action: "dossier", libelle: "Dossier mémorisé" },
@@ -831,9 +895,29 @@ async function enregistrer({ sous = false } = {}) {
     ],
   });
   if (choix.action === "annuler") return;
-  const nom = (choix.valeur || doc.nom).trim();
+  let nom = (choix.valeur || nomCible).trim();
+  if (doc.type === "texte-riche") {
+    // Le nom choisi décide du format réel des octets écrits : renommer
+    // en .txt un document riche passe par le même avertissement, et une
+    // extension étrangère au texte riche est refusée plutôt que de
+    // produire un fichier au contenu mensonger.
+    if (typeDocument(nom) !== "texte-riche") {
+      statut(`« ${nom} » : extension non prise en charge pour ce document. `
+        + "Choisissez .txt, .md, .html, .rtf, .docx ou .odt.");
+      return;
+    }
+    const extNom = extensionDe(nom);
+    if (extNom !== extCible) {
+      const extChoisie = await choisirFormatSansPerte(extNom);
+      if (extChoisie === null) return;
+      nom = nomAvecExtension(nom, extChoisie);
+      extCible = extChoisie;
+      octets = await octetsPourExtension(extCible);
+    }
+  }
   if (choix.action === "telecharger") {
-    exporterFichier(new File([octets], nom, { type: MIME[extensionDe(nom)] ?? "" }));
+    exporterFichier(new File([octets], nom, { type: MIME[extCible] ?? "" }));
+    adopterFormat(nom, extCible);
     marquerPropre();
     statut(`« ${nom} » téléchargé.`);
     return;
@@ -874,13 +958,15 @@ async function enregistrer({ sous = false } = {}) {
       }
       await destination.ecrireFichier(candidat,
         new File([octets], candidat, { type: MIME[ext] ?? "" }));
+      adopterFormat(candidat, extCible);
       marquerPropre();
       statut(`« ${candidat} » enregistré sans écraser l'existant.`);
       return;
     }
   }
   await destination.ecrireFichier(nom,
-    new File([octets], nom, { type: MIME[extensionDe(nom)] ?? "" }), { ecraser });
+    new File([octets], nom, { type: MIME[extCible] ?? "" }), { ecraser });
+  adopterFormat(nom, extCible);
   marquerPropre();
   statut(`« ${nom} » enregistré.`);
 }
@@ -890,8 +976,18 @@ $("doc-enregistrer-sous").addEventListener("click", () => enregistrer({ sous: tr
 $("doc-exporter").addEventListener("click", async () => {
   try {
     if (!doc) { statut("Aucun document ouvert."); return; }
-    const octets = await octetsActuels();
-    const fichier = new File([octets], doc.nom, { type: MIME[doc.ext] ?? "" });
+    let nom = doc.nom;
+    let ext = doc.ext;
+    if (doc.type === "texte-riche") {
+      const extChoisie = await choisirFormatSansPerte(ext);
+      if (extChoisie === null) return;
+      ext = extChoisie;
+      nom = nomAvecExtension(doc.nom, ext);
+    }
+    const octets = doc.type === "texte-riche"
+      ? await octetsPourExtension(ext)
+      : await octetsActuels();
+    const fichier = new File([octets], nom, { type: MIME[ext] ?? "" });
     const choix = await dialogue({
       titre: "Exporter",
       boutons: [
@@ -1754,6 +1850,23 @@ async function ouvrirRiche() {
   const blocs = lireTexteRiche(doc.octets, doc.ext, libs.fflate);
   doc.riche = { blocs };
   $("riche-zone").innerHTML = blocsVersHtml(blocs);
+  adapterBarreRiche();
+}
+// Ne proposer que les outils dont la mise en forme survit à
+// l'enregistrement puis à la réouverture dans ce format (bug du
+// 2026-12-31 : titres et listes « vendus » dans un .txt, jamais
+// enregistrés). Le bouton Code reste : il ouvre l'Éditeur de code.
+function adapterBarreRiche() {
+  const outils = outilsTexteRiche(doc?.ext ?? "");
+  for (const [id, cle] of [
+    ["riche-gras", "gras"], ["riche-italique", "italique"],
+    ["riche-titre", "titre"], ["riche-liste", "liste"],
+    ["riche-lien", "lien"], ["riche-tableau", "tableau"],
+    ["riche-image", "image"],
+  ]) $(id).hidden = !outils[cle];
+  const note = $("riche-note-format");
+  note.textContent = outils.note;
+  note.hidden = !outils.note;
 }
 function insererHtmlRiche(html) {
   const zone = $("riche-zone");
@@ -1767,6 +1880,18 @@ function commandeRiche(commande, valeur = null) {
   marquerModifie();
 }
 $("riche-zone").addEventListener("input", marquerModifie);
+// Dans un .txt, coller en texte brut : la mise en forme collée ne
+// survivrait pas à l'enregistrement, autant ne pas la promettre.
+$("riche-zone").addEventListener("paste", (evenement) => {
+  if (doc?.ext !== "txt") return;
+  const texte = evenement.clipboardData?.getData("text/plain");
+  if (texte == null) return;
+  evenement.preventDefault();
+  if (!document.execCommand?.("insertText", false, texte)) {
+    $("riche-zone").textContent += texte;
+  }
+  marquerModifie();
+});
 $("riche-gras").addEventListener("click", () => commandeRiche("bold"));
 $("riche-italique").addEventListener("click", () => commandeRiche("italic"));
 $("riche-titre").addEventListener("click", () => commandeRiche("formatBlock", "h2"));
@@ -2266,7 +2391,9 @@ brancherOuvertureSysteme("documents", async ({ fichiers, titre, texte, url, sour
   statut(`Document ouvert depuis ${source === "partage" ? "le menu Partager" : "« Ouvrir avec »"}, en mémoire seulement. Rien n'a été envoyé.`);
 }, { signaler: (message) => statut(message) });
 
-if ("serviceWorker" in navigator) {
+// Garde anti-perte et état du partage : déclarés même sans
+// service worker, enregistrerServiceWorker signale "indisponible".
+{
   const libellesEtat = {
     pret: "prêt",
     activation: "en cours d'activation, rouvrez l'application en ligne "
@@ -2277,7 +2404,12 @@ if ("serviceWorker" in navigator) {
   };
   let echecSignale = false;
   import("../../packages/core/service-worker.js")
-    .then(({ enregistrerServiceWorker }) => enregistrerServiceWorker(
+    .then(({ enregistrerServiceWorker, declarerTravailNonEnregistre }) => {
+      declarerTravailNonEnregistre(() => doc?.modifie
+        ? { perdu: `modifications non enregistrées de « ${doc.nom} »`,
+            enregistrer: () => enregistrer() }
+        : null);
+      return enregistrerServiceWorker(
       "service-worker.js", {
         onEtat: (etat) => {
           etatPartageSysteme = libellesEtat[etat] ?? etatPartageSysteme;
@@ -2287,6 +2419,7 @@ if ("serviceWorker" in navigator) {
               + "en ligne, puis réessayez. Détail dans Aide et limites.");
           }
         },
-      }))
+      });
+    })
     .catch(() => {});
 }

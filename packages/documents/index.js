@@ -1109,6 +1109,66 @@ function blocsVersOdt(blocs, fflate, titre) {
   ], exigerFflate(fflate));
 }
 
+
+// Honnêteté des outils de mise en forme, bug du 2026-12-31 : Documents
+// proposait titres, gras, listes, etc. dans un .txt, alors que
+// l'écriture .txt aplatit tout en texte brut et que la réouverture relit
+// du texte brut. Matrice vérifiée par aller-retour enregistrement puis
+// réouverture (tests/documents.test.mjs) : tout survit en md, html,
+// docx et odt ; en rtf, le tableau devient des lignes tabulées et
+// l'image un texte de remplacement ; en txt, tout est aplati, la liste
+// réduite à « - texte ». L'interface ne propose donc que les outils qui
+// survivent au format du document ouvert.
+export function outilsTexteRiche(ext) {
+  const format = extensionDocument(ext);
+  const tous = {
+    gras: true, italique: true, titre: true, liste: true,
+    lien: true, tableau: true, image: true, note: "",
+  };
+  if (format === "txt") {
+    return {
+      gras: false, italique: false, titre: false, liste: false,
+      lien: false, tableau: false, image: false,
+      note: "Texte brut (.txt) : aucune mise en forme n'est conservée. "
+        + "Enregistrez en .md ou .docx pour conserver titres, gras, "
+        + "italique, listes, liens, tableaux et images.",
+    };
+  }
+  if (format === "rtf") {
+    return {
+      ...tous, tableau: false, image: false,
+      note: "RTF : tableaux et images ne sont pas conservés à la "
+        + "réouverture dans Documents. Enregistrez en .md ou .docx "
+        + "pour les conserver.",
+    };
+  }
+  return tous;
+}
+
+// Ce qui serait perdu en écrivant ces blocs dans ce format, en libellés
+// lisibles pour l'avertissement avant enregistrement. Jamais de perte
+// silencieuse : l'application demande, l'utilisateur choisit.
+export function pertesMiseEnForme(blocs, ext) {
+  const format = extensionDocument(ext);
+  if (format !== "txt" && format !== "rtf") return [];
+  const pertes = [];
+  const liste = blocs ?? [];
+  const aRun = (predicat) => liste.some((bloc) =>
+    (bloc.runs ?? []).some(predicat));
+  if (format === "txt") {
+    if (liste.some((bloc) => /^h[123]$/.test(bloc.type))) pertes.push("titres");
+    if (aRun((run) => run.gras)) pertes.push("gras");
+    if (aRun((run) => run.italique)) pertes.push("italique");
+    if (aRun((run) => run.lien)) pertes.push("liens");
+    if (liste.some((bloc) => bloc.type === "li")) {
+      pertes.push("listes (réduites à « - texte »)");
+    }
+  }
+  if (liste.some((bloc) => bloc.type === "table")) pertes.push("tableaux");
+  if (liste.some((bloc) => bloc.type === "image")) pertes.push("images");
+  return pertes;
+}
+
 export function ecrireTexteRiche(blocs, ext, fflate, { titre = "" } = {}) {
   const format = extensionDocument(ext);
   const liste = blocs ?? [];

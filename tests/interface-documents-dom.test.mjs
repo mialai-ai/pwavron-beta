@@ -258,6 +258,7 @@ test("documents : chaque bouton principal fonctionne, vrais fichiers", async () 
   const pwavron = racineOpfs.ajouter(new FauxDossier("Pwavron"));
   pwavron.ajouter(new FauxFichier("rapport.pdf", pdfFormulaire));
   pwavron.ajouter(new FauxFichier("lettre.docx", docxOctets));
+  pwavron.ajouter(new FauxFichier("note.txt", new TextEncoder().encode("Note brute\n")));
   pwavron.ajouter(new FauxFichier("budget.xlsx", xlsxOctets));
   pwavron.ajouter(new FauxFichier("expo.pptx", pptxOctets));
   pwavron.ajouter(new FauxFichier("conte.epub", epubOctets));
@@ -572,6 +573,64 @@ test("documents : chaque bouton principal fonctionne, vrais fichiers", async () 
   const docxRelu = Docs.lireTexteRiche(
     pwavron.enfants.get("lettre.docx").contenu, "docx", donnees.fflate);
   assert.match(Docs.texteBlocs(docxRelu), /Ajout test/);
+
+  // Texte brut .txt : aucun outil de mise en forme promis (bug du
+  // 2026-12-31), note honnête, avertissement avant perte.
+  $("retour-bibliotheque").click();
+  await attendre(20);
+  carte("note.txt").click();
+  await attendre(120);
+  assert.equal($("vue-riche").hidden, false);
+  for (const id of ["riche-gras", "riche-italique", "riche-titre",
+    "riche-liste", "riche-lien", "riche-tableau", "riche-image"]) {
+    assert.equal($(id).hidden, true, `${id} masqué dans un .txt`);
+  }
+  assert.equal($("riche-code").hidden, false, "Code reste proposé");
+  assert.equal($("riche-note-format").hidden, false);
+  assert.match($("riche-note-format").textContent, /Texte brut/);
+  const richeFormate = "<h2>Section</h2><p>Un <strong>gras</strong></p>"
+    + "<ul><li>Point</li></ul>";
+  $("riche-zone").innerHTML = richeFormate;
+  $("riche-zone").emettre("input");
+  // Annuler : rien n'est écrit.
+  $("doc-sauver").click();
+  await attendre(30);
+  assert.match($("dialogue-titre").textContent, /Mise en forme perdue en \.txt/);
+  assert.match($("dialogue-corps").textContent, /titres, gras/);
+  dialogueBouton("Annuler").click();
+  await attendre(30);
+  assert.equal(new TextDecoder().decode(
+    pwavron.enfants.get("note.txt").contenu), "Note brute\n");
+  // Texte brut quand même : choix explicite, puis confirmation d'écrasement.
+  $("doc-sauver").click();
+  await attendre(30);
+  dialogueBouton("Enregistrer en texte brut quand même").click();
+  await attendre(30);
+  dialogueBouton("Remplacer").click();
+  await attendre(60);
+  const txtRelu = new TextDecoder().decode(
+    pwavron.enfants.get("note.txt").contenu);
+  assert.match(txtRelu, /Section/);
+  assert.match(txtRelu, /- Point/);
+  assert.doesNotMatch(txtRelu, /\*\*/);
+  // Enregistrer en .md : mise en forme conservée, barre réadaptée.
+  $("riche-zone").innerHTML = richeFormate;
+  $("riche-zone").emettre("input");
+  $("doc-sauver").click();
+  await attendre(30);
+  dialogueBouton("Enregistrer en .md").click();
+  await attendre(30);
+  assert.equal($("dialogue-champ").value, "note.md");
+  dialogueBouton("Espace interne").click();
+  await attendre(80);
+  const mdRelu = new TextDecoder().decode(
+    pwavron.enfants.get("note.md").contenu);
+  assert.match(mdRelu, /## Section/);
+  assert.match(mdRelu, /\*\*gras\*\*/);
+  assert.match(mdRelu, /- Point/);
+  assert.equal($("riche-gras").hidden, false, "outils revenus en .md");
+  assert.equal($("riche-note-format").hidden, true);
+
 
   // Tableur XLSX : formule recalculée, édition, tri, filtre, feuille.
   $("retour-bibliotheque").click();

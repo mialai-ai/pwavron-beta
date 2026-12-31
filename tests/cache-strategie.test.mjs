@@ -180,6 +180,6 @@ test("enregistrement anti-mélange partagé par toutes les applications", async 
   }
   assert.match(helper, /updateViaCache: "none"/);
   assert.match(helper, /controllerchange/);
-  assert.match(helper, /avaitControleur && !recharge/);
+  assert.match(helper, /!avaitControleur \|\| rechargeFaite/);
   assert.match(helper, /enregistrement\.update\(\)/);
 });

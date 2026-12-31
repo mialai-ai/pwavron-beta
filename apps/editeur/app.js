@@ -1,4 +1,6 @@
-import { enregistrerServiceWorker } from "../../packages/core/service-worker.js";
+import {
+  declarerTravailNonEnregistre, enregistrerServiceWorker,
+} from "../../packages/core/service-worker.js";
 import { initialiserInfobullesBoutons, initialiserInstallationPwa, initialiserMenusPlus } from "../../packages/core/menu.js";
 import { VERSION, libelleCanal } from "../../packages/core/index.js";
 import { creerStockage } from "../../packages/storage/index.js";
@@ -989,4 +991,13 @@ brancherOuvertureSysteme("editeur", async ({ fichiers, titre, texte, url, source
 }, { signaler: (message) => statut(message, true) });
 
 demarrer().finally(() => resoudrePret());
+// Garde anti-perte à l'actualisation (retour du 2026-12-31) : état
+// interrogé au moment venu, voir packages/core/service-worker.js.
+declarerTravailNonEnregistre(() => {
+  const modifies = documents.filter((doc) => doc.modifie);
+  return modifies.length
+    ? { perdu: `modifications non enregistrées de ${modifies.map((d) => `« ${d.nom} »`).join(", ")}`,
+        enregistrer: () => enregistrer() }
+    : null;
+});
 enregistrerServiceWorker();

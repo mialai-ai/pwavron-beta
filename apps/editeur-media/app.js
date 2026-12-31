@@ -2152,7 +2152,7 @@ async function enregistrer() {
     // Le champ nom voyage dans le dialogue ; destination choisie par bouton,
     // nom relu depuis le champ encore présent dans le DOM.
     const nom=validerNom($("dialogue-champ").value||resultat.nom);
-    if(destination==="telechargement"){exporterFichier(resultat.blob,nom);statut(`Téléchargement lancé : ${nom}.`);return;}
+    if(destination==="telechargement"){exporterFichier(resultat.blob,nom);item.modifie=false;statut(`Téléchargement lancé : ${nom}.`);return;}
     let dossier;
     if(destination==="origine")dossier=item.parent;
     else if(destination==="interne")dossier=await ouvrirEspaceInterne();
@@ -2167,7 +2167,7 @@ async function enregistrer() {
         let candidat=nom,n=2;
         while(await dossier.existe(candidat))candidat=nom.replace(/(\.[^.]+)?$/,` (${n++})$1`);
         await dossier.ecrireFichier(candidat,resultat.blob);
-        statut(`Enregistré : ${candidat}.`);return;
+        item.modifie=false;statut(`Enregistré : ${candidat}.`);return;
       }
     }
     await dossier.ecrireFichier(nom,resultat.blob,{ecraser:true});
@@ -2258,8 +2258,16 @@ brancherOuvertureSysteme("editeur-media",async({fichiers,source})=>{
   await ajouterFichiers(fichiers);
   statut(`${fichiers.length} média(s) ouvert(s) depuis ${source==="partage"?"le menu Partager":"« Ouvrir avec »"}, en mémoire seulement.`);
 },{signaler:(message)=>statut(message)});
-if("serviceWorker" in navigator){
-  import("../../packages/core/service-worker.js")
-    .then(({enregistrerServiceWorker})=>enregistrerServiceWorker("service-worker.js"))
+import("../../packages/core/service-worker.js")
+    .then(({enregistrerServiceWorker,declarerTravailNonEnregistre})=>{
+      declarerTravailNonEnregistre(()=>{
+        if(conversionEnCours)return{perdu:"conversion en cours"};
+        const modifies=items.filter((item)=>item.modifie);
+        return modifies.length
+          ?{perdu:`modifications non enregistrées de ${modifies.map((i)=>`« ${i.nom} »`).join(", ")}`,
+            enregistrer:()=>enregistrer()}
+          :null;
+      });
+      return enregistrerServiceWorker("service-worker.js");
+    })
     .catch(()=>{});
-}

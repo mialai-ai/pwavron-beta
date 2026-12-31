@@ -318,3 +318,56 @@ test("copie PDF : espaces et retours de ligne entre fragments sélectionnés", (
   ]), "avec un mot gras au milieu.");
   assert.equal(D.texteDepuisFragmentsPdf([]), "");
 });
+
+test("honnêteté des outils par format, matrice aller-retour", () => {
+  // Bug du 2026-12-31 : titres, listes, etc. proposés dans un .txt,
+  // jamais enregistrés. Chaque outil proposé doit survivre à un
+  // aller-retour écriture puis réouverture, sinon il est masqué et la
+  // perte est annoncée avant enregistrement.
+  const survivants = (ext) => {
+    const relu = D.lireTexteRiche(
+      D.ecrireTexteRiche(blocsExemple, ext, fflate, { titre: "Essai" }),
+      ext, fflate);
+    const paragraphe = relu.find((b) => b.type === "p"
+      && D.texteBlocs([b]).startsWith("Bonjour"));
+    return {
+      titre: relu.some((b) => b.type === "h1" || b.type === "h2"),
+      gras: paragraphe?.runs.some((r) => r.gras) ?? false,
+      italique: paragraphe?.runs.some((r) => r.italique) ?? false,
+      lien: paragraphe?.runs.some((r) => r.lien) ?? false,
+      liste: relu.filter((b) => b.type === "li").length === 2,
+      tableau: relu.some((b) => b.type === "table"),
+      image: relu.some((b) => b.type === "image"),
+    };
+  };
+  for (const ext of ["txt", "md", "markdown", "html", "htm", "rtf", "docx", "odt"]) {
+    const outils = D.outilsTexteRiche(ext);
+    const survie = survivants(ext);
+    for (const outil of Object.keys(survie)) {
+      // Exception assumée et dite : la liste .txt est relue comme item
+      // depuis « - texte », mais ce n'est pas de la mise en forme, donc
+      // l'outil reste masqué et la perte est annoncée.
+      if (ext === "txt" && outil === "liste") {
+        assert.equal(outils.liste, false);
+        continue;
+      }
+      assert.equal(outils[outil], survie[outil],
+        `${ext} : outil ${outil} proposé=${outils[outil]} survie=${survie[outil]}`);
+    }
+  }
+  assert.match(D.outilsTexteRiche("txt").note, /Texte brut/);
+  assert.match(D.outilsTexteRiche("rtf").note, /tableaux et images/);
+  assert.equal(D.outilsTexteRiche("docx").note, "");
+  // Pertes annoncées avant écriture, rien de silencieux.
+  assert.deepEqual(D.pertesMiseEnForme(blocsExemple, "docx"), []);
+  assert.deepEqual(D.pertesMiseEnForme(blocsExemple, "md"), []);
+  assert.deepEqual(D.pertesMiseEnForme(blocsExemple, "rtf"),
+    ["tableaux", "images"]);
+  const pertesTxt = D.pertesMiseEnForme(blocsExemple, "txt");
+  for (const attendu of ["titres", "gras", "italique", "liens", "tableaux", "images"]) {
+    assert.ok(pertesTxt.includes(attendu), `txt : perte ${attendu} annoncée`);
+  }
+  assert.ok(pertesTxt.some((perte) => perte.startsWith("listes")));
+  assert.deepEqual(
+    D.pertesMiseEnForme([{ type: "p", runs: [{ texte: "brut" }] }], "txt"), []);
+});

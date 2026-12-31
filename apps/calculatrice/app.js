@@ -1,7 +1,9 @@
 // Calculatrice Pwavron bêta : interface et options, code original.
 // Moteurs tiers épinglés et hébergés localement, voir packages/calcul/.
 
-import { enregistrerServiceWorker } from "../../packages/core/service-worker.js";
+import {
+  declarerTravailNonEnregistre, enregistrerServiceWorker,
+} from "../../packages/core/service-worker.js";
 import { initialiserInfobullesBoutons, initialiserInstallationPwa, initialiserMenusPlus } from "../../packages/core/menu.js";
 import { VERSION, libelleCanal } from "../../packages/core/index.js";
 import { creerStockage } from "../../packages/storage/index.js";
@@ -228,4 +230,6 @@ initialiserInfobullesBoutons();
 
 // Mise à jour franche et vérifiée à l'ouverture et au retour au
 // premier plan : voir packages/core/service-worker.js.
+// Garde anti-perte : rien à protéger ici, historique et réglages écrits dans le stockage à chaque changement.
+declarerTravailNonEnregistre(() => null);
 enregistrerServiceWorker();

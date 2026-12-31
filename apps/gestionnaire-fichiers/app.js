@@ -1,4 +1,6 @@
-import { enregistrerServiceWorker } from "../../packages/core/service-worker.js";
+import {
+  declarerTravailNonEnregistre, enregistrerServiceWorker,
+} from "../../packages/core/service-worker.js";
 import { initialiserInfobullesBoutons, initialiserInstallationPwa, initialiserMenusPlus } from "../../packages/core/menu.js";
 import { VERSION, libelleCanal } from "../../packages/core/index.js";
 import { creerStockage } from "../../packages/storage/index.js";
@@ -56,7 +58,8 @@ let racine = null;          // DossierPwavron racine ouverte
 let pile = [];              // segments du dossier courant depuis la racine
 let entrees = [];           // entrées du dossier courant
 let selection = new Set();  // noms sélectionnés dans le dossier courant
-let pressePapiers = null;   // { mode: "copier"|"couper", racine, segments: [[...]] }
+let pressePapiers = null;
+let operationFichierEnCours = null;   // { mode: "copier"|"couper", racine, segments: [[...]] }
 let vueArchive = null;      // { entree, octets, format, entrees, pile, motDePasse }
 let contexteRetour = null;  // pile à restaurer après retour d'une autre app
 const CACHE_ARCHIVES = "pwavron-beta-archives-zip2.31.0-7z1.2.0";
@@ -550,6 +553,9 @@ async function actionsEntree(entree) {
 }
 
 async function executerAction(action, cibles) {
+  const operations = ["extraire", "extraire-vers", "creer-archive",
+    "ajouter-archive", "renommer", "supprimer", "exporter", "partager"];
+  if (operations.includes(action)) operationFichierEnCours = action;
   try {
     if (action === "ouvrir") lancerAction("editer", cibles);
     else if (action === "lire-site") lancerAction("lire-site", cibles);
@@ -591,6 +597,7 @@ async function executerAction(action, cibles) {
       await supprimer(cibles);
     }
   } catch (erreur) { signaler(erreur); }
+  finally { operationFichierEnCours = null; }
 }
 
 
@@ -941,6 +948,11 @@ async function supprimer(cibles) {
 
 async function coller() {
   if (!pressePapiers) return;
+  operationFichierEnCours = "coller";
+  try { await collerInterne(); }
+  finally { operationFichierEnCours = null; }
+}
+async function collerInterne() {
   try {
     const destination = await dossierCourant();
     // Conflits annoncés avant tout écrasement.
@@ -1140,4 +1152,9 @@ initialiserMenusPlus();
 initialiserInstallationPwa();
 initialiserInfobullesBoutons();
 
+// Garde anti-perte à l'actualisation (retour du 2026-12-31) : état
+// interrogé au moment venu, voir packages/core/service-worker.js.
+declarerTravailNonEnregistre(() => operationFichierEnCours
+  ? { perdu: `opération fichier en cours (${operationFichierEnCours})` }
+  : null);
 enregistrerServiceWorker();

@@ -1,4 +1,6 @@
-import { enregistrerServiceWorker } from "./packages/core/service-worker.js";
+import {
+  declarerTravailNonEnregistre, enregistrerServiceWorker,
+} from "./packages/core/service-worker.js";
 import { VERSION, libelleCanal } from "./packages/core/index.js";
 import { capacitesFichiers } from "./packages/files/index.js";
 import { initialiserInfobullesBoutons, initialiserInstallationPwa, initialiserMenusPlus } from "./packages/core/menu.js";
@@ -79,4 +81,6 @@ afficherCapacites();
 
 // Mise à jour franche et vérifiée à l'ouverture et au retour au
 // premier plan : voir packages/core/service-worker.js.
+// Garde anti-perte : portail catalogue en lecture seule, rien à perdre.
+declarerTravailNonEnregistre(() => null);
 enregistrerServiceWorker();

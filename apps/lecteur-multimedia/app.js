@@ -1720,8 +1720,12 @@ brancherOuvertureSysteme("lecteur-multimedia", async ({ fichiers, source }) => {
   statut(`${fichiers.length} média(s) ouvert(s) depuis ${source === "partage" ? "le menu Partager" : "« Ouvrir avec »"}, en mémoire seulement. Rien n'a été envoyé.`);
 }, { signaler: (message) => statut(message) });
 
-if ("serviceWorker" in navigator) {
-  import("../../packages/core/service-worker.js")
-    .then(({ enregistrerServiceWorker }) => enregistrerServiceWorker("service-worker.js"))
+import("../../packages/core/service-worker.js")
+    .then(({ enregistrerServiceWorker, declarerTravailNonEnregistre }) => {
+      // Rien à protéger : favoris, playlists, historique et positions de
+      // reprise sont persistés au fil de l'eau ; un balayage interrompu
+      // se relance sans perte.
+      declarerTravailNonEnregistre(() => null);
+      return enregistrerServiceWorker("service-worker.js");
+    })
     .catch(() => {});
-}

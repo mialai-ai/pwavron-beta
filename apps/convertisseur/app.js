@@ -255,8 +255,10 @@ function afficherFile() {
       telecharger.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3"/></svg><span>Télécharger</span>';
       telecharger.title = "Télécharger le résultat";
       telecharger.setAttribute("aria-label", `Télécharger ${element.resultat.nom}`);
-      telecharger.addEventListener("click", () =>
-        exporterFichier(element.resultat.blob, element.resultat.nom));
+      telecharger.addEventListener("click", () => {
+        exporterFichier(element.resultat.blob, element.resultat.nom);
+        element.resultatEnregistre = true;
+      });
       droite.append(enregistrer, telecharger);
     }
     if (["Images", "Vidéo"].includes(element.format?.famille)) {
@@ -905,6 +907,7 @@ async function enregistrerResultat(ecraser = false) {
   try {
     if (destination === "telechargement") {
       exporterFichier(element.resultat.blob, nom);
+      element.resultatEnregistre = true;
       $("panneau-enregistrer").hidden = true;
       statut(`« ${nom} » téléchargé.`);
       return;
@@ -922,6 +925,7 @@ async function enregistrerResultat(ecraser = false) {
     }
     await dossier.ecrireFichier(nom, element.resultat.blob, { ecraser: true });
     element.resultat.nom = nom;
+    element.resultatEnregistre = true;
     $("panneau-enregistrer").hidden = true;
     afficherFile();
     statut(`« ${nom} » enregistré dans ${[racine.nom, ...pile].join(" / ")}.`);
@@ -1020,8 +1024,18 @@ brancherOuvertureSysteme("convertisseur", ({ fichiers, titre, texte, url, source
   statut(`${aConvertir.length} fichier(s) chargé(s) depuis ${source === "partage" ? "le menu Partager" : "« Ouvrir avec »"}. Choisis les formats de sortie puis Convertir.`);
 }, { signaler: (message) => statut(message) });
 
-if ("serviceWorker" in navigator) {
-  import("../../packages/core/service-worker.js")
-    .then((m) => m.enregistrerServiceWorker("service-worker.js"))
+import("../../packages/core/service-worker.js")
+    .then((m) => {
+      m.declarerTravailNonEnregistre(() => {
+        if (file.some((element) => element.progression != null)) {
+          return { perdu: "conversion en cours" };
+        }
+        const resultats = file.filter(
+          (element) => element.resultat && !element.resultatEnregistre);
+        return resultats.length
+          ? { perdu: `résultat(s) de conversion non enregistré(s) : ${resultats.map((e) => `« ${e.resultat.nom} »`).join(", ")}` }
+          : null;
+      });
+      return m.enregistrerServiceWorker("service-worker.js");
+    })
     .catch(() => {});
-}

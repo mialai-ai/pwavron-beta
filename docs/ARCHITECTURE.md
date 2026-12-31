@@ -301,6 +301,33 @@ application.
 Après une première visite en ligne, chaque application installée
 s'ouvre et fonctionne hors connexion avec ses modules inclus.
 
+Garde anti-perte à l'actualisation : chaque application déclare au
+socle partagé (`declarerTravailNonEnregistre` dans
+`packages/core/service-worker.js`) une fonction d'état interrogée au
+moment venu — document modifié dans Documents, onglets modifiés dans
+l'Éditeur de code, items modifiés ou conversion en cours dans Retouche,
+conversion ou résultats non enregistrés dans le Convertisseur,
+opération fichier en cours dans le Gestionnaire ; rien à protéger,
+prouvé par la persistance immédiate, au portail, à la Calculatrice, à
+l'Accordeur et au Lecteur. `beforeunload` n'est armé que quand il y a
+réellement quelque chose à perdre (limite Android : non garanti en cas
+de balayage ou d'onglet tué). Quand un nouveau service worker prend la
+main, la page ne recharge plus toute seule si un travail non enregistré
+existe : proposition d'enregistrer puis recharger, de recharger en
+perdant les modifications, ou d'attendre, auquel cas la mise à jour
+s'applique dès l'état redevenu propre, une seule fois. État propre :
+rechargement unique automatique comme avant.
+
+Honnêteté des formats texte riche dans Documents : la barre d'outils ne
+propose que ce qui survit à un aller-retour enregistrement puis
+réouverture — tout en md, html, docx et odt ; pas de tableau ni d'image
+en rtf ; aucun outil de mise en forme en txt, avec note explicite et
+collage en texte brut. Si le document contient malgré tout de la mise
+en forme et que la destination est txt ou rtf, l'enregistrement et
+l'export avertissent avant d'écrire, avec choix explicites :
+enregistrer en .md, en .docx, quand même, ou annuler. Jamais de perte
+silencieuse.
+
 ## Archives (`packages/archives`)
 
 Moteur partagé par le Gestionnaire de fichiers et le Convertisseur,
