@@ -7,7 +7,7 @@
 importScripts("../../packages/integrations/partage-sw.js");
 self.PwavronPartageSW.brancherPartageSysteme("documents", ["pdf", "docx", "odt", "rtf", "txt", "md", "markdown", "html", "htm", "xlsx", "ods", "csv", "tsv", "pptx", "odp", "epub"]);
 
-const CACHE = "pwavron-beta-documents-v4";
+const CACHE = "pwavron-beta-documents-v5";
 const PREFIXE_CACHE = "pwavron-beta-documents-";
 const CACHE_MODULES = "pwavron-beta-convertisseur-modules-v1";
 const CACHE_ARCHIVES = "pwavron-beta-archives-zip2.31.0-7z1.2.0";
@@ -24,22 +24,22 @@ const MODULES_DEFAUT = [
 const COQUILLE = [
   ".",
   "index.html",
-  "styles.css?v=0.13.3-beta.1",
-  "app.js?v=0.13.3-beta.1",
+  "styles.css?v=0.13.4-beta.1",
+  "app.js?v=0.13.4-beta.1",
   "manifest.webmanifest",
   "assets/logo-documents.png",
   "assets/icon-192.png",
   "assets/icon-512.png",
   "../../packages/core/index.js",
-  "../../packages/core/design.css?v=0.13.3-beta.1",
+  "../../packages/core/design.css?v=0.13.4-beta.1",
   "../../packages/core/menu.js",
   "../../packages/core/service-worker.js",
   "../../packages/storage/index.js",
   "../../packages/files/index.js",
   "../../packages/integrations/index.js",
+  "../../packages/editeur/types.js",
   "../../packages/integrations/ouverture-systeme.js",
   "../../packages/convertisseur/catalogue.js",
-  "../../packages/convertisseur/conversions.js",
   "../../packages/vignettes/index.js",
   "../../packages/documents/index.js",
   "../../packages/documents/pdf.js",
@@ -108,12 +108,15 @@ async function reseauDabord(evenement, cache) {
   }
 }
 
+// [...new Set(...)] : une URL en double fait rejeter cache.addAll
+// (InvalidStateError) et échouer toute l'installation, donc tout le
+// hors-ligne et le partage système. Bug Documents du 2026-12-31.
 self.addEventListener("install", (evenement) => {
   evenement.waitUntil(Promise.all([
       caches.open(CACHE).then((cache) => cache.addAll(
-        COQUILLE.map((url) => new Request(url, { cache: "no-cache" })))),
+        [...new Set(COQUILLE)].map((url) => new Request(url, { cache: "no-cache" })))),
       caches.open(CACHE_MODULES).then((cache) => cache.addAll(
-        MODULES_DEFAUT.map((url) => new Request(url, { cache: "no-cache" })))),
+        [...new Set(MODULES_DEFAUT)].map((url) => new Request(url, { cache: "no-cache" })))),
     ]).then(() => self.skipWaiting()));
 });
 

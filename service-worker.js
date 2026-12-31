@@ -1,13 +1,13 @@
 // Service worker du portail bêta.
 // Code original, aucune dépendance.
 
-const CACHE = "pwavron-beta-portail-v33";
+const CACHE = "pwavron-beta-portail-v34";
 const PREFIXE_CACHE = "pwavron-beta-portail-";
 const COQUILLE = [
   ".",
   "index.html",
-  "styles.css?v=0.13.3-beta.1",
-  "app.js?v=0.13.3-beta.1",
+  "styles.css?v=0.13.4-beta.1",
+  "app.js?v=0.13.4-beta.1",
   "manifest.webmanifest",
   "apps/catalogue.json",
   "assets/logo-pwavron.png",
@@ -18,7 +18,7 @@ const COQUILLE = [
   "apps/gestionnaire-fichiers/assets/logo-gestionnaire-fichiers.png",
   "apps/editeur/assets/logo-editeur.png",
   "packages/core/index.js",
-  "packages/core/design.css?v=0.13.3-beta.1",
+  "packages/core/design.css?v=0.13.4-beta.1",
   "packages/core/menu.js",
   "packages/core/service-worker.js",
   "packages/files/index.js",
@@ -88,10 +88,13 @@ async function reseauDabord(evenement, cache) {
   }
 }
 
+// [...new Set(...)] : une URL en double fait rejeter cache.addAll
+// (InvalidStateError) et échouer toute l'installation, donc tout le
+// hors-ligne et le partage système. Bug Documents du 2026-12-31.
 self.addEventListener("install", (evenement) => {
   evenement.waitUntil(
     caches.open(CACHE).then((cache) => cache.addAll(
-      COQUILLE.map((url) => new Request(url, { cache: "no-cache" })))).then(() => self.skipWaiting())
+      [...new Set(COQUILLE)].map((url) => new Request(url, { cache: "no-cache" })))).then(() => self.skipWaiting())
   );
 });
 

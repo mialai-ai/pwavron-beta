@@ -266,6 +266,20 @@ portail change son identité installée : désinstaller puis réinstaller
 le portail est nécessaire pour que le nouveau périmètre prenne effet
 sur un appareil où l'ancien portail capturait les liens.
 
+Précache et hors-ligne : chaque liste de précache est dédupliquée
+(`[...new Set(...)]`) avant `cache.addAll`, car une URL en double fait
+rejeter tout l'appel (`InvalidStateError`) et échouer l'installation du
+service worker, donc tout le hors-ligne et le partage système — bug
+Documents du 2026-12-31, où `conversions.js` figurait deux fois dans la
+coquille alors que le Gestionnaire de fichiers, sans doublon,
+fonctionnait hors-ligne. `tests/hors-ligne.test.mjs` exécute les vrais
+service workers des huit applications et du portail avec un Cache
+Storage qui rejette les doublons, installe depuis les vrais fichiers,
+coupe le réseau, puis vérifie l'ouverture de chaque application, le
+module PDF de Documents et le partage Android d'un PDF hors-ligne.
+Après une première visite en ligne, chaque application installée
+s'ouvre et fonctionne hors connexion avec ses modules inclus.
+
 ## Archives (`packages/archives`)
 
 Moteur partagé par le Gestionnaire de fichiers et le Convertisseur,

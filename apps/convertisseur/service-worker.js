@@ -7,7 +7,7 @@
 importScripts("../../packages/integrations/partage-sw.js");
 self.PwavronPartageSW.brancherPartageSysteme("convertisseur", ["png", "jpg", "jpeg", "webp", "avif", "gif", "bmp", "tiff", "tif", "ico", "svg", "heic", "heif", "mp3", "opus", "ogg", "wav", "flac", "m4a", "aac", "weba", "mp4", "m4v", "webm", "mkv", "mov", "docx", "odt", "rtf", "epub", "xlsx", "ods", "pptx", "odp", "pdf", "json", "csv", "tsv", "xml", "yaml", "yml", "ndjson", "zip", "7z", "rar", "tar", "gz", "tgz", "txt", "md", "markdown", "html", "htm", "tex"]);
 
-const CACHE = "pwavron-beta-convertisseur-v18";
+const CACHE = "pwavron-beta-convertisseur-v19";
 const PREFIXE_CACHE = "pwavron-beta-convertisseur-";
 const CACHE_MODULES = "pwavron-beta-convertisseur-modules-v1";
 const CACHE_ARCHIVES = "pwavron-beta-archives-zip2.31.0-7z1.2.0";
@@ -33,19 +33,20 @@ const ARCHIVES_DEFAUT = [
 const COQUILLE = [
   ".",
   "index.html",
-  "styles.css?v=0.13.3-beta.1",
-  "app.js?v=0.13.3-beta.1",
+  "styles.css?v=0.13.4-beta.1",
+  "app.js?v=0.13.4-beta.1",
   "manifest.webmanifest",
   "assets/logo-convertisseur.png",
   "assets/icon-192.png",
   "assets/icon-512.png",
   "../../packages/core/index.js",
-  "../../packages/core/design.css?v=0.13.3-beta.1",
+  "../../packages/core/design.css?v=0.13.4-beta.1",
   "../../packages/core/menu.js",
   "../../packages/core/service-worker.js",
   "../../packages/storage/index.js",
   "../../packages/files/index.js",
   "../../packages/integrations/index.js",
+  "../../packages/editeur/types.js",
   "../../packages/integrations/ouverture-systeme.js",
   "../../packages/archives/index.js",
   "../../packages/convertisseur/catalogue.js",
@@ -114,14 +115,17 @@ async function reseauDabord(evenement, cache) {
   }
 }
 
+// [...new Set(...)] : une URL en double fait rejeter cache.addAll
+// (InvalidStateError) et échouer toute l'installation, donc tout le
+// hors-ligne et le partage système. Bug Documents du 2026-12-31.
 self.addEventListener("install", (evenement) => {
   evenement.waitUntil(Promise.all([
       caches.open(CACHE).then((cache) => cache.addAll(
-        COQUILLE.map((url) => new Request(url, { cache: "no-cache" })))),
+        [...new Set(COQUILLE)].map((url) => new Request(url, { cache: "no-cache" })))),
       caches.open(CACHE_MODULES).then((cache) => cache.addAll(
-        MODULES_DEFAUT.map((url) => new Request(url, { cache: "no-cache" })))),
+        [...new Set(MODULES_DEFAUT)].map((url) => new Request(url, { cache: "no-cache" })))),
       caches.open(CACHE_ARCHIVES).then((cache) => cache.addAll(
-        ARCHIVES_DEFAUT.map((url) => new Request(url, { cache: "no-cache" })))),
+        [...new Set(ARCHIVES_DEFAUT)].map((url) => new Request(url, { cache: "no-cache" })))),
     ]).then(() => self.skipWaiting()));
 });
 

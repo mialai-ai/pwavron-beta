@@ -7,7 +7,7 @@
 importScripts("../../packages/integrations/partage-sw.js");
 self.PwavronPartageSW.brancherPartageSysteme("gestionnaire-fichiers", ["zip", "7z", "rar", "tar", "gz", "tgz"]);
 
-const CACHE = "pwavron-beta-gestionnaire-fichiers-v23";
+const CACHE = "pwavron-beta-gestionnaire-fichiers-v24";
 const PREFIXE_CACHE = "pwavron-beta-gestionnaire-fichiers-";
 const CACHE_ARCHIVES = "pwavron-beta-archives-zip2.31.0-7z1.2.0";
 // Modules complémentaires de moins de 10 Mo : précachés par défaut
@@ -26,16 +26,16 @@ const COQUILLE = [
   ".",
   "index.html",
   "site.html",
-  "site.css?v=0.13.3-beta.1",
-  "site.js?v=0.13.3-beta.1",
-  "styles.css?v=0.13.3-beta.1",
-  "app.js?v=0.13.3-beta.1",
+  "site.css?v=0.13.4-beta.1",
+  "site.js?v=0.13.4-beta.1",
+  "styles.css?v=0.13.4-beta.1",
+  "app.js?v=0.13.4-beta.1",
   "manifest.webmanifest",
   "assets/logo-gestionnaire-fichiers.png",
   "assets/icon-192.png",
   "assets/icon-512.png",
   "../../packages/core/index.js",
-  "../../packages/core/design.css?v=0.13.3-beta.1",
+  "../../packages/core/design.css?v=0.13.4-beta.1",
   "../../packages/core/menu.js",
   "../../packages/core/service-worker.js",
   "../../packages/storage/index.js",
@@ -111,12 +111,15 @@ async function reseauDabord(evenement, cache) {
   }
 }
 
+// [...new Set(...)] : une URL en double fait rejeter cache.addAll
+// (InvalidStateError) et échouer toute l'installation, donc tout le
+// hors-ligne et le partage système. Bug Documents du 2026-12-31.
 self.addEventListener("install", (evenement) => {
   evenement.waitUntil(Promise.all([
       caches.open(CACHE).then((cache) => cache.addAll(
-        COQUILLE.map((url) => new Request(url, { cache: "no-cache" })))),
+        [...new Set(COQUILLE)].map((url) => new Request(url, { cache: "no-cache" })))),
       caches.open(CACHE_ARCHIVES).then((cache) => cache.addAll(
-        ARCHIVES_DEFAUT.map((url) => new Request(url, { cache: "no-cache" })))),
+        [...new Set(ARCHIVES_DEFAUT)].map((url) => new Request(url, { cache: "no-cache" })))),
     ]).then(() => self.skipWaiting()));
 });
 
