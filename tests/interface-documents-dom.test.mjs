@@ -138,7 +138,7 @@ class ElementSimule {
 }
 
 const attendre = async (n = 80) => {
-  for (let i = 0; i < n; i++) await new Promise((r) => setTimeout(r, 5));
+  for (let i = 0; i < n; i++) await new Promise((r) => setTimeout(r, 12));
 };
 
 test("documents : chaque bouton principal fonctionne, vrais fichiers", async () => {
