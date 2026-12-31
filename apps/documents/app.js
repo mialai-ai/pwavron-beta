@@ -1093,7 +1093,7 @@ async function ouvrirPdf(motDePasse = undefined) {
     annotations: [],
     recherche: "",
   };
-  $("pdf-mode").textContent = doc.pdf.mode === "continu" ? "Continu" : "Page";
+  $("pdf-mode-libelle").textContent = doc.pdf.mode === "continu" ? "Continu" : "Page";
   await afficherPdf();
 }
 function sauverPositionPdf() {
@@ -1126,17 +1126,32 @@ async function afficherPdf() {
       conteneur.dataset.rendu = "1";
       try {
         const pageJs = await docJs.getPage(numero);
-        const largeurCible = Math.min(zone.clientWidth || 390, 900) * zoom;
+        // Rendu net : la page est dessinée à la résolution réelle de
+        // l'écran (devicePixelRatio), pas étirée depuis un canvas 1x.
+        // Cause du retour « document pixelisé » : l'ancien rendu ignorait
+        // le ratio, un téléphone à 2,75 rendait donc ~2,75 fois trop petit.
+        const largeurCss = Math.min(zone.clientWidth || 390, 900) * zoom;
         const base = pageJs.getViewport({ scale: 1 });
-        const echelle = Math.max(0.2, largeurCible / base.width);
+        const echelle = Math.max(0.2, largeurCss / base.width);
         const viewport = pageJs.getViewport({ scale: echelle });
-        canvas.width = Math.round(viewport.width);
-        canvas.height = Math.round(viewport.height);
+        const ratioEcran = Math.min(globalThis.devicePixelRatio || 1, 3);
+        // Plafond mémoire : ~12 Mpx par page, le zoom fort reste net sans
+        // allouer un canvas de 100 Mo sur le téléphone.
+        const plafond = Math.sqrt(12_000_000
+          / Math.max(1, viewport.width * viewport.height));
+        const facteur = Math.max(1, Math.min(ratioEcran, plafond));
+        const viewportRendu = pageJs.getViewport({ scale: echelle * facteur });
+        canvas.width = Math.round(viewportRendu.width);
+        canvas.height = Math.round(viewportRendu.height);
+        canvas.style.width = `${Math.round(viewport.width)}px`;
+        canvas.style.height = `${Math.round(viewport.height)}px`;
         conteneur.style.width = `${Math.round(viewport.width)}px`;
         conteneur.style.height = `${Math.round(viewport.height)}px`;
+        conteneur.dataset.echelleRendu = String(echelle * facteur);
+        conteneur.dataset.largeurCss = String(Math.round(viewport.width));
         const contexte = canvas.getContext?.("2d");
         if (contexte) {
-          await pageJs.render({ canvasContext: contexte, viewport }).promise;
+          await pageJs.render({ canvasContext: contexte, viewport: viewportRendu }).promise;
         }
         // Couche texte sélectionnable et copiable.
         const contenu = await pageJs.getTextContent();
@@ -1202,14 +1217,37 @@ $("pdf-suivante").addEventListener("click", async () => {
 $("pdf-mode").addEventListener("click", async () => {
   if (!doc?.pdf) return;
   doc.pdf.mode = doc.pdf.mode === "continu" ? "page" : "continu";
-  $("pdf-mode").textContent = doc.pdf.mode === "continu" ? "Continu" : "Page";
+  $("pdf-mode-libelle").textContent = doc.pdf.mode === "continu" ? "Continu" : "Page";
   await afficherPdf();
 });
-// Pincé : deux pointeurs sur la zone des pages ajustent le zoom.
+// Gestes PDF : pincé deux doigts, double toucher, déplacement au doigt.
+// La zone déclare touch-action: pan-x pan-y (styles.css) : un doigt fait
+// défiler nativement, le pincé n'est plus volé par le navigateur et arrive
+// en événements pointeur. Cause du retour « pas de geste de zoom » :
+// touch-action absent valait auto, le navigateur prenait le pincé et
+// envoyait pointercancel avant tout ajustement.
+async function zoomerPdf(nouveauZoom, centreX = null, centreY = null) {
+  if (!doc?.pdf) return;
+  const zone = $("pdf-pages-zone");
+  const ancien = doc.pdf.zoom;
+  doc.pdf.zoom = Math.min(4, Math.max(0.4, nouveauZoom));
+  if (doc.pdf.zoom === ancien) return;
+  const rect = zone.getBoundingClientRect?.() ?? { left: 0, top: 0 };
+  const x = centreX === null ? zone.clientWidth / 2 : centreX - rect.left;
+  const y = centreY === null ? 200 : centreY - rect.top;
+  const rapport = doc.pdf.zoom / ancien;
+  const cibleX = (zone.scrollLeft + x) * rapport - x;
+  const cibleY = (zone.scrollTop + y) * rapport - y;
+  await afficherPdf();
+  zone.scrollLeft = Math.max(0, cibleX);
+  zone.scrollTop = Math.max(0, cibleY);
+}
 {
   const pointeurs = new Map();
   let distanceDepart = 0;
   let zoomDepart = 1;
+  let centreDepart = null;
+  let dernierToucher = null;
   const zone = $("pdf-pages-zone");
   zone.addEventListener("pointerdown", (e) => {
     pointeurs.set(e.pointerId, [e.clientX, e.clientY]);
@@ -1217,6 +1255,8 @@ $("pdf-mode").addEventListener("click", async () => {
       const [a, b] = [...pointeurs.values()];
       distanceDepart = Math.hypot(a[0] - b[0], a[1] - b[1]);
       zoomDepart = doc?.pdf?.zoom ?? 1;
+      centreDepart = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      dernierToucher = null;
     }
   });
   zone.addEventListener("pointermove", (e) => {
@@ -1225,17 +1265,84 @@ $("pdf-mode").addEventListener("click", async () => {
     if (pointeurs.size === 2 && distanceDepart > 0) {
       const [a, b] = [...pointeurs.values()];
       const distance = Math.hypot(a[0] - b[0], a[1] - b[1]);
-      doc.pdf.zoom = Math.min(4, Math.max(0.4, zoomDepart * distance / distanceDepart));
+      const apercu = Math.min(4, Math.max(0.4, zoomDepart * distance / distanceDepart));
+      // Aperçu fluide pendant le pincé, re-rendu net au relâchement.
+      zone.style.transformOrigin = centreDepart
+        ? `${centreDepart[0]}px ${centreDepart[1]}px` : "50% 0";
+      zone.style.transform = `scale(${apercu / zoomDepart})`;
+      zone.dataset.zoomApercu = String(apercu);
     }
   });
   const relacher = (e) => {
     const pincement = pointeurs.size === 2;
     pointeurs.delete(e.pointerId);
-    if (pincement && doc?.pdf) afficherPdf().catch(signaler);
+    if (pincement && doc?.pdf) {
+      const cible = Number(zone.dataset.zoomApercu) || doc.pdf.zoom;
+      zone.style.transform = "";
+      delete zone.dataset.zoomApercu;
+      distanceDepart = 0;
+      zoomerPdf(cible, centreDepart?.[0], centreDepart?.[1]).catch(signaler);
+      return;
+    }
+    // Double toucher : zoom avant centré sur le doigt, puis retour.
+    if (e.type === "pointerup" && doc?.pdf && pointeurs.size === 0) {
+      const maintenant = Date.now();
+      if (dernierToucher && maintenant - dernierToucher.temps < 350
+        && Math.hypot(e.clientX - dernierToucher.x, e.clientY - dernierToucher.y) < 48) {
+        dernierToucher = null;
+        zoomerPdf(doc.pdf.zoom > 1.15 ? 1 : 2.5, e.clientX, e.clientY).catch(signaler);
+      } else {
+        dernierToucher = { temps: maintenant, x: e.clientX, y: e.clientY };
+      }
+    }
   };
   zone.addEventListener("pointerup", relacher);
   zone.addEventListener("pointercancel", relacher);
 }
+// Pincé texte pour EPUB, présentation, tableur et texte riche : même
+// principe, la taille de texte suit les doigts, bornée et lisible.
+function attacherPinceTexte(idZone, lire, ecrire, min, max) {
+  const zone = $(idZone);
+  const pointeurs = new Map();
+  let distanceDepart = 0;
+  let valeurDepart = 1;
+  zone.addEventListener("pointerdown", (e) => {
+    pointeurs.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pointeurs.size === 2) {
+      const [a, b] = [...pointeurs.values()];
+      distanceDepart = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      valeurDepart = lire() ?? 1;
+    }
+  });
+  zone.addEventListener("pointermove", (e) => {
+    if (!pointeurs.has(e.pointerId)) return;
+    pointeurs.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pointeurs.size === 2 && distanceDepart > 0) {
+      const [a, b] = [...pointeurs.values()];
+      const distance = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      ecrire(Math.min(max, Math.max(min, valeurDepart * distance / distanceDepart)));
+    }
+  });
+  const relacher = (e) => { pointeurs.delete(e.pointerId); };
+  zone.addEventListener("pointerup", relacher);
+  zone.addEventListener("pointercancel", relacher);
+}
+attacherPinceTexte("epub-zone",
+  () => doc?.epub?.zoom,
+  (v) => { if (doc?.epub) { doc.epub.zoom = v; afficherChapitre(true); } },
+  0.8, 1.8);
+attacherPinceTexte("pres-zone",
+  () => doc?.presentation?.zoom ?? 1,
+  (v) => { if (doc?.presentation) { doc.presentation.zoom = v; $("pres-zone").style.fontSize = `${v}rem`; } },
+  0.7, 2);
+attacherPinceTexte("vue-tableur",
+  () => doc?.tableur?.zoom ?? 1,
+  (v) => { if (doc?.tableur) { doc.tableur.zoom = v; $("tableur-table").style.fontSize = `${v}rem`; } },
+  0.7, 2);
+attacherPinceTexte("riche-zone",
+  () => doc?.riche?.zoom ?? 1,
+  (v) => { if (doc?.riche) { doc.riche.zoom = v; $("riche-zone").style.fontSize = `${v}rem`; } },
+  0.8, 2);
 
 async function appliquerAnnotationsPdf() {
   if (!doc?.pdf?.annotations.length) return;
@@ -1808,15 +1915,16 @@ async function ouvrirEpub() {
   };
   afficherChapitre();
 }
-function afficherChapitre() {
+function afficherChapitre(conserverDefilement = false) {
   const { livre, chapitre, zoom, theme } = doc.epub;
   const courant = livre.chapitres[chapitre];
   $("epub-compteur").textContent = `${chapitre + 1} / ${livre.chapitres.length}`;
   const zone = $("epub-zone");
   zone.className = `page-epub${theme === "sombre" ? " theme-sombre" : theme === "sepia" ? " theme-sepia" : ""}`;
   zone.style.fontSize = `${zoom}rem`;
+  const defilement = zone.scrollTop;
   zone.innerHTML = courant?.html ?? "<p>Chapitre vide.</p>";
-  zone.scrollTop = 0;
+  zone.scrollTop = conserverDefilement ? defilement : 0;
   positions[cleDocument(doc.item)] = { chapitre, zoom, theme };
   sauvegarder();
 }
@@ -1964,16 +2072,12 @@ $("doc-rechercher").addEventListener("click", async () => {
   } catch (erreur) { signaler(erreur); }
 });
 $("doc-zoom-plus").addEventListener("click", async () => {
-  if (doc?.type === "pdf") {
-    doc.pdf.zoom = Math.min(4, doc.pdf.zoom * 1.25);
-    await afficherPdf();
-  } else if (doc?.type === "epub") $("epub-texte-plus").click();
+  if (doc?.type === "pdf") await zoomerPdf(doc.pdf.zoom * 1.25);
+  else if (doc?.type === "epub") $("epub-texte-plus").click();
 });
 $("doc-zoom-moins").addEventListener("click", async () => {
-  if (doc?.type === "pdf") {
-    doc.pdf.zoom = Math.max(0.4, doc.pdf.zoom / 1.25);
-    await afficherPdf();
-  } else if (doc?.type === "epub") $("epub-texte-moins").click();
+  if (doc?.type === "pdf") await zoomerPdf(doc.pdf.zoom / 1.25);
+  else if (doc?.type === "epub") $("epub-texte-moins").click();
 });
 
 // ---------- Demande inter-applications et démarrage ----------

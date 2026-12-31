@@ -73,9 +73,19 @@ main { overflow-y: auto; min-height: 0; padding-bottom: 8px; }
 .vue .barre-outils { overflow-x: auto; scrollbar-width: none; }
 .vue .barre-outils button { flex: none; }
 #pdf-compteur, #pres-compteur, #epub-compteur, #cellule-ref { flex: none; font-size: .85rem; color: var(--doux); }
-.pdf-pages { overflow: auto; min-height: 0; padding: 8px 2px; display: grid; gap: 12px; justify-items: center; align-content: start; }
-.pdf-page { position: relative; background: #fff; box-shadow: 0 6px 24px rgb(0 0 0 / 45%); max-width: 100%; }
-.pdf-page canvas { display: block; max-width: 100%; height: auto; }
+/* Barre PDF : icônes 40 px, libellés seulement quand la place le permet,
+   jamais de pastille tronquée en cercle illisible (capture du 2026-12-31). */
+.barre-pdf { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.barre-pdf .bouton-icone { flex: none; width: auto; min-width: 40px; height: 40px; padding: 0 8px; gap: 6px; border: 1px solid var(--bordure); border-radius: 999px; }
+.barre-pdf .libelle { display: none; font-size: .88rem; font-weight: 650; white-space: nowrap; }
+@media (min-width: 560px) { .barre-pdf .libelle { display: inline; } }
+#pdf-compteur { min-width: 44px; text-align: center; }
+/* Un doigt défile, deux doigts zooment dans l'application : pan-x pan-y
+   laisse le défilement natif et livre le pincé en événements pointeur. */
+.pdf-pages { overflow: auto; min-height: 0; padding: 8px 2px; display: block; touch-action: pan-x pan-y; }
+.page-epub, .page-riche, .diapo, .tableur-zone { touch-action: pan-x pan-y; }
+.pdf-page { position: relative; background: #fff; box-shadow: 0 6px 24px rgb(0 0 0 / 45%); margin: 0 auto 12px; }
+.pdf-page canvas { display: block; }
 .pdf-page .couche-texte { position: absolute; inset: 0; overflow: hidden; line-height: 1; }
 .pdf-page .couche-texte span { position: absolute; color: transparent; white-space: pre; transform-origin: 0 0; cursor: text; }
 .pdf-page .couche-texte span::selection { background: rgb(79 70 165 / 35%); }

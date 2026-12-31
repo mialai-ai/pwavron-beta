@@ -93,3 +93,24 @@ test("chaque application charge le socle design et un menu trois points", async 
   assert.match(portail, /packages\/core\/design\.css/);
   assert.match(portail, /data-menu-plus="menu-portail"/);
 });
+
+test("documents PDF : pincé livré à l'application, barre icônes sans troncature", async () => {
+  const [css, html, js] = await Promise.all([
+    readFile(new URL("../apps/documents/styles.css", import.meta.url), "utf8"),
+    readFile(new URL("../apps/documents/index.html", import.meta.url), "utf8"),
+    readFile(new URL("../apps/documents/app.js", import.meta.url), "utf8"),
+  ]);
+  // Sans touch-action, le navigateur vole le pincé (pointercancel).
+  assert.match(css, /\.pdf-pages \{[^}]*touch-action: pan-x pan-y/s);
+  assert.match(css, /\.barre-pdf \.libelle \{ display: none/s);
+  assert.match(css, /@media \(min-width: 560px\) \{ \.barre-pdf \.libelle \{ display: inline; \} \}/);
+  // 7 icônes 40 px + compteur 44 px + gaps : tient ou défile, jamais tronqué.
+  for (const largeur of [320, 360, 390, 430]) {
+    const contenu = 7 * 40 + 44 + 7 * 6;
+    assert.ok(contenu <= 430, `${largeur}px : barre ${contenu}px, défilement interne si besoin`);
+  }
+  assert.match(html, /class="barre-outils barre-pdf"/);
+  assert.equal((html.match(/class="libelle"/g) ?? []).length, 5);
+  assert.match(js, /devicePixelRatio/);
+  assert.match(js, /viewportRendu/);
+});

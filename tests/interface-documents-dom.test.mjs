@@ -71,7 +71,7 @@ class ElementSimule {
   emettre(type, evenement = {}) {
     const evt = {
       preventDefault() {}, stopPropagation() { this._stop = true; },
-      target: this, pointerId: 1, pointerType: "touch",
+      target: this, type, pointerId: 1, pointerType: "touch",
       clientX: 10, clientY: 10, ...evenement,
     };
     for (let noeud = this; noeud && !evt._stop; noeud = noeud.parent) {
@@ -305,6 +305,7 @@ test("documents : chaque bouton principal fonctionne, vrais fichiers", async () 
     },
   };
   globalThis.window = globalThis;
+  globalThis.devicePixelRatio = 2; // téléphone haute densité simulé
   globalThis.fetch = async (url) => {
     const donneesFichier = await readFile(fileURLToPath(String(url)));
     return { ok: true, status: 200, arrayBuffer: async () => donneesFichier.buffer };
@@ -332,7 +333,7 @@ test("documents : chaque bouton principal fonctionne, vrais fichiers", async () 
 
   await import(new URL("../apps/documents/app.js?dom-simule=1", import.meta.url));
   await attendre();
-  assert.match($("version").textContent, /0\.13\.1-beta\.1/);
+  assert.match($("version").textContent, /0\.13\.2-beta\.1/);
 
   const boutonTexte = (zone, texte) =>
     zone.descendants().find((e) => e.balise === "button" && e.textContent.trim() === texte);
@@ -384,13 +385,52 @@ test("documents : chaque bouton principal fonctionne, vrais fichiers", async () 
   assert.match($("pdf-pages-zone").textContent, /Bonjour documents/);
   $("pdf-mode").click();
   await attendre(120);
-  assert.equal($("pdf-mode").textContent, "Page");
+  assert.equal($("pdf-mode-libelle").textContent, "Page");
   $("pdf-mode").click();
   await attendre(120);
   $("doc-zoom-plus").click();
   await attendre(120);
   $("doc-zoom-moins").click();
   await attendre(120);
+  // Rendu net : canvas dessiné au devicePixelRatio, pas étiré depuis 1x.
+  const pageRendue = () => $("pdf-pages-zone").descendants()
+    .find((e) => e.dataset.page === "1");
+  const toile = () => pageRendue().descendants().find((e) => e.balise === "canvas");
+  assert.ok(Number(pageRendue().dataset.echelleRendu) > 0, "échelle de rendu posée");
+  assert.ok(toile().width >= Number(pageRendue().dataset.largeurCss) * 1.9,
+    `canvas ${toile().width} pour ${pageRendue().dataset.largeurCss} CSS px à DPR 2`);
+  const largeurAvantPince = Number(pageRendue().dataset.largeurCss);
+  // Pincé deux doigts : écartement doublé, re-rendu plus grand au relâchement.
+  const zonePdf = $("pdf-pages-zone");
+  zonePdf.emettre("pointerdown", { pointerId: 11, clientX: 100, clientY: 300 });
+  zonePdf.emettre("pointerdown", { pointerId: 12, clientX: 200, clientY: 300 });
+  zonePdf.emettre("pointermove", { pointerId: 12, clientX: 300, clientY: 300 });
+  assert.ok(Number(zonePdf.dataset.zoomApercu) > 1.5, "aperçu de pincé");
+  zonePdf.emettre("pointerup", { pointerId: 12, clientX: 300, clientY: 300 });
+  zonePdf.emettre("pointerup", { pointerId: 11, clientX: 100, clientY: 300 });
+  await attendre(160);
+  assert.ok(Number(pageRendue().dataset.largeurCss) > largeurAvantPince * 1.5,
+    "pincé : page re-rendue plus grande");
+  // Double toucher : retour au zoom 1.
+  zonePdf.emettre("pointerdown", { pointerId: 21, clientX: 150, clientY: 300 });
+  zonePdf.emettre("pointerup", { pointerId: 21, clientX: 150, clientY: 300 });
+  zonePdf.emettre("pointerdown", { pointerId: 22, clientX: 152, clientY: 302 });
+  zonePdf.emettre("pointerup", { pointerId: 22, clientX: 152, clientY: 302 });
+  await attendre(160);
+  assert.ok(Math.abs(Number(pageRendue().dataset.largeurCss) - largeurAvantPince) < 3,
+    "double toucher : retour " + pageRendue().dataset.largeurCss + " vs " + largeurAvantPince);
+  // Double toucher à nouveau : zoom avant.
+  zonePdf.emettre("pointerdown", { pointerId: 23, clientX: 150, clientY: 300 });
+  zonePdf.emettre("pointerup", { pointerId: 23, clientX: 150, clientY: 300 });
+  zonePdf.emettre("pointerdown", { pointerId: 24, clientX: 151, clientY: 301 });
+  zonePdf.emettre("pointerup", { pointerId: 24, clientX: 151, clientY: 301 });
+  await attendre(160);
+  assert.ok(Number(pageRendue().dataset.largeurCss) > largeurAvantPince * 2,
+    "double toucher : zoom avant re-rendu");
+  $("doc-zoom-moins").click(); await attendre(120);
+  $("doc-zoom-moins").click(); await attendre(120);
+  $("doc-zoom-moins").click(); await attendre(120);
+  $("doc-zoom-moins").click(); await attendre(120);
   $("pdf-suivante").click();
   $("pdf-precedente").click();
   $("doc-rechercher").click();

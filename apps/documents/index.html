@@ -8,8 +8,8 @@
   <title>Documents — Pwavron Bêta</title>
   <link rel="icon" type="image/png" href="assets/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=0.13.1-beta.1">
-  <link rel="stylesheet" href="../../packages/core/design.css?v=0.13.1-beta.1">
+  <link rel="stylesheet" href="styles.css?v=0.13.2-beta.1">
+  <link rel="stylesheet" href="../../packages/core/design.css?v=0.13.2-beta.1">
   <script>addEventListener("beforeinstallprompt",(e)=>{e.preventDefault();window.__pwavronInviteInstallation=e;});</script>
 </head>
 <body>
@@ -90,15 +90,15 @@
       </div>
 
       <div id="vue-pdf" class="vue" hidden>
-        <div class="barre-outils" role="toolbar" aria-label="Outils PDF">
-          <button type="button" id="pdf-precedente" title="Page précédente" aria-label="Page précédente">‹</button>
+        <div class="barre-outils barre-pdf" role="toolbar" aria-label="Outils PDF">
+          <button type="button" class="bouton-icone" id="pdf-precedente" title="Page précédente" aria-label="Page précédente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
           <span id="pdf-compteur"></span>
-          <button type="button" id="pdf-suivante" title="Page suivante" aria-label="Page suivante">›</button>
-          <button type="button" id="pdf-mode" title="Défilement continu ou page par page" aria-label="Défilement continu ou page par page">Continu</button>
-          <button type="button" id="pdf-annoter" title="Annoter la page" aria-label="Annoter la page">Annoter</button>
-          <button type="button" id="pdf-pages" title="Organiser les pages" aria-label="Organiser les pages">Pages</button>
-          <button type="button" id="pdf-formulaire" title="Formulaire" aria-label="Formulaire">Formulaire</button>
-          <button type="button" id="pdf-outils" title="Fusionner, diviser, compresser, protéger" aria-label="Fusionner, diviser, compresser, protéger">Outils</button>
+          <button type="button" class="bouton-icone" id="pdf-suivante" title="Page suivante" aria-label="Page suivante"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+          <button type="button" class="bouton-icone" id="pdf-mode" title="Défilement continu ou page par page" aria-label="Défilement continu ou page par page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7Z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg><span class="libelle" id="pdf-mode-libelle">Continu</span></button>
+          <button type="button" class="bouton-icone" id="pdf-annoter" title="Annoter la page" aria-label="Annoter la page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19Z"/><path d="M14.5 6.5l3 3"/></svg><span class="libelle">Annoter</span></button>
+          <button type="button" class="bouton-icone" id="pdf-pages" title="Organiser les pages" aria-label="Organiser les pages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5Z"/><path d="M3 13l9 5 9-5"/></svg><span class="libelle">Pages</span></button>
+          <button type="button" class="bouton-icone" id="pdf-formulaire" title="Remplir le formulaire" aria-label="Remplir le formulaire"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><span class="libelle">Formulaire</span></button>
+          <button type="button" class="bouton-icone" id="pdf-outils" title="Fusionner, diviser, compresser, protéger" aria-label="Fusionner, diviser, compresser, protéger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18v3h3l5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3Z"/></svg><span class="libelle">Outils</span></button>
         </div>
         <div id="pdf-pages-zone" class="pdf-pages"></div>
       </div>
@@ -180,6 +180,6 @@
   <input type="file" id="entree-fichiers" multiple hidden accept=".pdf,.docx,.odt,.rtf,.txt,.md,.markdown,.html,.htm,.xlsx,.ods,.csv,.tsv,.pptx,.odp,.epub">
   <input type="file" id="entree-dossier" multiple hidden webkitdirectory>
   <input type="file" id="entree-image" hidden accept="image/png,image/jpeg,image/gif,image/webp">
-  <script type="module" src="app.js?v=0.13.1-beta.1"></script>
+  <script type="module" src="app.js?v=0.13.2-beta.1"></script>
 </body>
 </html>
