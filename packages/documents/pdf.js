@@ -1,5 +1,5 @@
 // Outils PDF de Pwavron — fonctions pures prenant PDFLib en premier
-// paramètre (injection : l'app charge le module optionnel « pdf » partagé,
+// paramètre (injection : l'app charge le module inclus par défaut « pdf » partagé,
 // packages/convertisseur/vendor/pdf-1.0.0.js, @cantoo/pdf-lib 2.11.1 MIT,
 // qui exporte { PDFLib } ; les tests Node importent ce même bundle).
 //

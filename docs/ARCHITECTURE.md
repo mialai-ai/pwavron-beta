@@ -10,7 +10,7 @@ apps/catalogue.json              Liste des applications envisagées
 packages/core/                   Canal, version, thème, réglages partagés
 packages/files/                  Accès fichiers et dossiers, replis
 packages/storage/                Données locales cloisonnées par canal
-packages/modules/                Registre des modules optionnels
+packages/modules/                Registre des modules complémentaires
 packages/media/                  Logique média partagée du Lecteur multimédia
 packages/editeur-media/          Filtres et logique pure de l’Éditeur photo et vidéo
 packages/calcul/                 Intégration des moteurs de calcul tiers épinglés
@@ -36,9 +36,9 @@ docs/                            Règles du projet et architecture
 - `integrations` : registre partagé des actions inter-applications, détaillé ci-dessous.
 - `archives` : moteur partagé ZIP, 7z, TAR, TAR.GZ, GZIP et RAR en lecture, détaillé ci-dessous.
 - `storage` : lecture et écriture locales, cloisonnées par canal et par application.
-- `modules` : registre des gros moteurs optionnels, avec poids et licence, téléchargés une fois et partagés entre applications.
-- `musique` : logique maison notes/fréquences/cents/presets/tap tempo, détection de hauteur par Pitchy 4.1.0 et fft.js 4.0.4 (MIT), hébergés dans `packages/musique/vendor/`, chargés à la première utilisation du micro. Intonome audité puis écarté comme trop disproportionné à intégrer, aucun code repris. Crédits : `docs/CREDITS.md`.
-- `calcul` : intégration maison de math.js 15.3.0 (numérique, Apache-2.0) et Nerdamer 2.1.0 (formel, Apache-2.0), hébergés dans `packages/calcul/vendor/`, chargés à la demande. Normalisation française, liste blanche de sécurité, degrés/radians et affichage sont du code Pwavron. Crédits : `docs/CREDITS.md`.
+- `modules` : registre des moteurs complémentaires, avec poids et licence, partagés entre applications. Règle du 2026-12-31 : moins de 10 Mo (seuil strict, 10 000 000 octets), téléchargés et précachés par défaut avec l'application qui les utilise, hors connexion dès l'installation, non supprimables séparément ; 10 Mo et plus, optionnels sur demande explicite, poids et licence affichés avant, supprimables.
+- `musique` : logique maison notes/fréquences/cents/presets/tap tempo, détection de hauteur par Pitchy 4.1.0 et fft.js 4.0.4 (MIT), hébergés dans `packages/musique/vendor/`, précachés par défaut avec l'Accordeur. Intonome audité puis écarté comme trop disproportionné à intégrer, aucun code repris. Crédits : `docs/CREDITS.md`.
+- `calcul` : intégration maison de math.js 15.3.0 (numérique, Apache-2.0) et Nerdamer 2.1.0 (formel, Apache-2.0), hébergés dans `packages/calcul/vendor/`, précachés par défaut avec la Calculatrice. Normalisation française, liste blanche de sécurité, degrés/radians et affichage sont du code Pwavron. Crédits : `docs/CREDITS.md`.
 
 ## Canaux
 
@@ -116,8 +116,8 @@ dossier, puis travailler sur `DossierPwavron` sans connaître la source.
 
 L'Éditeur de code (`apps/editeur/`, logique partagée dans `packages/editeur/`)
 édite texte et code sur CodeMirror 6 épinglé et précaché, avec repli
-textarea si le moteur ne démarre pas. Aperçus chargés à la demande
-seulement, jamais précachés : Markdown assaini (marked + DOMPurify,
+textarea si le moteur ne démarre pas. Aperçus précachés par défaut,
+chacun faisant moins de 10 Mo : Markdown assaini (marked + DOMPurify,
 iframe sans scripts), Marp (Marp Core allégé, KaTeX local, iframe
 isolée `allow-scripts` sans `allow-same-origin`), LaTeX léger
 (LaTeX.js, documents simples et formules, limites affichées, pas de
@@ -140,16 +140,18 @@ chemin et enregistre au même endroit, sans écrasement silencieux si le
 fichier a changé ailleurs. Un bouton dossier ramène au Gestionnaire,
 avec confirmation si des modifications ne sont pas enregistrées.
 
-## Convertisseur et modules optionnels par famille
+## Convertisseur et modules par famille
 
 Le Convertisseur (`apps/convertisseur/`, logique partagée dans
 `packages/convertisseur/`) convertit en local images, audio, vidéo,
 documents, données, archives et texte. Le catalogue
 (`catalogue.js`) déclare pour chaque sortie le module requis :
-inclus (canvas et navigateur), ou module optionnel téléchargé
-explicitement avec poids et licence affichés, jamais précaché,
-cache propre `pwavron-beta-convertisseur-modules-v1`, supprimable,
-aucun CDN. Modules : données (fflate, PapaParse,
+inclus (canvas et navigateur) ou module complémentaire. Moins de
+10 Mo : précaché par défaut dans le cache partagé
+`pwavron-beta-convertisseur-modules-v1` ou le cache archives, non
+supprimable séparément. À partir de 10 Mo : optionnel, téléchargé
+explicitement avec poids et licence affichés, supprimable, aucun CDN.
+Modules : données (fflate, PapaParse,
 js-yaml, nanotar, MIT, 120 994 octets), audio et vidéo (Mediabunny
 et encodeurs MP3/FLAC/AAC, MPL-2.0, 2 714 262 octets, WebCodecs du
 navigateur pour décoder et encoder Opus/Vorbis/VP9/H.264 selon
@@ -278,12 +280,13 @@ journalisé ; dans le Gestionnaire il reste en mémoire pour l'archive
 ouverte seulement, dans le Convertisseur les champs sont effacés
 après le lot.
 
-Module optionnel étiqueté de 1 956 202 octets licences comprises,
-jamais précaché : zip.js 2.31.0 (BSD-3-Clause) et 7z-wasm 1.2.0,
-7-Zip 24.09 (LGPL-2.1-or-later, restriction unRAR), versions
-épinglées, hébergées localement, aucun CDN. Téléchargement explicite
-dans le cache partagé `pwavron-beta-archives-zip2.31.0-7z1.2.0`,
-utilisé par les deux applications et supprimable depuis chacune ;
+Module inclus par défaut de 1 956 202 octets licences comprises,
+précaché avec chaque application qui l'utilise : zip.js 2.31.0
+(BSD-3-Clause) et 7z-wasm 1.2.0, 7-Zip 24.09
+(LGPL-2.1-or-later, restriction unRAR), versions épinglées,
+hébergées localement, aucun CDN. Cache partagé
+`pwavron-beta-archives-zip2.31.0-7z1.2.0`, non supprimable
+séparément ;
 les service workers ne servent les moteurs que depuis ce cache, ou
 pendant le téléchargement explicite signalé par en-tête. Sécurité :
 chemins validés contre la traversée et les liens, limites d'entrées,
@@ -337,9 +340,9 @@ les archives ZIP, 7z, RAR en lecture, TAR, TAR.GZ et GZIP par le
 module archives partagé, mot de passe demandé sans stockage,
 ouverture depuis le Gestionnaire et le Convertisseur par les
 actions `lire-media` et `voir-galerie`, retour au Gestionnaire,
-conversion depuis le lecteur. Modules lourds jamais précachés,
-caches partagés avec le Convertisseur et le Gestionnaire,
-supprimables, aucun CDN.
+conversion depuis le lecteur. Média et archives, moins de 10 Mo,
+précachés par défaut dans les caches partagés ; images avancées,
+15 981 774 octets, optionnelles sur demande et supprimables, aucun CDN.
 
 ## Site local (`packages/site-local`)
 
@@ -408,7 +411,8 @@ Intégrations : action `editer-media` depuis Gestionnaire, Lecteur et
 Convertisseur, retour conservé, enregistrement dossier d'origine sans
 écrasement silencieux, conversion depuis l'éditeur, `file_handlers`
 bureau et `share_target` Android image, vidéo et PDF. Modules lourds
-partagés existants réutilisés, jamais précachés, aucun CDN.
+partagés existants réutilisés : média, PDF et données précachés par
+défaut, images avancées optionnelles, aucun CDN.
 
 Reporté honnêtement : suppression de fond automatique, masquage de
 visages automatique, upscale, débruitage, colorisation et OCR,
@@ -438,10 +442,10 @@ date et taille du fichier. Espace réservé stable, aucun saut.
 ## Documents (`apps/documents`, `packages/documents`)
 
 Huitième application : lecteur et éditeur PDF, Office et EPUB, sans
-nouvelle brique tierce. Elle réutilise les modules optionnels déjà
-partagés avec le Convertisseur, jamais précachés, téléchargés sur
-demande explicite avec poids et licence, cache partagé
-`pwavron-beta-convertisseur-modules-v1` supprimable : PDF
+nouvelle brique tierce. Elle réutilise les modules déjà partagés
+avec le Convertisseur, tous deux de moins de 10 Mo donc précachés
+par défaut dans le cache partagé
+`pwavron-beta-convertisseur-modules-v1`, non supprimables séparément : PDF
 (PDF.js 6.5.438 Apache-2.0 pour le rendu, la couche texte
 sélectionnable, le sommaire et la recherche ; @cantoo/pdf-lib 2.11.1
 MIT pour annotations, formulaires, organisation, fusion, division,

@@ -140,15 +140,17 @@ test("module Python : fichiers épinglés présents, tailles exactes, poids anno
   assert.equal(total, TAILLE_PYTHON);
   assert.ok(FICHIERS_PYTHON.some((f) => f.nom.startsWith("matplotlib-")));
   assert.ok(FICHIERS_PYTHON.some((f) => f.nom.startsWith("numpy-")));
-  // Ni précache ni CDN : le service worker ne précache pas Python et
-  // l'application ne référence aucun hôte externe.
+  // Python, plus de 10 Mo, n'est pas précaché ; Marp et LaTeX, moins
+  // de 10 Mo, le sont par défaut. Aucun CDN.
   const [sw, app, worker] = await Promise.all([
     lire("apps/editeur/service-worker.js"),
     lire("apps/editeur/app.js"),
     lire("apps/editeur/python-worker.js"),
   ]);
   const coquille = sw.slice(sw.indexOf("const COQUILLE"), sw.indexOf("];", sw.indexOf("const COQUILLE")));
-  assert.doesNotMatch(coquille, /pyodide|matplotlib|marp-core|latex-0/);
+  assert.doesNotMatch(coquille, /pyodide|matplotlib/);
+  assert.match(coquille, /marp-core-4\.4\.0\.js/);
+  assert.match(coquille, /latex-0\.13\.2\.js/);
   assert.match(coquille, /codemirror-6\.0\.2\.js/);
   assert.match(sw, /CACHE_PYTHON/);
   for (const code of [app, worker]) {

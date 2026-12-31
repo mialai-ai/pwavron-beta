@@ -7,21 +7,31 @@
 importScripts("../../packages/integrations/partage-sw.js");
 self.PwavronPartageSW.brancherPartageSysteme("documents", ["pdf", "docx", "odt", "rtf", "txt", "md", "markdown", "html", "htm", "xlsx", "ods", "csv", "tsv", "pptx", "odp", "epub"]);
 
-const CACHE = "pwavron-beta-documents-v3";
+const CACHE = "pwavron-beta-documents-v4";
 const PREFIXE_CACHE = "pwavron-beta-documents-";
 const CACHE_MODULES = "pwavron-beta-convertisseur-modules-v1";
 const CACHE_ARCHIVES = "pwavron-beta-archives-zip2.31.0-7z1.2.0";
+// Modules complémentaires de moins de 10 Mo : précachés par défaut
+// avec cette application (règle du 2026-12-31), dans les caches
+// partagés que les interfaces consultent. Images avancées
+// (15 981 774 octets) reste optionnelle et absente d'ici.
+const MODULES_DEFAUT = [
+  "../../packages/convertisseur/vendor/donnees-1.0.0.js",
+  "../../packages/convertisseur/vendor/pdf-1.0.0.js",
+  "../../packages/convertisseur/vendor/pdfjs-6.5.438.mjs",
+  "../../packages/convertisseur/vendor/pdfjs-worker-6.5.438.mjs",
+];
 const COQUILLE = [
   ".",
   "index.html",
-  "styles.css?v=0.13.2-beta.1",
-  "app.js?v=0.13.2-beta.1",
+  "styles.css?v=0.13.3-beta.1",
+  "app.js?v=0.13.3-beta.1",
   "manifest.webmanifest",
   "assets/logo-documents.png",
   "assets/icon-192.png",
   "assets/icon-512.png",
   "../../packages/core/index.js",
-  "../../packages/core/design.css?v=0.13.2-beta.1",
+  "../../packages/core/design.css?v=0.13.3-beta.1",
   "../../packages/core/menu.js",
   "../../packages/core/service-worker.js",
   "../../packages/storage/index.js",
@@ -34,8 +44,6 @@ const COQUILLE = [
   "../../packages/documents/index.js",
   "../../packages/documents/pdf.js",
   "../../packages/convertisseur/conversions.js",
-  // Aucun moteur lourd n'est précaché : PDF et données sont téléchargés sur demande explicite dans les caches
-  // partagés avec le Convertisseur et le Gestionnaire, supprimables.
 ];
 
 // Stratégie de cache Pwavron, règle commune à toutes les applications
@@ -101,10 +109,12 @@ async function reseauDabord(evenement, cache) {
 }
 
 self.addEventListener("install", (evenement) => {
-  evenement.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(
-      COQUILLE.map((url) => new Request(url, { cache: "no-cache" })))).then(() => self.skipWaiting())
-  );
+  evenement.waitUntil(Promise.all([
+      caches.open(CACHE).then((cache) => cache.addAll(
+        COQUILLE.map((url) => new Request(url, { cache: "no-cache" })))),
+      caches.open(CACHE_MODULES).then((cache) => cache.addAll(
+        MODULES_DEFAUT.map((url) => new Request(url, { cache: "no-cache" })))),
+    ]).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (evenement) => {
@@ -124,8 +134,8 @@ self.addEventListener("fetch", (evenement) => {
   evenement.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {
-      // Modules optionnels : servis depuis leur propre cache, rempli
-      // seulement après téléchargement explicite, supprimable sans
+      // Modules : ceux de moins de 10 Mo sont précachés par défaut ;
+      // les optionnels de 10 Mo et plus seulement après téléchargement
       // toucher à la coquille de l’Documents.
       if (url.pathname.includes("/packages/archives/vendor/")) {
         const cacheArchives = await caches.open(CACHE_ARCHIVES);
@@ -134,7 +144,7 @@ self.addEventListener("fetch", (evenement) => {
         if (evenement.request.headers.get("x-pwavron-module") === "telechargement") {
           return fetch(evenement.request, { cache: "no-cache" });
         }
-        return new Response("Module archives non téléchargé", { status: 404 });
+        return new Response("Module archives inclus manquant", { status: 404 });
       }
       if (url.pathname.includes("/packages/convertisseur/vendor/")) {
         const cacheModules = await caches.open(CACHE_MODULES);
@@ -143,7 +153,7 @@ self.addEventListener("fetch", (evenement) => {
         if (evenement.request.headers.get("x-pwavron-module") === "telechargement") {
           return fetch(evenement.request, { cache: "no-cache" });
         }
-        return new Response("Module non téléchargé", { status: 404 });
+        return new Response("Module optionnel non téléchargé", { status: 404 });
       }
       return estImmuable(url)
         ? await cacheDabord(evenement, cache)

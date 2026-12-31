@@ -111,7 +111,7 @@ const DESCRIPTIONS_BOUTONS = {
   "crédits et licences": "Affiche les crédits, les licences et les modules utilisés.",
   "crédits, inspirations et licences": "Affiche les crédits, les inspirations et les licences.",
   "aide": "Affiche l'aide et les limites de cette application.",
-  "modules optionnels": "Gère les moteurs optionnels téléchargés sur demande, avec leur poids et leur licence.",
+  "modules": "Affiche les modules inclus par défaut et les gros modules optionnels, avec leur poids et leur licence.",
   "formats pris en charge": "Affiche la matrice des formats convertibles et leurs limites.",
   "convertir": "Lance la conversion des fichiers de la file.",
   "vider la file": "Retire tous les fichiers en attente de conversion.",

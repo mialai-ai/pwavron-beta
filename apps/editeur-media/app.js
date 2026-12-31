@@ -1,5 +1,5 @@
 // Éditeur photo et vidéo Pwavron bêta : image, vidéo légère, GIF et animation.
-// Code original ; moteurs tiers épinglés en modules optionnels partagés.
+// Code original ; moteurs tiers épinglés, inclus par défaut sous 10 Mo.
 // Inspiration fonctionnelle Image Toolbox (Apache-2.0), aucun code repris.
 
 import { VERSION, libelleCanal } from "../../packages/core/index.js";
@@ -15,7 +15,7 @@ import { lancerActionInterApp, lireDemandeInterApp }
   from "../../packages/integrations/index.js";
 import { brancherOuvertureSysteme }
   from "../../packages/integrations/ouverture-systeme.js";
-import { MODULES, MIME } from "../../packages/convertisseur/catalogue.js";
+import { MODULES, MIME, moduleParDefaut } from "../../packages/convertisseur/catalogue.js";
 import { ecrireZipStocke, encoderGif } from "../../packages/convertisseur/conversions.js";
 import { analyserExif, decrireExif } from "../../packages/media/index.js";
 import * as M from "../../packages/editeur-media/index.js";
@@ -43,7 +43,7 @@ let compteurId = 1;
 $("version").textContent = `Canal ${libelleCanal()} · version ${VERSION}`;
 $("credits-texte").textContent =
   "Inspiration fonctionnelle : Image Toolbox (Apache-2.0), aucun code ni asset repris. "
-  + "Moteurs partagés optionnels : Mediabunny (MPL-2.0), ImageMagick via magick-wasm "
+  + "Moteurs partagés : Mediabunny, PDF et données inclus par défaut, ImageMagick optionnel ; Mediabunny (MPL-2.0), ImageMagick via magick-wasm "
   + "(Apache-2.0, délégués LGPL), pdf-lib (MIT), PDF.js (Apache-2.0). Versions épinglées, "
   + "hébergées localement, aucun CDN. IA fond/upscale/débruitage/colorisation et OCR : "
   + "aucun modèle libre audité intégré, donc reportés et dits, pas de faux semblant. "
@@ -68,7 +68,7 @@ function baseNom(nom) { return nom.replace(/\.[^.]+$/, "") || "media"; }
 function nouveauNom(nom, suffixe, ext) { return `${baseNom(nom)}-${suffixe}.${ext}`; }
 function blobVersFichier(blob, nom) { return new File([blob], nom, { type: blob.type, lastModified: Date.now() }); }
 
-// ---------- Modules optionnels partagés ----------
+// ---------- Modules complémentaires partagés ----------
 async function moduleInstalle(id) {
   try {
     const cache = await caches.open(cachePourModule(id));
@@ -77,7 +77,7 @@ async function moduleInstalle(id) {
   } catch { return false; }
 }
 async function telechargerModule(id, bouton) {
-  bouton.disabled = true;
+  if (bouton) bouton.disabled = true;
   statut(`Téléchargement ${MODULES[id].nom} (${formaterPoids(MODULES[id].poidsOctets)})…`);
   try {
     const cache = await caches.open(cachePourModule(id));
@@ -89,7 +89,7 @@ async function telechargerModule(id, bouton) {
     }
     statut(`Module ${MODULES[id].nom} installé, hors connexion ensuite.`);
   } catch (e) { statut(`Échec : ${e.message}`); }
-  finally { bouton.disabled = false; afficherModules(); }
+  finally { if (bouton) bouton.disabled = false; afficherModules(); }
 }
 async function supprimerModule(id) {
   const cache = await caches.open(cachePourModule(id));
@@ -104,19 +104,31 @@ async function afficherModules() {
     const infos = document.createElement("div");
     const nom = document.createElement("div"); nom.className = "nom"; nom.textContent = mod.nom;
     const detail = document.createElement("div"); detail.className = "infos";
-    detail.textContent = `${formaterPoids(mod.poidsOctets)} · ${mod.licence} · ${installe ? "installé" : "non installé"}`;
+    const parDefaut = moduleParDefaut(mod);
+    detail.textContent = `${formaterPoids(mod.poidsOctets)} · ${mod.licence} · ${parDefaut
+      ? (installe ? "inclus par défaut, installé avec l'application" : "inclus par défaut, installation à terminer en ligne")
+      : (installe ? "optionnel, installé" : "optionnel, non installé")}`;
     infos.append(nom, detail);
-    const bouton = document.createElement("button"); bouton.type = "button";
-    bouton.textContent = installe ? "Supprimer" : "Télécharger";
-    bouton.addEventListener("click", () => installe ? supprimerModule(id) : telechargerModule(id, bouton));
-    bloc.append(infos, bouton); zone.append(bloc);
+    bloc.append(infos);
+    if (!parDefaut) {
+      const bouton = document.createElement("button"); bouton.type = "button";
+      bouton.textContent = installe ? "Supprimer" : "Télécharger";
+      bouton.addEventListener("click", () => installe ? supprimerModule(id) : telechargerModule(id, bouton));
+      bloc.append(bouton);
+    }
+    zone.append(bloc);
   }
 }
 async function moteur(id) {
   if (moteurs[id]) return moteurs[id];
+  if (!(await moduleInstalle(id)) && moduleParDefaut(MODULES[id])) {
+    await telechargerModule(id, null);
+  }
   if (!(await moduleInstalle(id))) {
     $("panneau-modules").hidden = false; afficherModules();
-    throw new Error(`Module « ${MODULES[id].nom} » requis (${formaterPoids(MODULES[id].poidsOctets)}). Télécharge-le dans Modules, puis relance.`);
+    throw new Error(moduleParDefaut(MODULES[id])
+      ? `Module inclus « ${MODULES[id].nom} » manquant. Rouvre l'application en ligne pour terminer son installation, puis relance.`
+      : `Module optionnel « ${MODULES[id].nom} » requis (${formaterPoids(MODULES[id].poidsOctets)}). Télécharge-le dans Modules, puis relance.`);
   }
   moteurs[id] = await import(new URL(MODULES[id].fichiers[0], location.href).href);
   return moteurs[id];

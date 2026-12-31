@@ -1,5 +1,5 @@
 // Lecteur multimédia Pwavron bêta : photos, audio, vidéo et archives.
-// Code original ; moteurs lourds partagés en modules optionnels.
+// Code original ; moteurs partagés, inclus par défaut sous 10 Mo.
 // Inspirations fonctionnelles : Fossify Galerie, Booming Music, VLC.
 // Aucun code ni asset de ces projets n'est repris.
 
@@ -19,7 +19,7 @@ import {
   cleVignette, creerFileVignettes, ecrireVignetteCache, genererVignette,
   lireVignetteCache, observerVignette, viderCacheVignettes,
 } from "../../packages/vignettes/index.js";
-import { MODULES } from "../../packages/convertisseur/catalogue.js";
+import { MODULES, moduleParDefaut } from "../../packages/convertisseur/catalogue.js";
 import {
   analyserExif, analyserLrc, analyserMetadonneesAudio, balayerBibliotheque,
   cleMedia, decrireExif, extensionMedia, filtrerMedias, formaterDuree,
@@ -40,7 +40,7 @@ $("credits-texte").textContent =
   + "VLC pour la vidéo. Projet indépendant non affilié, aucun code ni asset de ces projets repris. "
   + "Snae Player (MIT) audité puis écarté comme base : application SvelteKit complète, compteur "
   + "GoatCounter et copie IndexedDB incompatibles avec le socle partagé Pwavron. "
-  + "Moteurs partagés optionnels : ImageMagick via magick-wasm (Apache-2.0, délégués LGPL) pour "
+  + "Moteurs partagés : média et archives inclus par défaut, ImageMagick optionnel via magick-wasm (Apache-2.0, délégués LGPL) pour "
   + "HEIC/TIFF, Mediabunny (MPL-2.0) pour MKV et codecs selon l'appareil, zip.js (BSD-3-Clause) "
   + "et 7z-wasm (LGPL-2.1-or-later, RAR en lecture seulement) pour les archives. "
   + "Limites : pas d'accès à la photothèque système, codecs du navigateur seulement hors module "
@@ -142,7 +142,7 @@ async function confirmer(titre, corps, libelle = "Confirmer") {
   return choix.action === "ok";
 }
 
-// ---------- Modules optionnels partagés ----------
+// ---------- Modules complémentaires partagés ----------
 
 async function moduleInstalle(id) {
   try {
@@ -155,7 +155,7 @@ async function moduleInstalle(id) {
 }
 async function telechargerModule(id, bouton) {
   const module = MODULES[id];
-  bouton.disabled = true;
+  if (bouton) bouton.disabled = true;
   statut(`Téléchargement du module ${module.nom} (${formaterPoids(module.poidsOctets)})…`);
   try {
     const cache = await caches.open(cachePourModule(id));
@@ -169,7 +169,7 @@ async function telechargerModule(id, bouton) {
     }
     statut(`Module ${module.nom} installé, utilisable hors connexion.`);
   } catch (erreur) { signaler(erreur); }
-  finally { bouton.disabled = false; afficherModules(); }
+  finally { if (bouton) bouton.disabled = false; afficherModules(); }
 }
 async function supprimerModule(id) {
   const cache = await caches.open(cachePourModule(id));
@@ -193,26 +193,36 @@ async function afficherModules() {
     nom.className = "nom"; nom.textContent = module.nom;
     const detail = document.createElement("div");
     detail.className = "infos";
-    detail.textContent = `${formaterPoids(module.poidsOctets)} · ${module.licence} · ${installe ? "installé" : "non installé"}`;
+    const parDefaut = moduleParDefaut(module);
+    detail.textContent = `${formaterPoids(module.poidsOctets)} · ${module.licence} · ${parDefaut
+      ? (installe ? "inclus par défaut, installé avec l'application" : "inclus par défaut, installation à terminer en ligne")
+      : (installe ? "optionnel, installé" : "optionnel, non installé")}`;
     infos.append(nom, detail);
     const actions = document.createElement("div");
-    const bouton = document.createElement("button");
-    bouton.type = "button";
-    bouton.textContent = installe ? "Supprimer" : "Télécharger";
-    bouton.addEventListener("click", () =>
-      installe ? supprimerModule(id) : telechargerModule(id, bouton));
-    actions.append(bouton);
+    if (!parDefaut) {
+      const bouton = document.createElement("button");
+      bouton.type = "button";
+      bouton.textContent = installe ? "Supprimer" : "Télécharger";
+      bouton.addEventListener("click", () =>
+        installe ? supprimerModule(id) : telechargerModule(id, bouton));
+      actions.append(bouton);
+    }
     bloc.append(infos, actions);
     zone.append(bloc);
   }
 }
 async function moteur(id) {
   if (moteurs[id]) return moteurs[id];
+  if (!(await moduleInstalle(id)) && moduleParDefaut(MODULES[id])) {
+    await telechargerModule(id, null);
+  }
   if (!(await moduleInstalle(id))) {
     $("panneau-modules").hidden = false;
     $("modules-bouton").setAttribute("aria-pressed", "true");
     afficherModules();
-    throw new Error(`Module « ${MODULES[id].nom} » requis (${formaterPoids(MODULES[id].poidsOctets)}). Télécharge-le dans Modules, puis réessaie.`);
+    throw new Error(moduleParDefaut(MODULES[id])
+      ? `Module inclus « ${MODULES[id].nom} » manquant. Rouvre l'application en ligne pour terminer son installation, puis réessaie.`
+      : `Module optionnel « ${MODULES[id].nom} » requis (${formaterPoids(MODULES[id].poidsOctets)}). Télécharge-le dans Modules, puis réessaie.`);
   }
   moteurs[id] = await import(new URL(MODULES[id].fichiers[0], location.href).href);
   return moteurs[id];
@@ -241,7 +251,7 @@ $("aide-bouton").addEventListener("click", () => {
       + "recherche à côté des sources.</p>"
       + "<p>Appui long ou clic droit sur un média : actions complètes (favori, "
       + "playlist, file, convertir, partager, corbeille, sélection multiple).</p>"
-      + "<p>Menu trois points : vue, tri, modules optionnels, crédits. "
+      + "<p>Menu trois points : vue, tri, modules, crédits. "
       + "Tout reste sur ton appareil, sans serveur.</p>",
     boutons: [{ action: "fermer", libelle: "Fermer" }],
   });
@@ -939,10 +949,11 @@ function ouvrirMedia(item) {
 async function ouvrirArchive(item, motDePasse = "") {
   try {
     const archives = await import("../../packages/archives/index.js");
+    if (!(await moduleInstalle("archives"))) await telechargerModule("archives", null);
     if (!(await moduleInstalle("archives"))) {
       $("panneau-modules").hidden = false;
       afficherModules();
-      statut(`Module archives requis (${formaterPoids(MODULES.archives.poidsOctets)}). Télécharge-le dans Modules, puis rouvre l'archive.`);
+      statut("Module archives inclus manquant. Rouvre l'application en ligne pour terminer son installation, puis rouvre l'archive.");
       return;
     }
     const fichier = await fichierDe(item);

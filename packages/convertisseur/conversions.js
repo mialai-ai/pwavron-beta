@@ -2,7 +2,7 @@
 // documents bureautiques légers (OOXML/ODF lus et écrits comme des ZIP
 // de XML). Code original ; les briques tierces (fflate, PapaParse,
 // js-yaml, nanotar) sont injectées par l'application depuis le module
-// optionnel « donnees », épinglé et hébergé localement.
+// inclus par défaut « donnees », épinglé et hébergé localement.
 
 const encodeur = new TextEncoder();
 const decodeur = new TextDecoder("utf-8");

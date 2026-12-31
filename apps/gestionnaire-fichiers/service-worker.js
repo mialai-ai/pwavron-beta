@@ -7,23 +7,35 @@
 importScripts("../../packages/integrations/partage-sw.js");
 self.PwavronPartageSW.brancherPartageSysteme("gestionnaire-fichiers", ["zip", "7z", "rar", "tar", "gz", "tgz"]);
 
-const CACHE = "pwavron-beta-gestionnaire-fichiers-v22";
+const CACHE = "pwavron-beta-gestionnaire-fichiers-v23";
 const PREFIXE_CACHE = "pwavron-beta-gestionnaire-fichiers-";
 const CACHE_ARCHIVES = "pwavron-beta-archives-zip2.31.0-7z1.2.0";
+// Modules complémentaires de moins de 10 Mo : précachés par défaut
+// avec cette application (règle du 2026-12-31), dans les caches
+// partagés que les interfaces consultent. Images avancées
+// (15 981 774 octets) reste optionnelle et absente d'ici.
+const ARCHIVES_DEFAUT = [
+  "../../packages/archives/vendor/zip-2.31.0.js",
+  "../../packages/archives/vendor/zip-LICENSE.txt",
+  "../../packages/archives/vendor/7zz-1.2.0.js",
+  "../../packages/archives/vendor/7zz-1.2.0.wasm",
+  "../../packages/archives/vendor/7zz-License.txt",
+  "../../packages/archives/vendor/7zz-unRarLicense.txt",
+];
 const COQUILLE = [
   ".",
   "index.html",
   "site.html",
-  "site.css?v=0.13.2-beta.1",
-  "site.js?v=0.13.2-beta.1",
-  "styles.css?v=0.13.2-beta.1",
-  "app.js?v=0.13.2-beta.1",
+  "site.css?v=0.13.3-beta.1",
+  "site.js?v=0.13.3-beta.1",
+  "styles.css?v=0.13.3-beta.1",
+  "app.js?v=0.13.3-beta.1",
   "manifest.webmanifest",
   "assets/logo-gestionnaire-fichiers.png",
   "assets/icon-192.png",
   "assets/icon-512.png",
   "../../packages/core/index.js",
-  "../../packages/core/design.css?v=0.13.2-beta.1",
+  "../../packages/core/design.css?v=0.13.3-beta.1",
   "../../packages/core/menu.js",
   "../../packages/core/service-worker.js",
   "../../packages/storage/index.js",
@@ -35,8 +47,6 @@ const COQUILLE = [
   "../../packages/editeur/types.js",
   "../../packages/site-local/index.js",
   "../../packages/convertisseur/catalogue.js",
-  // Moteurs archives jamais précachés : module optionnel partagé,
-  // téléchargé explicitement dans CACHE_ARCHIVES, supprimable.
 ];
 
 // Stratégie de cache Pwavron, règle commune à toutes les applications
@@ -102,10 +112,12 @@ async function reseauDabord(evenement, cache) {
 }
 
 self.addEventListener("install", (evenement) => {
-  evenement.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(
-      COQUILLE.map((url) => new Request(url, { cache: "no-cache" })))).then(() => self.skipWaiting())
-  );
+  evenement.waitUntil(Promise.all([
+      caches.open(CACHE).then((cache) => cache.addAll(
+        COQUILLE.map((url) => new Request(url, { cache: "no-cache" })))),
+      caches.open(CACHE_ARCHIVES).then((cache) => cache.addAll(
+        ARCHIVES_DEFAUT.map((url) => new Request(url, { cache: "no-cache" })))),
+    ]).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (evenement) => {
@@ -132,7 +144,7 @@ self.addEventListener("fetch", (evenement) => {
         if (evenement.request.headers.get("x-pwavron-module") === "telechargement") {
           return fetch(evenement.request, { cache: "no-cache" });
         }
-        return new Response("Module archives non téléchargé", { status: 404 });
+        return new Response("Module archives inclus manquant", { status: 404 });
       }
       return estImmuable(url)
         ? await cacheDabord(evenement, cache)

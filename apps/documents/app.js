@@ -1,5 +1,5 @@
 // Documents Pwavron bêta : PDF, Office et EPUB locaux.
-// Code original ; moteurs lourds partagés en modules optionnels
+// Code original ; moteurs partagés inclus par défaut sous 10 Mo
 // (PDF.js + pdf-lib, fflate) déjà utilisés par le Convertisseur.
 // BentoPDF, EmbedPDF, Univer, Tiptap, Lexical, FortuneSheet et
 // ZetaOffice audités le 2026-12-31 puis écartés comme dépendances :
@@ -24,7 +24,7 @@ import {
   cleVignette, creerFileVignettes, ecrireVignetteCache, lireVignetteCache,
   observerVignette, viderCacheVignettes,
 } from "../../packages/vignettes/index.js";
-import { MODULES, MIME, extensionDe } from "../../packages/convertisseur/catalogue.js";
+import { MODULES, MIME, extensionDe, moduleParDefaut } from "../../packages/convertisseur/catalogue.js";
 import {
   EXTENSIONS_DOCUMENTS, blocsVersHtml, ecrirePresentation, ecrireTableur,
   ecrireTexteRiche, htmlVersBlocs, lireEpub, lirePresentation, lireTableur,
@@ -44,7 +44,7 @@ const LIBELLES_TYPE = {
 
 $("version").textContent = `Canal ${libelleCanal()} · version ${VERSION}`;
 $("credits-texte").textContent =
-  "Moteurs partagés optionnels, jamais précachés, aucun CDN : PDF.js 6.5.438 "
+  "Moteurs partagés inclus par défaut et précachés, aucun CDN : PDF.js 6.5.438 "
   + "(Apache-2.0, Mozilla) pour rendre les PDF, @cantoo/pdf-lib 2.11.1 (MIT) "
   + "pour annoter, organiser, fusionner et remplir les formulaires, fflate "
   + "0.8.4, PapaParse 5.7.2, js-yaml 5.6.2 et nanotar 0.3.0 (MIT) pour les "
@@ -213,7 +213,7 @@ function preparerToile(toile) {
   toile.onpointercancel = () => { enCours = false; };
 }
 
-// ---------- Modules optionnels partagés ----------
+// ---------- Modules complémentaires partagés ----------
 
 async function moduleInstalle(id) {
   try {
@@ -265,26 +265,36 @@ async function afficherModules() {
     nom.className = "nom"; nom.textContent = module.nom;
     const detail = document.createElement("div");
     detail.className = "infos";
-    detail.textContent = `${formaterPoids(module.poidsOctets)} · ${module.licence} · ${installe ? "installé" : "non installé"}`;
+    const parDefaut = moduleParDefaut(module);
+    detail.textContent = `${formaterPoids(module.poidsOctets)} · ${module.licence} · ${parDefaut
+      ? (installe ? "inclus par défaut, installé avec l'application" : "inclus par défaut, installation à terminer en ligne")
+      : (installe ? "optionnel, installé" : "optionnel, non installé")}`;
     infos.append(nom, detail);
     const actions = document.createElement("div");
-    const bouton = document.createElement("button");
-    bouton.type = "button";
-    bouton.textContent = installe ? "Supprimer" : "Télécharger";
-    bouton.addEventListener("click", () =>
-      installe ? supprimerModule(id) : telechargerModule(id, bouton));
-    actions.append(bouton);
+    if (!parDefaut) {
+      const bouton = document.createElement("button");
+      bouton.type = "button";
+      bouton.textContent = installe ? "Supprimer" : "Télécharger";
+      bouton.addEventListener("click", () =>
+        installe ? supprimerModule(id) : telechargerModule(id, bouton));
+      actions.append(bouton);
+    }
     bloc.append(infos, actions);
     zone.append(bloc);
   }
 }
 async function moteur(id) {
   if (moteurs[id]) return moteurs[id];
+  if (!(await moduleInstalle(id)) && moduleParDefaut(MODULES[id])) {
+    await telechargerModule(id, null);
+  }
   if (!(await moduleInstalle(id))) {
     $("panneau-modules").hidden = false;
     $("modules-bouton").setAttribute("aria-pressed", "true");
     afficherModules();
-    throw new Error(`Module « ${MODULES[id].nom} » requis (${formaterPoids(MODULES[id].poidsOctets)}, ${MODULES[id].licence}). Télécharge-le dans Modules, puis réessaie.`);
+    throw new Error(moduleParDefaut(MODULES[id])
+      ? `Module inclus « ${MODULES[id].nom} » manquant. Rouvre l'application en ligne pour terminer son installation, puis réessaie.`
+      : `Module optionnel « ${MODULES[id].nom} » requis (${formaterPoids(MODULES[id].poidsOctets)}, ${MODULES[id].licence}). Télécharge-le dans Modules, puis réessaie.`);
   }
   moteurs[id] = await import(new URL(MODULES[id].fichiers[0], location.href).href);
   return moteurs[id];
@@ -554,7 +564,7 @@ function observerVignettePdf(carte, visuel, item) {
     try {
       let blob = await lireVignetteCache(cle);
       if (!blob) {
-        if (!(await moduleInstalle("pdf"))) return; // pas de téléchargement forcé
+        if (!(await moduleInstalle("pdf"))) return; // précaché par défaut, vignette seulement si déjà là
         blob = await fileVignettes.ajouter(async () => {
           const { pdfjs } = await moteurPdf();
           const fichier = await fichierDe(item);

@@ -47,7 +47,7 @@ $("aide-bouton").addEventListener("click", () => {
       : "Ce navigateur ne permet pas d'ouvrir un vrai dossier de l'appareil (fonction Chrome). L'espace interne Pwavron et l'import de fichiers restent disponibles, sans faux semblant."}</p>`
       + "<p>Intégration système : « Ouvrir avec » une archive sur Chrome et Edge de bureau seulement (Android l'ignore pour les PWA), menu Partager sur Android après installation ; une réinstallation peut être nécessaire après une mise à jour pour que le système écrive les nouvelles associations.</p>"
       + "<p>Les suppressions déplacent vers une corbeille « .pwavron-corbeille » dans le dossier ouvert, rien n'est détruit sans confirmation explicite depuis la corbeille.</p>"
-      + "<p>Crédits et licences : module fichiers et interface Pwavron, code original, AGPL-3.0-or-later. Archives : module optionnel partagé avec le Convertisseur, zip.js 2.31.0 (BSD-3-Clause, ZIP AES) et 7z-wasm 1.2.0 (LGPL-2.1-or-later, restriction unRAR : lecture RAR seulement, aucune création), environ 1,95 Mo, téléchargé seulement sur demande. browser-fs-access (Apache-2.0) a été audité puis écarté : il masque les handles de dossier nécessaires ici.</p>",
+      + "<p>Crédits et licences : module fichiers et interface Pwavron, code original, AGPL-3.0-or-later. Archives : module inclus par défaut et partagé avec le Convertisseur, zip.js 2.31.0 (BSD-3-Clause, ZIP AES) et 7z-wasm 1.2.0 (LGPL-2.1-or-later, restriction unRAR : lecture RAR seulement, aucune création), environ 1,96 Mo, précaché avec l'application. browser-fs-access (Apache-2.0) a été audité puis écarté : il masque les handles de dossier nécessaires ici.</p>",
     ok: "Fermer", annuler: "Retour",
   });
 });
@@ -594,7 +594,7 @@ async function executerAction(action, cibles) {
 }
 
 
-// --- Archives : module optionnel partagé avec le Convertisseur ---
+// --- Archives : module inclus par défaut, partagé avec le Convertisseur ---
 
 let moteurArchivesCache = null;
 
@@ -610,53 +610,34 @@ async function moduleArchivesInstalle() {
 
 async function assurerModuleArchives() {
   if (await moduleArchivesInstalle()) return true;
-  const choix = await dialogue({
-    titre: "Module archives requis",
-    corps: `<p>ZIP, 7z, TAR, TAR.GZ, GZIP et RAR en lecture, mots de passe ZIP AES et 7z compris.</p>
-      <p>${formaterPoids(POIDS_MODULE_ARCHIVES)} · zip.js BSD-3-Clause · 7z-wasm LGPL-2.1-or-later (restriction unRAR : aucune création RAR). Téléchargé une fois, hébergé localement, aucun CDN, supprimable ensuite.</p>
-      <div class="dialogue-boutons"><button type="button" data-action="telecharger">Télécharger le module</button></div>`,
-    ok: "Annuler",
-    annuler: "Retour",
-  });
-  if (choix !== "telecharger") return false;
+  // Module de moins de 10 Mo : précaché par défaut par le service
+  // worker. S'il manque (ancien cache, éviction), on le réinstalle
+  // sans demande, comme une partie de l'application.
   const cache = await caches.open(CACHE_ARCHIVES);
   for (const fichier of FICHIERS_MODULE_ARCHIVES) {
     const url = new URL(fichier, location.href);
     const reponse = await fetch(url, { cache: "no-cache", headers: { "x-pwavron-module": "telechargement" } });
-    if (!reponse.ok) throw new Error(`Téléchargement du module archives impossible (${reponse.status}).`);
+    if (!reponse.ok) throw new Error(`Installation du module archives impossible (${reponse.status}). Rouvre l'application en ligne.`);
     await cache.put(url, reponse);
   }
-  message("Module archives installé, utilisable hors connexion.");
-  return true;
+  return moduleArchivesInstalle();
 }
 
 async function moteurArchives() {
-  if (!await assurerModuleArchives()) throw new Error("Module archives non téléchargé.");
+  if (!await assurerModuleArchives()) throw new Error("Module archives inclus manquant. Rouvre l'application en ligne pour terminer son installation.");
   moteurArchivesCache ??= await import("../../packages/archives/index.js");
   return moteurArchivesCache;
 }
 
 async function gererModuleArchives() {
   const installe = await moduleArchivesInstalle();
-  const choix = await dialogue({
+  await dialogue({
     titre: "Module archives",
     corps: `<p>ZIP, 7z, TAR, TAR.GZ, GZIP et RAR en lecture. Mots de passe ZIP AES et 7z, en-têtes 7z chiffrés compris.</p>
-      <p>${formaterPoids(POIDS_MODULE_ARCHIVES)} · zip.js 2.31.0 BSD-3-Clause · 7z-wasm 1.2.0 LGPL-2.1-or-later, restriction unRAR. État : ${installe ? "installé" : "non installé"}.</p>
-      <div class="dialogue-boutons">${installe
-        ? '<button type="button" data-action="supprimer" class="danger">Supprimer le module</button>'
-        : '<button type="button" data-action="telecharger">Télécharger le module</button>'}</div>`,
+      <p>${formaterPoids(POIDS_MODULE_ARCHIVES)} · zip.js 2.31.0 BSD-3-Clause · 7z-wasm 1.2.0 LGPL-2.1-or-later, restriction unRAR. Inclus par défaut car inférieur à 10 Mo, précaché avec l'application et non supprimable séparément. État : ${installe ? "installé" : "installation à terminer en ligne"}.</p>`,
     ok: "Fermer",
     annuler: "Retour",
   });
-  if (choix === "telecharger") await assurerModuleArchives();
-  if (choix === "supprimer") {
-    const cache = await caches.open(CACHE_ARCHIVES);
-    for (const fichier of FICHIERS_MODULE_ARCHIVES) {
-      await cache.delete(new URL(fichier, location.href));
-    }
-    moteurArchivesCache = null;
-    message("Module archives supprimé.");
-  }
 }
 
 function normaliserEntreesArchive(resultat) {
@@ -1134,7 +1115,7 @@ $("sel-annuler").addEventListener("click", () => { selection.clear(); afficher()
 // « Ouvrir avec » (bureau) et Partager (Android) : l'archive reçue est
 // importée dans l'espace interne sans écrasement (nom suffixé si
 // conflit, original intact), sélectionnée, puis parcourue. Le module
-// archives reste optionnel : son téléchargement est proposé si besoin.
+// archives est inclus par défaut et précaché avec l'application.
 brancherOuvertureSysteme("gestionnaire-fichiers", async ({ fichiers, source }) => {
   const interne = await ouvrirEspaceInterne();
   const avant = new Set((await interne.lister()).map((entree) => entree.nom));

@@ -7,21 +7,40 @@
 importScripts("../../packages/integrations/partage-sw.js");
 self.PwavronPartageSW.brancherPartageSysteme("convertisseur", ["png", "jpg", "jpeg", "webp", "avif", "gif", "bmp", "tiff", "tif", "ico", "svg", "heic", "heif", "mp3", "opus", "ogg", "wav", "flac", "m4a", "aac", "weba", "mp4", "m4v", "webm", "mkv", "mov", "docx", "odt", "rtf", "epub", "xlsx", "ods", "pptx", "odp", "pdf", "json", "csv", "tsv", "xml", "yaml", "yml", "ndjson", "zip", "7z", "rar", "tar", "gz", "tgz", "txt", "md", "markdown", "html", "htm", "tex"]);
 
-const CACHE = "pwavron-beta-convertisseur-v17";
+const CACHE = "pwavron-beta-convertisseur-v18";
 const PREFIXE_CACHE = "pwavron-beta-convertisseur-";
 const CACHE_MODULES = "pwavron-beta-convertisseur-modules-v1";
 const CACHE_ARCHIVES = "pwavron-beta-archives-zip2.31.0-7z1.2.0";
+// Modules complémentaires de moins de 10 Mo : précachés par défaut
+// avec cette application (règle du 2026-12-31), dans les caches
+// partagés que les interfaces consultent. Images avancées
+// (15 981 774 octets) reste optionnelle et absente d'ici.
+const MODULES_DEFAUT = [
+  "../../packages/convertisseur/vendor/donnees-1.0.0.js",
+  "../../packages/convertisseur/vendor/media-1.66.8.js",
+  "../../packages/convertisseur/vendor/pdf-1.0.0.js",
+  "../../packages/convertisseur/vendor/pdfjs-6.5.438.mjs",
+  "../../packages/convertisseur/vendor/pdfjs-worker-6.5.438.mjs",
+];
+const ARCHIVES_DEFAUT = [
+  "../../packages/archives/vendor/zip-2.31.0.js",
+  "../../packages/archives/vendor/zip-LICENSE.txt",
+  "../../packages/archives/vendor/7zz-1.2.0.js",
+  "../../packages/archives/vendor/7zz-1.2.0.wasm",
+  "../../packages/archives/vendor/7zz-License.txt",
+  "../../packages/archives/vendor/7zz-unRarLicense.txt",
+];
 const COQUILLE = [
   ".",
   "index.html",
-  "styles.css?v=0.13.2-beta.1",
-  "app.js?v=0.13.2-beta.1",
+  "styles.css?v=0.13.3-beta.1",
+  "app.js?v=0.13.3-beta.1",
   "manifest.webmanifest",
   "assets/logo-convertisseur.png",
   "assets/icon-192.png",
   "assets/icon-512.png",
   "../../packages/core/index.js",
-  "../../packages/core/design.css?v=0.13.2-beta.1",
+  "../../packages/core/design.css?v=0.13.3-beta.1",
   "../../packages/core/menu.js",
   "../../packages/core/service-worker.js",
   "../../packages/storage/index.js",
@@ -31,9 +50,6 @@ const COQUILLE = [
   "../../packages/archives/index.js",
   "../../packages/convertisseur/catalogue.js",
   "../../packages/convertisseur/conversions.js",
-  // Aucun moteur de conversion n'est précaché : les modules optionnels
-  // (données, média, images avancées, PDF) sont téléchargés sur demande
-  // explicite dans leur propre cache, supprimable.
 ];
 
 // Stratégie de cache Pwavron, règle commune à toutes les applications
@@ -99,10 +115,14 @@ async function reseauDabord(evenement, cache) {
 }
 
 self.addEventListener("install", (evenement) => {
-  evenement.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(
-      COQUILLE.map((url) => new Request(url, { cache: "no-cache" })))).then(() => self.skipWaiting())
-  );
+  evenement.waitUntil(Promise.all([
+      caches.open(CACHE).then((cache) => cache.addAll(
+        COQUILLE.map((url) => new Request(url, { cache: "no-cache" })))),
+      caches.open(CACHE_MODULES).then((cache) => cache.addAll(
+        MODULES_DEFAUT.map((url) => new Request(url, { cache: "no-cache" })))),
+      caches.open(CACHE_ARCHIVES).then((cache) => cache.addAll(
+        ARCHIVES_DEFAUT.map((url) => new Request(url, { cache: "no-cache" })))),
+    ]).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (evenement) => {
@@ -122,8 +142,8 @@ self.addEventListener("fetch", (evenement) => {
   evenement.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {
-      // Modules optionnels : servis depuis leur propre cache, rempli
-      // seulement après téléchargement explicite, supprimable sans
+      // Modules : ceux de moins de 10 Mo sont précachés par défaut ;
+      // les optionnels de 10 Mo et plus seulement après téléchargement
       // toucher à la coquille du Convertisseur.
       if (url.pathname.includes("/packages/archives/vendor/")) {
         const cacheArchives = await caches.open(CACHE_ARCHIVES);
@@ -132,7 +152,7 @@ self.addEventListener("fetch", (evenement) => {
         if (evenement.request.headers.get("x-pwavron-module") === "telechargement") {
           return fetch(evenement.request, { cache: "no-cache" });
         }
-        return new Response("Module archives non téléchargé", { status: 404 });
+        return new Response("Module archives inclus manquant", { status: 404 });
       }
       if (url.pathname.includes("/packages/convertisseur/vendor/")) {
         return await cacheDabord(evenement, await caches.open(CACHE_MODULES));

@@ -1,10 +1,9 @@
-// Module optionnel « Archives » de Pwavron (bêta) : lecture, extraction,
+// Module « Archives », inclus par défaut car inférieur à 10 Mo, de Pwavron (bêta) : lecture, extraction,
 // création, ajout et conversion d'archives ZIP, 7z, TAR, TAR.GZ et GZIP,
 // avec ou sans mot de passe, partagé par le Gestionnaire de fichiers et
 // le Convertisseur. Aucun CDN : les moteurs sont épinglés et hébergés
-// localement dans vendor/, téléchargés seulement sur demande explicite
-// (module optionnel étiqueté, poids et licences ci-dessous), puis mis en
-// cache partagé entre applications.
+// localement dans vendor/, précachés par défaut avec chaque application
+// qui les utilise, dans le cache partagé entre applications.
 //
 // Moteurs tiers épinglés (audit et intégrités npm vérifiées) :
 // - @zip.js/zip.js 2.31.0, BSD-3-Clause : ZIP, AES-256 et ZipCrypto en
@@ -43,18 +42,19 @@
 const encodeur = new TextEncoder();
 const decodeur = new TextDecoder("utf-8");
 
-// ---------- Constantes du module optionnel ----------
+// ---------- Constantes du module inclus par défaut ----------
 
 // Cache partagé proposé : un seul cache pour toutes les applications de
 // l'origine, nommé d'après les versions épinglées des moteurs. Les
 // fichiers vendor sont immuables (leur nom porte la version) : cache
-// d'abord. Ne jamais précacher ce module dans l'installation de base.
+// d'abord. Précaché par défaut : 1 956 202 octets, moins de 10 Mo.
 export const CACHE_ARCHIVES = "pwavron-beta-archives-zip2.31.0-7z1.2.0";
 
 export const MODULE_ARCHIVES = {
   id: "archives",
   nom: "Archives (ZIP, 7z, TAR, GZIP)",
-  optionnel: true,
+  optionnel: false,
+  parDefaut: true,
   licence:
     "BSD-3-Clause (zip.js 2.31.0) ; LGPL-2.1-or-later + restriction unRAR (7-Zip 24.09 via 7z-wasm 1.2.0)",
   cache: CACHE_ARCHIVES,

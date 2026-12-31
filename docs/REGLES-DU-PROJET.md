@@ -24,7 +24,7 @@ Ce fichier regroupe les règles du projet. Elles ne sont pas répétées dans le
 - Licence par défaut du code Pwavron : AGPL-3.0-or-later.
 - Aucun code de projet tiers n'est réutilisé sans audit préalable du code, des dépendances, des assets et des licences.
 - Chaque module tiers conserve sa licence d'origine, avec crédits, notices et accès aux sources affichés dans l'application.
-- Les gros moteurs sont des modules optionnels, téléchargés sur demande, avec poids et licence affichés avant téléchargement, mis en cache hors connexion et supprimables.
+- Modules complémentaires (règle de Miai du 2026-12-31) : moins de 10 Mo, téléchargés et précachés par défaut avec l'application qui les utilise, disponibles hors connexion dès l'installation et non supprimables séparément ; 10 Mo et plus, modules optionnels téléchargés sur demande, avec poids et licence affichés avant téléchargement, mis en cache hors connexion et supprimables.
 - Écartés : propriétaire, source-available, codecs non libres, GPL-2.0-only en combinaison incompatible.
 - Versions des bibliothèques épinglées ; mises à jour proposées automatiquement, relues et testées avant fusion.
 - Les forks suivent leur amont et gardent des modifications minimales et documentées.

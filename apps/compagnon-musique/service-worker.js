@@ -1,24 +1,26 @@
 // Service worker Accordeur et métronome bêta : coquille hors connexion ;
-// Pitchy est mis en cache à sa première utilisation par l'accordeur.
+// Pitchy et fft.js précachés par défaut (moins de 10 Mo).
 // Code original, aucune dépendance.
 
-const CACHE = "pwavron-beta-compagnon-musique-v25";
+const CACHE = "pwavron-beta-compagnon-musique-v26";
 const PREFIXE_CACHE = "pwavron-beta-compagnon-musique-";
 const COQUILLE = [
   ".",
   "index.html",
-  "styles.css?v=0.13.2-beta.1",
-  "app.js?v=0.13.2-beta.1",
+  "styles.css?v=0.13.3-beta.1",
+  "app.js?v=0.13.3-beta.1",
   "manifest.webmanifest",
   "assets/logo-compagnon-musique.png",
   "assets/icon-192.png",
   "assets/icon-512.png",
   "../../packages/core/index.js",
-  "../../packages/core/design.css?v=0.13.2-beta.1",
+  "../../packages/core/design.css?v=0.13.3-beta.1",
   "../../packages/core/menu.js",
   "../../packages/core/service-worker.js",
   "../../packages/storage/index.js",
   "../../packages/musique/index.js",
+  "../../packages/musique/vendor/pitchy-4.1.0.js",
+  "../../packages/musique/vendor/fft-4.0.4.js",
 ];
 
 // Stratégie de cache Pwavron, règle commune à toutes les applications

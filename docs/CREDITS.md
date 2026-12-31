@@ -117,13 +117,14 @@ empreintes SHA-512 du registre npm ; aucun CDN à l'exécution.
   téléchargement explicite, cache hors-ligne, supprimable, aucun CDN.
   Projet : https://github.com/pyodide/pyodide
 
-## Convertisseur, modules optionnels
+## Convertisseur, modules complémentaires
 
 Bundles construits le 2026-12-29 avec esbuild depuis les paquets npm
 épinglés ci-dessous, intégrité vérifiée contre les empreintes SHA-512
-du registre npm ; aucun CDN à l'exécution. Aucun module n'est précaché :
-téléchargement explicite avec poids et licence affichés, cache
-hors-ligne propre, supprimable.
+du registre npm ; aucun CDN à l'exécution. Règle du 2026-12-31 :
+moins de 10 Mo, module précaché par défaut avec l'application qui
+l'utilise et non supprimable séparément ; 10 Mo et plus, téléchargement
+explicite avec poids et licence affichés, cache hors-ligne, supprimable.
 
 - **Données et documents** — fflate 0.8.4, PapaParse 5.7.2,
   js-yaml 5.6.2, nanotar 0.3.0, tous MIT. Bundle : 120 994 octets
@@ -164,12 +165,13 @@ hors-ligne propre, supprimable.
   pas fidèlement reproduite, et l'application le dit.
 
 
-## Archives, module optionnel partagé
+## Archives, module partagé inclus par défaut
 
-Module partagé par le Gestionnaire de fichiers et le Convertisseur,
-jamais précaché : téléchargement explicite de 1 956 202 octets
-licences comprises dans le cache partagé
-`pwavron-beta-archives-zip2.31.0-7z1.2.0`, supprimable, aucun CDN.
+Module partagé par le Gestionnaire de fichiers, le Convertisseur et
+le Lecteur multimédia, précaché par défaut car inférieur à 10 Mo :
+1 956 202 octets licences comprises dans le cache partagé
+`pwavron-beta-archives-zip2.31.0-7z1.2.0`, non supprimable
+séparément, aucun CDN.
 Intégrité des paquets vérifiée contre les empreintes SHA-512 du
 registre npm pour ces versions exactes.
 
@@ -206,8 +208,9 @@ registre npm pour ces versions exactes.
 - Moteurs partagés déjà épinglés ci-dessus, sans duplication : ImageMagick
   via magick-wasm pour HEIC/TIFF, Mediabunny pour MKV et codecs selon
   l'appareil, zip.js et 7z-wasm pour les médias dans les archives.
-  Modules optionnels jamais précachés, caches partagés avec le
-  Convertisseur et le Gestionnaire de fichiers.
+  Média et archives précachés par défaut, images avancées
+  optionnelles, caches partagés avec le Convertisseur et le
+  Gestionnaire de fichiers.
 
 ## Éditeur photo et vidéo
 
@@ -220,8 +223,8 @@ registre npm pour ces versions exactes.
   Mediabunny et encodeurs MP3/FLAC/AAC (MPL-2.0, 2 714 262 octets),
   ImageMagick via magick-wasm (Apache-2.0, délégués LGPL,
   15 981 774 octets), pdf-lib (MIT) et PDF.js (Apache-2.0,
-  2 358 536 octets). Modules optionnels jamais précachés, caches
-  partagés avec le Convertisseur, le Lecteur et le Gestionnaire.
+  2 358 536 octets). Média, PDF et données précachés par défaut,
+  images avancées optionnelles, caches partagés.
 - Aucun modèle IA ni OCR intégré : fond automatique, visages,
   upscale, débruitage, colorisation et OCR reportés faute de modèle
   libre audité, poids et licence à afficher avant tout ajout.
@@ -232,9 +235,9 @@ registre npm pour ces versions exactes.
   ci-dessus, sans duplication : PDF.js 6.5.438 (Apache-2.0) et
   @cantoo/pdf-lib 2.11.1 (MIT), module PDF de 2 358 536 octets ;
   fflate 0.8.4, PapaParse 5.7.2, js-yaml 5.6.2, nanotar 0.3.0
-  (MIT), module données de 120 994 octets. Modules optionnels
-  jamais précachés, cache partagé avec le Convertisseur,
-  supprimables, aucun CDN. Modèle Office/EPUB et enveloppe PDF
+  (MIT), module données de 120 994 octets. Les deux modules sont
+  précachés par défaut, cache partagé avec le Convertisseur, non
+  supprimables séparément, aucun CDN. Modèle Office/EPUB et enveloppe PDF
   originaux dans `packages/documents/`.
 - Audit du 2026-12-31, candidats écartés comme dépendances :
   **BentoPDF** (AGPL-3.0, application entière, moteurs PyMuPDF et

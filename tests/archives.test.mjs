@@ -32,9 +32,10 @@ async function rejetteCode(promesse, code) {
   });
 }
 
-test("module optionnel : constantes, poids et empreintes du vendor exacts", async () => {
+test("module inclus par défaut : constantes, poids et empreintes du vendor exacts", async () => {
   const module = A.MODULE_ARCHIVES;
-  assert.equal(module.optionnel, true);
+  assert.equal(module.optionnel, false);
+  assert.equal(module.parDefaut, true);
   assert.match(module.licence, /BSD-3-Clause/);
   assert.match(module.licence, /LGPL-2\.1-or-later/);
   assert.match(module.licence, /unRAR/);

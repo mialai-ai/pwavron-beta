@@ -185,7 +185,7 @@ test("convertisseur : chaque bouton fonctionne, conversion JSON vers CSV réelle
 
   await import(new URL("../apps/convertisseur/app.js?dom-simule=1", import.meta.url));
   await attendre();
-  assert.match($("version").textContent, /0\.13\.2-beta\.1/);
+  assert.match($("version").textContent, /0\.13\.3-beta\.1/);
   assert.match($("catalogue").textContent, /Opus/);
   assert.match($("catalogue").textContent, /LibreOffice/);
   assert.match($("catalogue").textContent, /7z/);
@@ -196,7 +196,7 @@ test("convertisseur : chaque bouton fonctionne, conversion JSON vers CSV réelle
   // Refonte épurée : socle partagé, Formats/Modules et les six champs
   // de réglage dans le menu trois points groupé, barre principale
   // réduite à Importer/Fichiers icônes + Convertir libellé + vider.
-  assert.match(html, /packages\/core\/design\.css\?v=0\.13\.2-beta\.1/);
+  assert.match(html, /packages\/core\/design\.css\?v=0\.13\.3-beta\.1/);
   const debutMenu = html.indexOf('id="panneau-menu"');
   const finMenu = html.indexOf("</header>");
   assert.ok(debutMenu > 0 && debutMenu < finMenu);
@@ -278,17 +278,22 @@ test("convertisseur : chaque bouton fonctionne, conversion JSON vers CSV réelle
   assert.match($("modules").textContent, /Audio et vidéo/);
   assert.match($("modules").textContent, /Mo/);
 
-  // Télécharger le module données, puis convertir un vrai fichier JSON.
+  // Moins de 10 Mo : inclus par défaut, aucun bouton. Seules les
+  // images avancées optionnelles gardent Télécharger puis Supprimer.
+  assert.match($("modules").textContent, /inclus par défaut/);
   const boutonsModules = $("modules").descendants()
     .filter((e) => e.balise === "button");
-  assert.ok(boutonsModules.length >= 4);
-  boutonsModules[0].click(); // archives, partagé avec le Gestionnaire
+  assert.equal(boutonsModules.length, 1);
+  assert.equal(boutonsModules[0].textContent, "Télécharger");
+  boutonsModules[0].click(); // images avancées, optionnelles
   await attendre();
   assert.match($("statut").textContent, /installé/);
   const boutonsApres = $("modules").descendants().filter((e) => e.balise === "button");
-  boutonsApres[1].click(); // données
+  assert.equal(boutonsApres.length, 1);
+  assert.equal(boutonsApres[0].textContent, "Supprimer");
+  boutonsApres[0].click();
   await attendre();
-  assert.match($("statut").textContent, /installé/);
+  assert.match($("statut").textContent, /supprimé/);
   $("modules-fermer").click();
   assert.equal($("panneau-modules").hidden, true);
 

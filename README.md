@@ -12,16 +12,16 @@ Site bêta : https://mialai-ai.github.io/pwavron-beta/
 
 ## État actuel
 
-Version bêta `0.13.2-beta.1` : portail catalogue, socle commun et module fichiers/dossiers partagé, avec huit applications :
+Version bêta `0.13.3-beta.1` : portail catalogue, socle commun et module fichiers/dossiers partagé, avec huit applications :
 
 - **Calculatrice** : simple en apparence, scientifique et formelle selon les options. Elle réutilise math.js et Nerdamer, épinglés et hébergés localement.
 - **Accordeur et métronome** : accordeur au micro sur appui explicite, métronome et diapason sous forme de piano.
-- **Gestionnaire de fichiers** : vrai dossier sous Chrome ou espace interne, corbeille, appui long et clic droit, archives ZIP/7z/TAR/GZIP avec mots de passe en module optionnel ; les fichiers texte s'ouvrent dans l'Éditeur de code, photos, audio et vidéo dans le Lecteur multimédia, un HTML se lit comme site local (CSS, JS, images et polices du dossier, sans réseau, cadre isolé), et Convertir envoie la sélection au Convertisseur.
+- **Gestionnaire de fichiers** : vrai dossier sous Chrome ou espace interne, corbeille, appui long et clic droit, archives ZIP/7z/TAR/GZIP avec mots de passe, module inclus par défaut ; les fichiers texte s'ouvrent dans l'Éditeur de code, photos, audio et vidéo dans le Lecteur multimédia, un HTML se lit comme site local (CSS, JS, images et polices du dossier, sans réseau, cadre isolé), et Convertir envoie la sélection au Convertisseur.
 - **Éditeur de code** : texte, code, Markdown, présentation Marp, LaTeX et site HTML local avec aperçu, exécution JavaScript isolée et module Python optionnel avec matplotlib, téléchargé sur demande.
-- **Convertisseur** : images, audio, vidéo, documents LibreOffice/Microsoft/PDF, données et archives ZIP/7z/TAR/GZIP avec mots de passe, convertis en local ; chargement et enregistrement depuis le Gestionnaire de fichiers, moteurs lourds en modules optionnels téléchargés sur demande.
+- **Convertisseur** : images, audio, vidéo, documents LibreOffice/Microsoft/PDF, données et archives ZIP/7z/TAR/GZIP avec mots de passe, convertis en local ; chargement et enregistrement depuis le Gestionnaire de fichiers, modules de moins de 10 Mo inclus par défaut, gros modules optionnels téléchargés sur demande.
 - **Éditeur photo et vidéo** : image, vidéo légère, GIF, WebP animé et APNG, esprit Image Toolbox ; 102 filtres, dessin et annotation, recadrage, assemblage, collage, photomosaïque, palette, filigranes, EXIF, codes-barres, stéganographie, PDF images, traitement par lots et vidéo découper/recadrer/vitesse/audio/sous-titres/planche contact. Interface tactile directe : image plein centre, barre basse d’outils fréquents, recadrage aux poignées, taille en pourcentage et préréglages, réglages et filtres en curseurs avec aperçu en direct et glisser sur l’image, grande pastille couleur avec palette, récentes, favorites et pipette, texte déplaçable au doigt, catalogue complet cherchable en feuille. IA et OCR reportés honnêtement sans modèle libre audité.
 - **Documents** : PDF, Office et EPUB locaux depuis le dossier du Gestionnaire, l'espace interne ou l'import ; bibliothèque avec récents, favoris, recherche et vignettes première page, lecture PDF pages/continu avec recherche et texte sélectionnable, annotations surlignage, note, texte, dessin et signature, formulaires, pages réorganiser/extraire/fusionner/diviser/compresser/protéger, texte riche DOCX/ODT/RTF/TXT/Markdown/HTML édité, tableur XLSX/ODS/CSV/TSV avec formules de base recalculées, présentation PPTX/ODP diapositive par diapositive, EPUB chapitres avec reprise, création de documents, tableurs, présentations et PDF. Mise en page Office complexe non fidèle et conversion Office vers PDF fidèle reportée, dits dans l'application.
-- **Lecteur multimédia** : photos, audio et vidéo locaux depuis le dossier du Gestionnaire, l'espace interne ou l'import ; albums, playlists, file d'attente, paroles, sous-titres, favoris et médias dans les archives, avec les mêmes modules optionnels partagés.
+- **Lecteur multimédia** : photos, audio et vidéo locaux depuis le dossier du Gestionnaire, l'espace interne ou l'import ; albums, playlists, file d'attente, paroles, sous-titres, favoris et médias dans les archives, avec les mêmes modules partagés, inclus par défaut sous 10 Mo.
 
 Interface mobile épurée, inspiration Material : barre supérieure compacte, boutons icônes, actions secondaires dans un menu trois points en feuille du bas, tâche principale occupant l'essentiel de l'écran, aucune fonction retirée.
 
@@ -47,7 +47,7 @@ Voir [docs/CREDITS.md](docs/CREDITS.md) pour les briques tierces et leurs licenc
 - Une PWA indépendante par application, un portail catalogue.
 - Des modules partagés entre applications, par exemple l'accès aux dossiers.
 - Compatibilité maximale, avec des fonctions renforcées sous Chrome quand c'est nécessaire.
-- Personnalisation poussée, tout optionnel.
+- Personnalisation poussée ; modules de moins de 10 Mo inclus par défaut, gros modules optionnels sur demande.
 
 ## Développement
 

@@ -1,5 +1,5 @@
 // Convertisseur Pwavron bêta : conversion locale multiformats.
-// Code original ; moteurs tiers épinglés en modules optionnels.
+// Code original ; moteurs tiers épinglés, inclus par défaut sous 10 Mo.
 
 import { VERSION, libelleCanal } from "../../packages/core/index.js";
 import { initialiserInfobullesBoutons, initialiserInstallationPwa, initialiserMenusPlus } from "../../packages/core/menu.js";
@@ -13,7 +13,7 @@ import {
 import { CLE_DEMANDE_INTER_APP, lancerActionInterApp, lireDemandeInterApp }
   from "../../packages/integrations/index.js";
 import { brancherOuvertureSysteme } from "../../packages/integrations/ouverture-systeme.js";
-import { FORMATS, MODULES, MIME, extensionDe, formatDe, nomSortie, sortiesPour }
+import { FORMATS, MODULES, MIME, extensionDe, formatDe, moduleParDefaut, nomSortie, sortiesPour }
   from "../../packages/convertisseur/catalogue.js";
 import * as C from "../../packages/convertisseur/conversions.js";
 
@@ -50,7 +50,7 @@ function formaterPoids(octets) {
     : `${Math.max(1, Math.round(octets / 1024))} Ko`;
 }
 
-// ---------- Modules optionnels ----------
+// ---------- Modules complémentaires ----------
 
 async function moduleInstalle(id) {
   if (id === "base") return true;
@@ -65,7 +65,7 @@ async function moduleInstalle(id) {
 
 async function telechargerModule(id, bouton) {
   const module = MODULES[id];
-  bouton.disabled = true;
+  if (bouton) bouton.disabled = true;
   statut(`Téléchargement du module ${module.nom} (${formaterPoids(module.poidsOctets)})…`);
   try {
     const cache = await caches.open(cachePourModule(id));
@@ -79,7 +79,7 @@ async function telechargerModule(id, bouton) {
   } catch (erreur) {
     statut(`Échec : ${erreur.message}`);
   } finally {
-    bouton.disabled = false;
+    if (bouton) bouton.disabled = false;
     afficherModules();
   }
 }
@@ -107,16 +107,21 @@ async function afficherModules() {
     nom.className = "nom"; nom.textContent = module.nom;
     const detail = document.createElement("div");
     detail.className = "infos";
-    detail.textContent = `${formaterPoids(module.poidsOctets)} · ${module.licence} · ${installe ? "installé" : "non installé"}`;
+    const parDefaut = moduleParDefaut(module);
+    detail.textContent = `${formaterPoids(module.poidsOctets)} · ${module.licence} · ${parDefaut
+      ? (installe ? "inclus par défaut, installé avec l'application" : "inclus par défaut, installation à terminer en ligne")
+      : (installe ? "optionnel, installé" : "optionnel, non installé")}`;
     infos.append(nom, detail);
     const actions = document.createElement("div");
     actions.className = "actions";
-    const bouton = document.createElement("button");
-    bouton.type = "button";
-    bouton.textContent = installe ? "Supprimer" : "Télécharger";
-    bouton.addEventListener("click", () =>
-      installe ? supprimerModule(module.id) : telechargerModule(module.id, bouton));
-    actions.append(bouton);
+    if (!parDefaut) {
+      const bouton = document.createElement("button");
+      bouton.type = "button";
+      bouton.textContent = installe ? "Supprimer" : "Télécharger";
+      bouton.addEventListener("click", () =>
+        installe ? supprimerModule(module.id) : telechargerModule(module.id, bouton));
+      actions.append(bouton);
+    }
     bloc.append(infos, actions);
     zone.append(bloc);
   }
@@ -125,8 +130,13 @@ async function afficherModules() {
 async function moteur(id) {
   if (moteurs[id]) return moteurs[id];
   if (!(await moduleInstalle(id))) {
-    ouvrirPanneau("modules");
-    throw new Error(`Module « ${MODULES[id].nom} » requis (${formaterPoids(MODULES[id].poidsOctets)}). Télécharge-le dans Modules, puis relance.`);
+    if (moduleParDefaut(MODULES[id])) await telechargerModule(id, null);
+    if (!(await moduleInstalle(id))) {
+      ouvrirPanneau("modules");
+      throw new Error(moduleParDefaut(MODULES[id])
+        ? `Module inclus « ${MODULES[id].nom} » manquant. Rouvre l'application en ligne pour terminer son installation, puis relance.`
+        : `Module optionnel « ${MODULES[id].nom} » requis (${formaterPoids(MODULES[id].poidsOctets)}). Télécharge-le dans Modules, puis relance.`);
+    }
   }
   const url = new URL(MODULES[id].fichiers[0], location.href);
   moteurs[id] = await import(url.href);
@@ -926,9 +936,10 @@ $("enregistrer-fermer").addEventListener("click", () => { $("panneau-enregistrer
 // ---------- Archives, même module partagé que le Gestionnaire ----------
 
 async function moteurArchives() {
+  if (!(await moduleInstalle("archives"))) await telechargerModule("archives", null);
   if (!(await moduleInstalle("archives"))) {
     ouvrirPanneau("modules");
-    throw new Error(`Module « ${MODULES.archives.nom} » requis (${formaterPoids(MODULES.archives.poidsOctets)}). Télécharge-le dans Modules, puis relance.`);
+    throw new Error("Module archives inclus manquant. Rouvre l'application en ligne pour terminer son installation, puis relance.");
   }
   moteurs.archives ??= await import("../../packages/archives/index.js");
   return moteurs.archives;

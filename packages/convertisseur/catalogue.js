@@ -1,7 +1,14 @@
 // Catalogue des formats du Convertisseur Pwavron.
 // Code original, aucune dépendance. Chaque sortie déclare le module
-// requis : "base" (inclus, navigateur), ou un module optionnel
-// téléchargé explicitement, jamais précaché.
+// requis : "base" (inclus, navigateur) ou un module complémentaire.
+// Règle de Miai du 2026-12-31 : un module de moins de 10 Mo est
+// téléchargé et précaché par défaut avec l'application qui l'utilise ;
+// à partir de 10 Mo, il reste optionnel et téléchargé sur demande.
+export const SEUIL_MODULE_DEFAUT_OCTETS = 10_000_000;
+export function moduleParDefaut(module) {
+  return Boolean(module?.fichiers?.length)
+    && module.poidsOctets < SEUIL_MODULE_DEFAUT_OCTETS;
+}
 
 export const MODULES = {
   base: { id: "base", nom: "Inclus", licence: "Navigateur", poidsOctets: 0 },

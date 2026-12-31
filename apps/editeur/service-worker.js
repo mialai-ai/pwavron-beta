@@ -7,21 +7,21 @@
 importScripts("../../packages/integrations/partage-sw.js");
 self.PwavronPartageSW.brancherPartageSysteme("editeur", ["txt", "text", "log", "ini", "cfg", "conf", "env", "gitignore", "ts", "tsx", "jsx", "java", "kt", "kts", "c", "h", "cpp", "cxx", "hpp", "cs", "rs", "go", "php", "rb", "pl", "lua", "r", "swift", "toml", "sql", "md", "markdown", "mdown", "tex", "latex", "sty", "cls", "bib", "py", "pyw", "js", "mjs", "cjs", "html", "htm", "xhtml", "css", "scss", "less", "json", "jsonc", "xml", "svg", "yml", "yaml", "sh", "bash", "zsh", "csv", "tsv"]);
 
-const CACHE = "pwavron-beta-editeur-v20";
+const CACHE = "pwavron-beta-editeur-v21";
 const PREFIXE_CACHE = "pwavron-beta-editeur-";
 const CACHE_PYTHON = "pwavron-beta-python-314.0.8";
 const COQUILLE = [
   ".",
   "index.html",
-  "styles.css?v=0.13.2-beta.1",
-  "app.js?v=0.13.2-beta.1",
-  "python-worker.js?v=0.13.2-beta.1",
+  "styles.css?v=0.13.3-beta.1",
+  "app.js?v=0.13.3-beta.1",
+  "python-worker.js?v=0.13.3-beta.1",
   "manifest.webmanifest",
   "assets/logo-editeur.png",
   "assets/icon-192.png",
   "assets/icon-512.png",
   "../../packages/core/index.js",
-  "../../packages/core/design.css?v=0.13.2-beta.1",
+  "../../packages/core/design.css?v=0.13.3-beta.1",
   "../../packages/core/menu.js",
   "../../packages/core/service-worker.js",
   "../../packages/storage/index.js",
@@ -34,10 +34,58 @@ const COQUILLE = [
   "../../packages/python/index.js",
   "../../packages/site-local/index.js",
   "../../packages/convertisseur/catalogue.js",
-  // CodeMirror est précaché : c'est le cœur de l'application. Les moteurs
-  // d'aperçu (Markdown, Marp, LaTeX) et le module Python ne le sont
-  // jamais : cache d'abord seulement après premier usage explicite.
+  // CodeMirror et les moteurs d'aperçu Markdown, Marp et LaTeX sont
+  // précachés par défaut : chacun fait moins de 10 Mo. Seul Python
+  // (26 797 465 octets) reste optionnel, jamais précaché.
   "../../packages/editeur/vendor/codemirror-6.0.2.js",
+  "../../packages/editeur/vendor/markdown-outils-18.4.5.js",
+  "../../packages/editeur/vendor/marp-core-4.4.0.js",
+  "../../packages/editeur/vendor/latex-0.13.2.js",
+  "../../packages/editeur/vendor/latex-0.13.2/css/article.css",
+  "../../packages/editeur/vendor/latex-0.13.2/css/base.css",
+  "../../packages/editeur/vendor/latex-0.13.2/css/book.css",
+  "../../packages/editeur/vendor/latex-0.13.2/css/katex.css",
+  "../../packages/editeur/vendor/latex-0.13.2/fonts/katex.css",
+  "../../packages/editeur/vendor/katex-fonts-0.17.0/KaTeX_AMS-Regular.woff2",
+  "../../packages/editeur/vendor/katex-fonts-0.17.0/KaTeX_Caligraphic-Bold.woff2",
+  "../../packages/editeur/vendor/katex-fonts-0.17.0/KaTeX_Caligraphic-Regular.woff2",
+  "../../packages/editeur/vendor/katex-fonts-0.17.0/KaTeX_Fraktur-Bold.woff2",
+  "../../packages/editeur/vendor/katex-fonts-0.17.0/KaTeX_Fraktur-Regular.woff2",
+  "../../packages/editeur/vendor/katex-fonts-0.17.0/KaTeX_Main-Bold.woff2",
+  "../../packages/editeur/vendor/katex-fonts-0.17.0/KaTeX_Main-BoldItalic.woff2",
+  "../../packages/editeur/vendor/katex-fonts-0.17.0/KaTeX_Main-Italic.woff2",
+  "../../packages/editeur/vendor/katex-fonts-0.17.0/KaTeX_Main-Regular.woff2",
+  "../../packages/editeur/vendor/katex-fonts-0.17.0/KaTeX_Math-BoldItalic.woff2",
+  "../../packages/editeur/vendor/katex-fonts-0.17.0/KaTeX_Math-Italic.woff2",
+  "../../packages/editeur/vendor/katex-fonts-0.17.0/KaTeX_SansSerif-Bold.woff2",
+  "../../packages/editeur/vendor/katex-fonts-0.17.0/KaTeX_SansSerif-Italic.woff2",
+  "../../packages/editeur/vendor/katex-fonts-0.17.0/KaTeX_SansSerif-Regular.woff2",
+  "../../packages/editeur/vendor/katex-fonts-0.17.0/KaTeX_Script-Regular.woff2",
+  "../../packages/editeur/vendor/katex-fonts-0.17.0/KaTeX_Size1-Regular.woff2",
+  "../../packages/editeur/vendor/katex-fonts-0.17.0/KaTeX_Size2-Regular.woff2",
+  "../../packages/editeur/vendor/katex-fonts-0.17.0/KaTeX_Size3-Regular.woff2",
+  "../../packages/editeur/vendor/katex-fonts-0.17.0/KaTeX_Size4-Regular.woff2",
+  "../../packages/editeur/vendor/katex-fonts-0.17.0/KaTeX_Typewriter-Regular.woff2",
+  "../../packages/editeur/vendor/latex-0.13.2/fonts/KaTeX_AMS-Regular.woff2",
+  "../../packages/editeur/vendor/latex-0.13.2/fonts/KaTeX_Caligraphic-Bold.woff2",
+  "../../packages/editeur/vendor/latex-0.13.2/fonts/KaTeX_Caligraphic-Regular.woff2",
+  "../../packages/editeur/vendor/latex-0.13.2/fonts/KaTeX_Fraktur-Bold.woff2",
+  "../../packages/editeur/vendor/latex-0.13.2/fonts/KaTeX_Fraktur-Regular.woff2",
+  "../../packages/editeur/vendor/latex-0.13.2/fonts/KaTeX_Main-Bold.woff2",
+  "../../packages/editeur/vendor/latex-0.13.2/fonts/KaTeX_Main-BoldItalic.woff2",
+  "../../packages/editeur/vendor/latex-0.13.2/fonts/KaTeX_Main-Italic.woff2",
+  "../../packages/editeur/vendor/latex-0.13.2/fonts/KaTeX_Main-Regular.woff2",
+  "../../packages/editeur/vendor/latex-0.13.2/fonts/KaTeX_Math-BoldItalic.woff2",
+  "../../packages/editeur/vendor/latex-0.13.2/fonts/KaTeX_Math-Italic.woff2",
+  "../../packages/editeur/vendor/latex-0.13.2/fonts/KaTeX_SansSerif-Bold.woff2",
+  "../../packages/editeur/vendor/latex-0.13.2/fonts/KaTeX_SansSerif-Italic.woff2",
+  "../../packages/editeur/vendor/latex-0.13.2/fonts/KaTeX_SansSerif-Regular.woff2",
+  "../../packages/editeur/vendor/latex-0.13.2/fonts/KaTeX_Script-Regular.woff2",
+  "../../packages/editeur/vendor/latex-0.13.2/fonts/KaTeX_Size1-Regular.woff2",
+  "../../packages/editeur/vendor/latex-0.13.2/fonts/KaTeX_Size2-Regular.woff2",
+  "../../packages/editeur/vendor/latex-0.13.2/fonts/KaTeX_Size3-Regular.woff2",
+  "../../packages/editeur/vendor/latex-0.13.2/fonts/KaTeX_Size4-Regular.woff2",
+  "../../packages/editeur/vendor/latex-0.13.2/fonts/KaTeX_Typewriter-Regular.woff2",
 ];
 
 // Stratégie de cache Pwavron, règle commune à toutes les applications

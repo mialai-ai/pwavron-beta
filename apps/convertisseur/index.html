@@ -8,8 +8,8 @@
   <title>Convertisseur — Pwavron Bêta</title>
   <link rel="icon" type="image/png" href="assets/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=0.13.2-beta.1">
-  <link rel="stylesheet" href="../../packages/core/design.css?v=0.13.2-beta.1">
+  <link rel="stylesheet" href="styles.css?v=0.13.3-beta.1">
+  <link rel="stylesheet" href="../../packages/core/design.css?v=0.13.3-beta.1">
   <script>addEventListener("beforeinstallprompt",(e)=>{e.preventDefault();window.__pwavronInviteInstallation=e;});</script>
 </head>
 <body>
@@ -82,7 +82,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Formats pris en charge</span>
         </button>
         <button type="button" role="menuitem" id="modules-bouton" aria-pressed="false">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg><span>Modules optionnels</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg><span>Modules</span>
         </button>
       </div>
     </header>
@@ -103,9 +103,9 @@
       <button type="button" id="catalogue-fermer">Fermer les formats</button>
     </section>
 
-    <section class="panneau" id="panneau-modules" hidden aria-label="Modules optionnels">
-      <h2>Modules optionnels</h2>
-      <p class="doux">Téléchargement explicite, poids et licence affichés, cache hors-ligne, supprimables. Jamais précachés, aucun CDN.</p>
+    <section class="panneau" id="panneau-modules" hidden aria-label="Modules">
+      <h2>Modules</h2>
+      <p class="doux">Moins de 10 Mo : inclus par défaut et précachés. À partir de 10 Mo : optionnel, poids et licence affichés avant téléchargement, supprimable. Aucun CDN.</p>
       <div id="modules"></div>
       <details class="credits">
         <summary>Crédits et licences</summary>
@@ -148,6 +148,6 @@
     </footer>
   </div>
   <input type="file" id="entree-fichiers" multiple hidden>
-  <script type="module" src="app.js?v=0.13.2-beta.1"></script>
+  <script type="module" src="app.js?v=0.13.3-beta.1"></script>
 </body>
 </html>

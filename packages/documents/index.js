@@ -4,7 +4,7 @@
 // on réutilise packages/convertisseur/conversions.js (analyserXml,
 // echapperXml, desechapperXml, lireZip/ecrireZip, htmlVersTexte,
 // markdownVersHtmlSimple...) et fflate est injecté en paramètre par
-// l'application depuis le module optionnel « donnees », comme dans le
+// l'application depuis le module inclus par défaut « donnees », comme dans le
 // Convertisseur. PapaParse est optionnel pour le CSV (parseur maison
 // sinon).
 //

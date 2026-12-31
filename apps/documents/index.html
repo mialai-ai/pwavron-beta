@@ -8,8 +8,8 @@
   <title>Documents — Pwavron Bêta</title>
   <link rel="icon" type="image/png" href="assets/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=0.13.2-beta.1">
-  <link rel="stylesheet" href="../../packages/core/design.css?v=0.13.2-beta.1">
+  <link rel="stylesheet" href="styles.css?v=0.13.3-beta.1">
+  <link rel="stylesheet" href="../../packages/core/design.css?v=0.13.3-beta.1">
   <script>addEventListener("beforeinstallprompt",(e)=>{e.preventDefault();window.__pwavronInviteInstallation=e;});</script>
 </head>
 <body>
@@ -65,7 +65,7 @@
       <button type="button" id="doc-imprimer"><span>Imprimer</span></button>
       <button type="button" id="doc-infos"><span>Informations et métadonnées</span></button>
       <p class="menu-groupe">Application</p>
-      <button type="button" id="modules-bouton" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Zm-9 8 9 5 9-5M3 16l9 5 9-5"/></svg><span>Modules optionnels</span></button>
+      <button type="button" id="modules-bouton" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Zm-9 8 9 5 9-5M3 16l9 5 9-5"/></svg><span>Modules</span></button>
       <button type="button" id="aide-bouton"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5A2.5 2.5 0 1 1 12 12v1M12 17h.01"/></svg><span>Aide et limites</span></button>
       <button type="button" id="credits-bouton"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>Crédits et licences</span></button>
     </div>
@@ -155,9 +155,9 @@
       </div>
     </section>
 
-    <section class="panneau" id="panneau-modules" hidden aria-label="Modules optionnels">
-      <h2>Modules optionnels partagés</h2>
-      <p class="doux">Téléchargement explicite, poids et licence affichés, cache hors-ligne partagé avec le Convertisseur, supprimables. Jamais précachés, aucun CDN.</p>
+    <section class="panneau" id="panneau-modules" hidden aria-label="Modules">
+      <h2>Modules partagés</h2>
+      <p class="doux">Modules de moins de 10 Mo inclus par défaut et précachés, cache partagé avec le Convertisseur. Aucun CDN.</p>
       <div id="modules"></div>
       <details class="credits" id="credits-details"><summary>Crédits, briques écartées et limites</summary>
         <p id="credits-texte"></p>
@@ -180,6 +180,6 @@
   <input type="file" id="entree-fichiers" multiple hidden accept=".pdf,.docx,.odt,.rtf,.txt,.md,.markdown,.html,.htm,.xlsx,.ods,.csv,.tsv,.pptx,.odp,.epub">
   <input type="file" id="entree-dossier" multiple hidden webkitdirectory>
   <input type="file" id="entree-image" hidden accept="image/png,image/jpeg,image/gif,image/webp">
-  <script type="module" src="app.js?v=0.13.2-beta.1"></script>
+  <script type="module" src="app.js?v=0.13.3-beta.1"></script>
 </body>
 </html>
