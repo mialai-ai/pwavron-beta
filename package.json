@@ -12,5 +12,5 @@
     "test": "node --test \"tests/*.test.mjs\""
   },
   "type": "module",
-  "version": "0.13.4-beta.1"
+  "version": "0.13.5-beta.1"
 }

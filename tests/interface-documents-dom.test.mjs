@@ -24,7 +24,14 @@ Map.prototype.getOrInsert ??= function (cle, valeur) {
 class ElementSimule {
   constructor(balise = "div") {
     this.balise = balise; this.children = []; this.ecouteurs = {};
-    this.attributs = {}; this.dataset = {}; this.style = {};
+    this.attributs = {}; this.dataset = {};
+    // Style simulé avec variables CSS : la TextLayer de PDF.js pose
+    // --total-scale-factor, --font-height, --scale-x via setProperty.
+    this.style = {
+      proprietes: {},
+      setProperty(nom, valeur) { this.proprietes[nom] = String(valeur); },
+      getPropertyValue(nom) { return this.proprietes[nom] ?? ""; },
+    };
     this.hidden = false; this.disabled = false; this.value = "";
     this.checked = false; this.href = ""; this.src = ""; this.alt = "";
     this.files = []; this._texte = ""; this._className = ""; this._html = "";
@@ -114,10 +121,28 @@ class ElementSimule {
   scrollIntoView() {}
   async requestFullscreen() {}
   getBoundingClientRect() {
-    return { left: 0, top: 0, width: 390, height: 220, right: 390, bottom: 220 };
+    // La TextLayer mesure la hauteur d'un « X » à 1 px pour
+    // --min-font-size : la hauteur suit la taille de police posée.
+    const taille = Number.parseFloat(this.style.fontSize);
+    const hauteur = Number.isFinite(taille) && taille > 0 ? taille : 220;
+    return { left: 0, top: 0, width: 390, height: hauteur, right: 390, bottom: hauteur };
   }
   setPointerCapture() {}
   getContext() {
+    // Canvas de mesure caché de la TextLayer : measureText seulement.
+    if (String(this.style.cssText ?? "").includes("display:none")) {
+      return {
+        font: "",
+        measureText(texte) {
+          const taille = Number.parseFloat(this.font) || 10;
+          return {
+            width: texte.length * taille * 0.5,
+            fontBoundingBoxAscent: taille * 0.8,
+            fontBoundingBoxDescent: taille * 0.2,
+          };
+        },
+      };
+    }
     if (!this.contexteReel) return null; // PDF.js ne rend pas dans un faux canvas
     return {
       fillStyle: "", strokeStyle: "", lineWidth: 1, lineCap: "",
@@ -276,7 +301,12 @@ test("documents : chaque bouton principal fonctionne, vrais fichiers", async () 
     },
   };
   Object.defineProperty(globalThis, "navigator", {
-    value: { storage: { getDirectory: async () => racineOpfs }, vibrate() {} },
+    value: {
+      storage: { getDirectory: async () => racineOpfs }, vibrate() {},
+      // PDF.js lit la plateforme pour sa TextLayer (fontFamilyMap).
+      platform: "Linux armv8l",
+      userAgent: "Mozilla/5.0 (Linux; Android 13) Chrome/120 Mobile",
+    },
     configurable: true,
   });
   let urlNavigation = "";
@@ -333,7 +363,7 @@ test("documents : chaque bouton principal fonctionne, vrais fichiers", async () 
 
   await import(new URL("../apps/documents/app.js?dom-simule=1", import.meta.url));
   await attendre();
-  assert.match($("version").textContent, /0\.13\.4-beta\.1/);
+  assert.match($("version").textContent, /0\.13\.5-beta\.1/);
 
   const boutonTexte = (zone, texte) =>
     zone.descendants().find((e) => e.balise === "button" && e.textContent.trim() === texte);
@@ -399,6 +429,30 @@ test("documents : chaque bouton principal fonctionne, vrais fichiers", async () 
   assert.ok(Number(pageRendue().dataset.echelleRendu) > 0, "échelle de rendu posée");
   assert.ok(toile().width >= Number(pageRendue().dataset.largeurCss) * 1.9,
     `canvas ${toile().width} pour ${pageRendue().dataset.largeurCss} CSS px à DPR 2`);
+  // Couche texte : vraie TextLayer PDF.js (bug sélection du 2026-12-31).
+  // Les spans portent --font-height et --scale-x, left/top en % de la
+  // page, et la couche --total-scale-factor : sans cela la sélection
+  // tombe à côté du texte rendu.
+  const coucheTexte = pageRendue().descendants()
+    .find((e) => e.classList.contains("couche-texte"));
+  assert.ok(coucheTexte, "couche texte présente");
+  assert.ok(Number(coucheTexte.style.getPropertyValue("--total-scale-factor")) > 0,
+    "--total-scale-factor posé sur la couche");
+  const spansTexte = coucheTexte.descendants()
+    .filter((e) => e.balise === "span" && e.textContent.trim());
+  assert.ok(spansTexte.length >= 1, "spans de texte présents");
+  for (const span of spansTexte) {
+    assert.match(span.style.left, /%$/, "left en % de la page : " + span.style.left);
+    assert.match(span.style.top, /%$/, "top en % de la page : " + span.style.top);
+    assert.ok(Number.parseFloat(span.style.getPropertyValue("--font-height")) > 0,
+      "--font-height posé : " + span.textContent);
+  }
+  assert.ok(spansTexte.some((s) =>
+    Number(s.style.getPropertyValue("--scale-x")) > 0),
+  "--scale-x posé (largeur exacte de l'item PDF)");
+  assert.ok(coucheTexte.descendants()
+    .some((e) => e.classList.contains("endOfContent")),
+  "fin de contenu pour étendre la sélection");
   const largeurAvantPince = Number(pageRendue().dataset.largeurCss);
   // Pincé deux doigts : écartement doublé, re-rendu plus grand au relâchement.
   const zonePdf = $("pdf-pages-zone");
@@ -631,4 +685,22 @@ test("documents : chaque bouton principal fonctionne, vrais fichiers", async () 
     assert.ok(dialogueBouton(libelle), `${libelle} dans le menu des sources`);
   }
   dialogueBouton("Annuler").click();
+});
+
+test("documents : CSS de la couche texte PDF alignée et sélection transparente", async () => {
+  // Bug du 2026-12-31 : sélection décalée et texte blanc en double.
+  // Le CSS doit appliquer les variables de la TextLayer PDF.js et garder
+  // le texte sélectionné transparent malgré le ::selection global blanc.
+  const css = await readFile(
+    new URL("../apps/documents/styles.css", import.meta.url), "utf8");
+  assert.match(css, /--text-scale-factor:\s*calc\(var\(--total-scale-factor/);
+  assert.match(css, /font-size:\s*calc\(var\(--text-scale-factor\) \* var\(--font-height\)\)/);
+  assert.match(css, /transform:\s*rotate\(var\(--rotate\)\) scaleX\(var\(--scale-x\)\)/);
+  const regleSelection = css.match(
+    /\.couche-texte span::selection[^{]*\{([^}]*)\}/)?.[1] ?? "";
+  assert.match(regleSelection, /color:\s*transparent/,
+    "texte sélectionné transparent, pas de double texte blanc");
+  assert.match(regleSelection, /background:/, "fond de sélection visible");
+  assert.match(css, /\.couche-texte \.endOfContent/);
+  assert.match(css, /\.couche-recherche/);
 });

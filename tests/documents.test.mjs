@@ -302,3 +302,19 @@ test("sécurité : chemins d'archive et limites", () => {
   assert.throws(() => D.ecrireTableur({ feuilles: [] }, "docx", fflate),
     /non pris en charge/);
 });
+
+test("copie PDF : espaces et retours de ligne entre fragments sélectionnés", () => {
+  // Items PDF voisins sans espace (mot en gras) : un espace est inséré.
+  assert.equal(D.texteDepuisFragmentsPdf([
+    { texte: "Spécialités :", gauche: 35, droite: 120, haut: 60, hauteur: 10 },
+    { texte: "Créations modernes", gauche: 126, droite: 230, haut: 60, hauteur: 10 },
+    { texte: "le panettone artisanal.", gauche: 35, droite: 160, haut: 78, hauteur: 9 },
+  ]), "Spécialités : Créations modernes\nle panettone artisanal.");
+  // Espaces déjà présents : aucun doublon.
+  assert.equal(D.texteDepuisFragmentsPdf([
+    { texte: "avec un mot ", gauche: 35, droite: 120, haut: 60, hauteur: 8 },
+    { texte: "gras", gauche: 120, droite: 145, haut: 60, hauteur: 8 },
+    { texte: " au milieu.", gauche: 145, droite: 200, haut: 60, hauteur: 8 },
+  ]), "avec un mot gras au milieu.");
+  assert.equal(D.texteDepuisFragmentsPdf([]), "");
+});

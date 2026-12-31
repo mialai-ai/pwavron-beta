@@ -86,9 +86,48 @@ main { overflow-y: auto; min-height: 0; padding-bottom: 8px; }
 .page-epub, .page-riche, .diapo, .tableur-zone { touch-action: pan-x pan-y; }
 .pdf-page { position: relative; background: #fff; box-shadow: 0 6px 24px rgb(0 0 0 / 45%); margin: 0 auto 12px; }
 .pdf-page canvas { display: block; }
-.pdf-page .couche-texte { position: absolute; inset: 0; overflow: hidden; line-height: 1; }
-.pdf-page .couche-texte span { position: absolute; color: transparent; white-space: pre; transform-origin: 0 0; cursor: text; }
-.pdf-page .couche-texte span::selection { background: rgb(79 70 165 / 35%); }
+/* Couche texte PDF.js (TextLayer) : le moteur pose left/top en % de la
+   page et, par span, --font-height, --scale-x (largeur exacte de l'item
+   PDF) et --rotate ; l'application pose --total-scale-factor (échelle
+   d'affichage). Sans ces formules, les spans retombent à leur largeur
+   naturelle dans la police du navigateur : surbrillance et poignées de
+   sélection décalées par rapport au texte rendu (bug du 2026-12-31).
+   --min-font-size, mesuré par PDF.js, compense la taille de police
+   minimale imposée par certains navigateurs mobiles. */
+.pdf-page .couche-texte {
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor, 1) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+  position: absolute; left: 0; top: 0; overflow: hidden; line-height: 1;
+  text-align: initial; -webkit-text-size-adjust: none; text-size-adjust: none;
+  forced-color-adjust: none; transform-origin: 0 0; caret-color: transparent;
+}
+.pdf-page .couche-texte :is(span, br) {
+  color: transparent; position: absolute; white-space: pre; cursor: text;
+  transform-origin: 0 0; -webkit-user-select: text; user-select: text;
+}
+.pdf-page .couche-texte > :not(.markedContent),
+.pdf-page .couche-texte .markedContent span:not(.markedContent) {
+  z-index: 1;
+  --font-height: 0; --scale-x: 1; --rotate: 0deg;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+.pdf-page .couche-texte .markedContent { display: contents; }
+.pdf-page .couche-texte .endOfContent {
+  display: block; position: absolute; inset: 100% 0 0; z-index: 0;
+  cursor: default; -webkit-user-select: none; user-select: none;
+}
+.pdf-page .couche-texte.selecting .endOfContent { top: 0; }
+/* Sélection : fond seulement, texte toujours transparent. Le ::selection
+   global en bas de fichier impose un texte blanc : sans cette règle plus
+   précise, le texte sélectionné réapparaissait en blanc, décalé du texte
+   du canvas (double texte de la capture du 2026-12-31). */
+.pdf-page .couche-texte span::selection,
+.pdf-page .couche-texte ::selection {
+  background: rgb(79 70 165 / 35%); color: transparent;
+}
+.pdf-page .couche-recherche { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .pdf-page .surlignage-recherche { position: absolute; background: rgb(255 213 79 / 55%); pointer-events: none; }
 .page-riche, .page-epub {
   overflow-y: auto; min-height: 0; background: #fff; color: #191924;

@@ -2415,3 +2415,34 @@ export function creerEpubDepuisBlocs(blocs, { titre = "Document", auteur = "" } 
     ...[...images.values()].map((i) => ({ nom: i.nom, donnees: i.donnees })),
   ], exigerFflate(fflate));
 }
+
+// ---------- Copie depuis la couche texte d'un PDF ----------
+
+// Reconstruit le texte copié depuis les fragments sélectionnés d'une
+// couche texte PDF, dans l'ordre du document. Chaque fragment porte son
+// texte et son rectangle d'affichage ({ texte, gauche, droite, haut,
+// hauteur }, en pixels CSS). Deux fragments d'une même ligne séparés
+// visuellement (items PDF distincts : mot en gras, changement de police)
+// reçoivent un espace s'il n'y en a pas déjà ; un changement de ligne
+// devient un retour de ligne. Sans cela, la copie colle les mots des
+// items voisins (« Motgras ») ou perd les fins de ligne.
+export function texteDepuisFragmentsPdf(fragments) {
+  let texte = "";
+  let precedent = null;
+  for (const fragment of fragments ?? []) {
+    if (!fragment?.texte) continue;
+    if (precedent) {
+      const memeLigne = Math.abs(fragment.haut - precedent.haut)
+        < Math.max(fragment.hauteur, precedent.hauteur) * 0.6;
+      if (!memeLigne) {
+        if (!texte.endsWith("\n")) texte += "\n";
+      } else if (fragment.gauche - precedent.droite > 2
+        && !/\s$/.test(texte) && !/^\s/.test(fragment.texte)) {
+        texte += " ";
+      }
+    }
+    texte += fragment.texte;
+    precedent = fragment;
+  }
+  return texte.replace(/[ \t]+\n/g, "\n").trim();
+}

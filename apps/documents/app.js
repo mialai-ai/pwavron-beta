@@ -28,7 +28,7 @@ import { MODULES, MIME, extensionDe, moduleParDefaut } from "../../packages/conv
 import {
   EXTENSIONS_DOCUMENTS, blocsVersHtml, ecrirePresentation, ecrireTableur,
   ecrireTexteRiche, htmlVersBlocs, lireEpub, lirePresentation, lireTableur,
-  lireTexteRiche, recalculer, typeDocument,
+  lireTexteRiche, recalculer, texteDepuisFragmentsPdf, typeDocument,
 } from "../../packages/documents/index.js";
 import * as Pdf from "../../packages/documents/pdf.js";
 
@@ -1096,7 +1096,7 @@ async function ouvrirPdf(motDePasse = undefined) {
   }
   const position = positions[cleDocument(doc.item)] ?? {};
   doc.pdf = {
-    docJs,
+    docJs, pdfjs,
     page: Math.min(Math.max(1, position.page ?? 1), docJs.numPages),
     mode: position.mode ?? "continu",
     zoom: position.zoom ?? 1,
@@ -1126,9 +1126,14 @@ async function afficherPdf() {
     conteneur.className = "pdf-page";
     conteneur.dataset.page = String(numero);
     const canvas = document.createElement("canvas");
+    // Surlignages de recherche sous la couche texte, au-dessus du canvas :
+    // séparés pour ne pas perturber la sélection ni la copie.
+    const coucheRecherche = document.createElement("div");
+    coucheRecherche.className = "couche-recherche";
+    coucheRecherche.setAttribute("aria-hidden", "true");
     const couche = document.createElement("div");
     couche.className = "couche-texte";
-    conteneur.append(canvas, couche);
+    conteneur.append(canvas, coucheRecherche, couche);
     zone.append(conteneur);
     // Rendu paresseux en continu : visible d'abord, sinon à l'approche.
     const rendre = async () => {
@@ -1163,28 +1168,75 @@ async function afficherPdf() {
         if (contexte) {
           await pageJs.render({ canvasContext: contexte, viewport: viewportRendu }).promise;
         }
-        // Couche texte sélectionnable et copiable.
+        // Couche texte sélectionnable et copiable : la vraie TextLayer de
+        // PDF.js, pas une couche maison. Cause du bug « sélection dans un
+        // PDF problématique » (2026-12-31) : l'ancienne couche posait
+        // chaque item à top = baseline - taille, sans ajuster la largeur
+        // du span à celle du texte PDF ni tenir compte de la police, de
+        // l'ascent ou de la rotation ; la surbrillance et les poignées
+        // tombaient donc à côté du texte rendu. TextLayer calcule left/top
+        // en % de la page, --font-height, --scale-x (largeur exacte de
+        // l'item) et --rotate, et insère les retours de ligne (hasEOL) :
+        // le CSS .couche-texte de styles.css applique ces variables avec
+        // --total-scale-factor = échelle d'affichage de la page.
         const contenu = await pageJs.getTextContent();
-        for (const item of contenu.items) {
-          if (!item.str) continue;
-          const span = document.createElement("span");
-          span.textContent = item.str;
-          const [x, y] = viewport.convertToViewportPoint(item.transform[4], item.transform[5]);
-          const taille = Math.hypot(item.transform[2], item.transform[3]) * echelle;
-          span.style.left = `${x}px`;
-          span.style.top = `${y - taille}px`;
-          span.style.fontSize = `${taille}px`;
-          couche.append(span);
-          if (doc.pdf.recherche
-            && item.str.toLocaleLowerCase("fr").includes(doc.pdf.recherche)) {
-            const marque = document.createElement("span");
-            marque.className = "surlignage-recherche";
-            marque.style.left = `${x}px`;
-            marque.style.top = `${y - taille}px`;
-            marque.style.width = `${Math.max(10, item.width * echelle)}px`;
-            marque.style.height = `${taille}px`;
-            couche.append(marque);
+        couche.style.setProperty("--total-scale-factor", String(echelle));
+        couche.style.setProperty("--scale-round-x", "1px");
+        couche.style.setProperty("--scale-round-y", "1px");
+        const coucheTexte = new doc.pdf.pdfjs.TextLayer({
+          textContentSource: contenu, container: couche, viewport,
+        });
+        await coucheTexte.render();
+        // Fin de contenu (comme le lecteur PDF.js) : permet d'étendre la
+        // sélection à la souris jusqu'au bas de la page sans la perdre.
+        const finContenu = document.createElement("div");
+        finContenu.className = "endOfContent";
+        couche.append(finContenu);
+        couche.addEventListener("pointerdown", (e) => {
+          if (e.pointerType === "mouse" || e.pointerType === "pen") {
+            couche.classList.add("selecting");
           }
+        });
+        // Surlignage de recherche sur les rectangles réels du texte
+        // sélectionnable : exactement sur les caractères trouvés, même
+        // au milieu d'une longue ligne ou après un zoom.
+        if (doc.pdf.recherche) {
+          const rectPage = conteneur.getBoundingClientRect?.();
+          coucheTexte.textDivs.forEach((span, index) => {
+            const texte = coucheTexte.textContentItemsStr[index] ?? "";
+            const debut = texte.toLocaleLowerCase("fr")
+              .indexOf(doc.pdf.recherche);
+            if (debut < 0) return;
+            const poser = (gauche, haut, largeur, hauteur) => {
+              const marque = document.createElement("div");
+              marque.className = "surlignage-recherche";
+              marque.style.left = `${gauche}px`;
+              marque.style.top = `${haut}px`;
+              marque.style.width = `${Math.max(4, largeur)}px`;
+              marque.style.height = `${hauteur}px`;
+              coucheRecherche.append(marque);
+            };
+            const noeud = span.firstChild;
+            if (noeud && rectPage && typeof document.createRange === "function") {
+              const plage = document.createRange();
+              plage.setStart(noeud, debut);
+              plage.setEnd(noeud, debut + doc.pdf.recherche.length);
+              for (const rect of plage.getClientRects()) {
+                poser(rect.left - rectPage.left, rect.top - rectPage.top,
+                  rect.width, rect.height);
+              }
+            } else {
+              // Repli géométrique (DOM sans Range) : boîte de l'item.
+              const item = contenu.items.filter((i) => i.str !== undefined)[index];
+              if (!item?.str) return;
+              const [x, y] = viewport.convertToViewportPoint(
+                item.transform[4], item.transform[5]);
+              const taille = Math.hypot(item.transform[2], item.transform[3])
+                * echelle;
+              poser(x, y - taille * 0.85,
+                Math.max(10, item.width * echelle), taille);
+            }
+          });
         }
       } catch (erreur) {
         conteneur.textContent = `Page ${numero} illisible : ${normaliserErreur(erreur).message}`;
@@ -1308,6 +1360,56 @@ async function zoomerPdf(nouveauZoom, centreX = null, centreY = null) {
   };
   zone.addEventListener("pointerup", relacher);
   zone.addEventListener("pointercancel", relacher);
+  // Fin de sélection souris : la couche repasse en mode normal.
+  const finirSelection = () => {
+    for (const couche of zone.querySelectorAll(".couche-texte.selecting")) {
+      couche.classList.remove("selecting");
+    }
+  };
+  zone.addEventListener("pointerup", finirSelection);
+  zone.addEventListener("pointercancel", finirSelection);
+  // Copie depuis la couche texte PDF : les items PDF d'une même ligne
+  // (mot en gras, changement de police) sont des spans séparés sans
+  // espace entre eux, et les fins de ligne sont des <br>. On reconstruit
+  // le texte copié dans l'ordre du document, avec un espace quand deux
+  // fragments d'une même ligne sont séparés visuellement et un retour de
+  // ligne quand la sélection change de ligne. En cas de doute, la copie
+  // native du navigateur reste intacte.
+  zone.addEventListener("copy", (e) => {
+    try {
+      const selection = globalThis.getSelection?.();
+      if (!selection || selection.isCollapsed || !e.clipboardData) return;
+      const plage = selection.getRangeAt(0);
+      const couches = [...zone.querySelectorAll(".couche-texte")];
+      if (!couches.some((couche) => plage.intersectsNode(couche))) return;
+      const fragments = [];
+      const racine = plage.commonAncestorContainer;
+      const noeuds = racine.nodeType === Node.TEXT_NODE ? [racine] : null;
+      const marcheur = noeuds ? null : document.createTreeWalker(
+        racine, NodeFilter.SHOW_TEXT);
+      for (let noeud = noeuds ? noeuds[0] : marcheur.nextNode(); noeud;
+        noeud = noeuds ? null : marcheur.nextNode()) {
+        if (!plage.intersectsNode(noeud)) continue;
+        const debut = noeud === plage.startContainer ? plage.startOffset : 0;
+        const fin = noeud === plage.endContainer
+          ? plage.endOffset : noeud.length;
+        if (fin <= debut) continue;
+        const sousPlage = document.createRange();
+        sousPlage.setStart(noeud, debut);
+        sousPlage.setEnd(noeud, fin);
+        const rect = sousPlage.getBoundingClientRect();
+        fragments.push({
+          texte: noeud.data.slice(debut, fin),
+          gauche: rect.left, droite: rect.right,
+          haut: rect.top, hauteur: rect.height,
+        });
+      }
+      const texte = texteDepuisFragmentsPdf(fragments);
+      if (!texte) return;
+      e.clipboardData.setData("text/plain", texte);
+      e.preventDefault();
+    } catch { /* copie native inchangée */ }
+  });
 }
 // Pincé texte pour EPUB, présentation, tableur et texte riche : même
 // principe, la taille de texte suit les doigts, bornée et lisible.
