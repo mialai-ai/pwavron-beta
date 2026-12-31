@@ -95,7 +95,7 @@ async function chargerServiceWorker(dossier) {
     }
     return cachesParNom.get(nom);
   };
-  const gestionnaires = { install: [], activate: [], fetch: [] };
+  const gestionnaires = { install: [], activate: [], fetch: [], message: [] };
   class RequeteRelative extends Request {
     constructor(entree, init) {
       super(new URL(entree, `${BASE}${dossier}`).href, init);

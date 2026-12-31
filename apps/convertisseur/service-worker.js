@@ -7,7 +7,7 @@
 importScripts("../../packages/integrations/partage-sw.js");
 self.PwavronPartageSW.brancherPartageSysteme("convertisseur", ["png", "jpg", "jpeg", "webp", "avif", "gif", "bmp", "tiff", "tif", "ico", "svg", "heic", "heif", "mp3", "opus", "ogg", "wav", "flac", "m4a", "aac", "weba", "mp4", "m4v", "webm", "mkv", "mov", "docx", "odt", "rtf", "epub", "xlsx", "ods", "pptx", "odp", "pdf", "json", "csv", "tsv", "xml", "yaml", "yml", "ndjson", "zip", "7z", "rar", "tar", "gz", "tgz", "txt", "md", "markdown", "html", "htm", "tex"]);
 
-const CACHE = "pwavron-beta-convertisseur-v20";
+const CACHE = "pwavron-beta-convertisseur-v21";
 const PREFIXE_CACHE = "pwavron-beta-convertisseur-";
 const CACHE_MODULES = "pwavron-beta-convertisseur-modules-v1";
 const CACHE_ARCHIVES = "pwavron-beta-archives-zip2.31.0-7z1.2.0";
@@ -33,14 +33,14 @@ const ARCHIVES_DEFAUT = [
 const COQUILLE = [
   ".",
   "index.html",
-  "styles.css?v=0.13.5-beta.1",
-  "app.js?v=0.13.5-beta.1",
+  "styles.css?v=0.13.6-beta.1",
+  "app.js?v=0.13.6-beta.1",
   "manifest.webmanifest",
   "assets/logo-convertisseur.png",
   "assets/icon-192.png",
   "assets/icon-512.png",
   "../../packages/core/index.js",
-  "../../packages/core/design.css?v=0.13.5-beta.1",
+  "../../packages/core/design.css?v=0.13.6-beta.1",
   "../../packages/core/menu.js",
   "../../packages/core/service-worker.js",
   "../../packages/storage/index.js",
@@ -115,26 +115,66 @@ async function reseauDabord(evenement, cache) {
   }
 }
 
-// [...new Set(...)] : une URL en double fait rejeter cache.addAll
-// (InvalidStateError) et échouer toute l'installation, donc tout le
-// hors-ligne et le partage système. Bug Documents du 2026-12-31.
+// Précache tolérant par fichier, bug « 405 Not Allowed » du 2026-12-31 :
+// cache.addAll rejetait en bloc au premier fichier en échec (404, réseau
+// coupé pendant l'installation, quota plein sur les modules), donc
+// l'installation entière du service worker échouait silencieusement :
+// ni hors-ligne, ni interception du partage système, et le POST du menu
+// Partager partait sur GitHub Pages, qui répond 405. Ici chaque fichier
+// est tenté séparément, les échecs sont journalisés en console, et
+// l'installation réussit toujours : un service worker actif avec une
+// coquille partielle vaut mieux que pas de service worker du tout.
+async function precacherTolerant(nomCache, urls) {
+  let cache;
+  try {
+    cache = await caches.open(nomCache);
+  } catch (erreur) {
+    console.warn("Précache impossible", nomCache, erreur);
+    return;
+  }
+  const uniques = [...new Set(urls)];
+  const resultats = await Promise.allSettled(uniques.map(async (url) => {
+    const requete = new Request(url, { cache: "no-cache" });
+    const reponse = await fetch(requete);
+    if (!reponse.ok) throw new Error(`${reponse.status} ${url}`);
+    await cache.put(requete, reponse);
+  }));
+  resultats.forEach((resultat, index) => {
+    if (resultat.status === "rejected") {
+      console.warn("Précache : fichier non mis en cache",
+        uniques[index], resultat.reason);
+    }
+  });
+}
+
 self.addEventListener("install", (evenement) => {
-  evenement.waitUntil(Promise.all([
-      caches.open(CACHE).then((cache) => cache.addAll(
-        [...new Set(COQUILLE)].map((url) => new Request(url, { cache: "no-cache" })))),
-      caches.open(CACHE_MODULES).then((cache) => cache.addAll(
-        [...new Set(MODULES_DEFAUT)].map((url) => new Request(url, { cache: "no-cache" })))),
-      caches.open(CACHE_ARCHIVES).then((cache) => cache.addAll(
-        [...new Set(ARCHIVES_DEFAUT)].map((url) => new Request(url, { cache: "no-cache" })))),
-    ]).then(() => self.skipWaiting()));
+  evenement.waitUntil((async () => {
+    // Coquille critique d'abord, activation garantie ensuite.
+    await precacherTolerant(CACHE, COQUILLE);
+    await self.skipWaiting();
+    // Modules ensuite : ils ne peuvent ni retarder ni faire échouer
+    // l'activation, un échec laisse seulement le module à télécharger.
+    await Promise.all([
+        precacherTolerant(CACHE_MODULES, MODULES_DEFAUT),
+        precacherTolerant(CACHE_ARCHIVES, ARCHIVES_DEFAUT),
+    ]);
+  })());
+});
+
+// Auto-réparation : la page peut réveiller un service worker resté en
+// attente (voir packages/core/service-worker.js).
+self.addEventListener("message", (evenement) => {
+  if (evenement.data?.type === "pwavron-skip-waiting") self.skipWaiting();
 });
 
 self.addEventListener("activate", (evenement) => {
   evenement.waitUntil(
     caches.keys()
-      .then((cles) => Promise.all(
+      .then((cles) => Promise.allSettled(
         cles.filter((cle) => cle.startsWith(PREFIXE_CACHE) && cle !== CACHE && cle !== CACHE_MODULES && cle !== CACHE_ARCHIVES)
           .map((cle) => caches.delete(cle))))
+      .catch((erreur) => console.warn(
+        "Nettoyage des anciens caches impossible", erreur))
       .then(() => self.clients.claim())
   );
 });

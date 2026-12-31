@@ -236,7 +236,17 @@ manifestes et les service workers par
   démarrage, charge les fichiers dans la bonne vue, puis supprime le
   cache ; un partage non consommé périme après une heure. Texte et lien
   partagés aussi vers l'Éditeur de code (nouveau document) et le Convertisseur
-  (fichier texte convertible).
+  (fichier texte convertible). Filet de sécurité : le service worker du
+  portail, dont le scope couvre toute la bêta, intercepte aussi les POST
+  `apps/<application>/partage` avec les extensions autorisées de chaque
+  application, pour le cas où le service worker de l'application visée
+  est absent ou pas encore actif — sinon le POST atteint GitHub Pages,
+  qui répond « 405 Not Allowed » sur une page blanche (bug du
+  2026-12-31, .txt via Passerelle). Quand le service worker de
+  l'application existe, son scope plus spécifique gagne et le filet ne
+  voit jamais le POST ; même dépôt cloisonné, mêmes limites, même
+  redirection. L'interception ne dépend donc d'aucune application
+  ouverte : elle doit fonctionner application fermée.
 
 Réception par application : Éditeur de code en onglets, HTML seul lu comme
 document avec aperçu dans le cadre isolé existant ; Lecteur en mémoire,
@@ -266,17 +276,28 @@ portail change son identité installée : désinstaller puis réinstaller
 le portail est nécessaire pour que le nouveau périmètre prenne effet
 sur un appareil où l'ancien portail capturait les liens.
 
-Précache et hors-ligne : chaque liste de précache est dédupliquée
-(`[...new Set(...)]`) avant `cache.addAll`, car une URL en double fait
-rejeter tout l'appel (`InvalidStateError`) et échouer l'installation du
-service worker, donc tout le hors-ligne et le partage système — bug
-Documents du 2026-12-31, où `conversions.js` figurait deux fois dans la
-coquille alors que le Gestionnaire de fichiers, sans doublon,
-fonctionnait hors-ligne. `tests/hors-ligne.test.mjs` exécute les vrais
-service workers des huit applications et du portail avec un Cache
-Storage qui rejette les doublons, installe depuis les vrais fichiers,
-coupe le réseau, puis vérifie l'ouverture de chaque application, le
-module PDF de Documents et le partage Android d'un PDF hors-ligne.
+Précache et hors-ligne : le précache est tolérant par fichier
+(`precacherTolerant`, listes dédupliquées), jamais `cache.addAll` en
+bloc. Un appel en bloc rejette au premier fichier en échec — URL en
+double (`InvalidStateError`, bug Documents du 2026-12-31 où
+`conversions.js` figurait deux fois dans la coquille), 404, réseau coupé
+pendant l'installation, quota plein sur les modules — et l'installation
+entière du service worker échoue silencieusement, donc tout le
+hors-ligne et le partage système. Ici la coquille critique est précachée
+d'abord, `skipWaiting` garantit l'activation, les modules suivent sans
+pouvoir la faire échouer, chaque échec est journalisé en console, et le
+nettoyage des anciens caches ne peut pas empêcher `clients.claim()`.
+L'enregistrement partagé (`packages/core/service-worker.js`) signale
+l'état à l'application (« prêt », « en cours d'activation », échec),
+réveille un service worker resté en attente par message et retente
+après un échec ; Documents affiche cet état dans « Aide et limites ».
+`tests/hors-ligne.test.mjs` exécute les vrais service workers des huit
+applications et du portail, installe depuis les vrais fichiers, coupe
+le réseau, puis vérifie l'ouverture de chaque application, le module
+PDF de Documents et le partage Android d'un PDF hors-ligne ;
+`tests/partage-405.test.mjs` ajoute les pannes de précache, le filet du
+portail sans service worker d'application et le partage par
+application.
 Après une première visite en ligne, chaque application installée
 s'ouvre et fonctionne hors connexion avec ses modules inclus.
 

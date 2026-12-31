@@ -76,6 +76,10 @@ let favoris = new Set(stockage.lire("favoris", []));
 let recents = stockage.lire("recents", []);
 let positions = stockage.lire("positions", {});
 let demandeRetour = null;
+// État du service worker, donc du partage système et du hors-ligne :
+// affiché dans l'aide, jamais en barre permanente (bug 405 du
+// 2026-12-31, découvert sans explication sur une page blanche).
+let etatPartageSysteme = "vérification en cours";
 const moteurs = {};
 const fileVignettes = creerFileVignettes({ concurrence: 2 });
 
@@ -342,6 +346,8 @@ $("aide-bouton").addEventListener("click", () => {
       + "local ; la mise en page complexe n'est pas fidèlement reproduite et "
       + "la conversion Office vers PDF fidèle est reportée (moteur LibreOffice "
       + "trop lourd pour GitHub Pages et le téléphone).</p>"
+      + `<p>Partage système (menu Partager, Passerelle) et hors-ligne : `
+      + `${etatPartageSysteme}.</p>`
       + "<p>Appui long ou clic droit sur un document : actions complètes. "
       + "Tout reste sur ton appareil, sans serveur.</p>",
     boutons: [{ action: "fermer", libelle: "Fermer" }],
@@ -2261,7 +2267,26 @@ brancherOuvertureSysteme("documents", async ({ fichiers, titre, texte, url, sour
 }, { signaler: (message) => statut(message) });
 
 if ("serviceWorker" in navigator) {
+  const libellesEtat = {
+    pret: "prêt",
+    activation: "en cours d'activation, rouvrez l'application en ligne "
+      + "puis réessayez le partage",
+    echec: "pas encore actif, rouvrez l'application en ligne ; si ça "
+      + "persiste, réinstallez Documents",
+    indisponible: "non pris en charge par ce navigateur",
+  };
+  let echecSignale = false;
   import("../../packages/core/service-worker.js")
-    .then(({ enregistrerServiceWorker }) => enregistrerServiceWorker("service-worker.js"))
+    .then(({ enregistrerServiceWorker }) => enregistrerServiceWorker(
+      "service-worker.js", {
+        onEtat: (etat) => {
+          etatPartageSysteme = libellesEtat[etat] ?? etatPartageSysteme;
+          if (etat === "echec" && !echecSignale) {
+            echecSignale = true;
+            statut("Partage système pas encore prêt : rouvrez Documents "
+              + "en ligne, puis réessayez. Détail dans Aide et limites.");
+          }
+        },
+      }))
     .catch(() => {});
 }

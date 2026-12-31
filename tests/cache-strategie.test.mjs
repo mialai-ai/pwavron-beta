@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 
@@ -31,8 +32,22 @@ async function chargerServiceWorker(chemin, { cacheInitial = {}, reseau } = {}) 
     console,
     URL,
     Response,
+    Request,
+    Headers,
+    FormData,
+    File,
+    Blob,
     setTimeout,
     clearTimeout,
+    // Le portail branche le filet de partage par importScripts.
+    importScripts: (...urls) => {
+      for (const url of urls) {
+        const chemin = new URL(url, BASE).pathname.replace(/^\/pwavron-beta\//, "");
+        vm.runInContext(
+          readFileSync(new URL(`../${chemin}`, import.meta.url), "utf8"),
+          contexte);
+      }
+    },
     fetch: reseau,
     caches: {
       async open() { return cache; },
@@ -41,7 +56,7 @@ async function chargerServiceWorker(chemin, { cacheInitial = {}, reseau } = {}) 
     },
     self: {
       location: { origin: ORIGINE },
-      addEventListener(type, fn) { gestionnaires[type] = fn; },
+      addEventListener(type, fn) { (gestionnaires[type] ??= []).push(fn); },
       skipWaiting() {},
       clients: { claim() {} },
     },
@@ -84,7 +99,7 @@ test("page fraîche servie depuis le réseau, cache mis à jour", async () => {
     reseau: async () => new Response("frais"),
   });
   const evenement = evenementFetch(`${BASE}index.html`);
-  gestionnaires.fetch(evenement);
+  for (const fn of gestionnaires.fetch) fn(evenement);
   assert.equal(await (await evenement.reponse).text(), "frais");
   assert.equal(entrees.get(`${BASE}index.html`), "frais");
 });
@@ -95,7 +110,7 @@ test("réseau en échec : repli sur le cache", async () => {
     reseau: async () => { throw new Error("hors connexion"); },
   });
   const evenement = evenementFetch(`${BASE}apps/catalogue.json`);
-  gestionnaires.fetch(evenement);
+  for (const fn of gestionnaires.fetch) fn(evenement);
   assert.equal(await (await evenement.reponse).text(), "{\"applications\":[]}");
 });
 
@@ -106,7 +121,7 @@ test("réseau lent au-delà du délai : cache servi, mise à jour en arrière-pl
     reseau: () => new Promise((resoudre) => { resoudreReseau = resoudre; }),
   });
   const evenement = evenementFetch(`${BASE}index.html`);
-  gestionnaires.fetch(evenement);
+  for (const fn of gestionnaires.fetch) fn(evenement);
   // Le délai de 2,5 s doit faire servir le cache sans attendre le réseau.
   assert.equal(await (await evenement.reponse).text(), "ancien");
   resoudreReseau(new Response("frais"));
@@ -117,13 +132,13 @@ test("réseau lent au-delà du délai : cache servi, mise à jour en arrière-pl
 
 test("asset immuable versionné : cache d'abord, réseau non sollicité", async () => {
   let appelsReseau = 0;
-  const url = `${BASE}apps/calculatrice/app.js?v=0.13.5-beta.1`;
+  const url = `${BASE}apps/calculatrice/app.js?v=0.13.6-beta.1`;
   const { gestionnaires } = await chargerServiceWorker("apps/calculatrice/service-worker.js", {
     cacheInitial: { [url]: "code-versionne" },
     reseau: async () => { appelsReseau += 1; return new Response("reseau"); },
   });
   const evenement = evenementFetch(url);
-  gestionnaires.fetch(evenement);
+  for (const fn of gestionnaires.fetch) fn(evenement);
   assert.equal(await (await evenement.reponse).text(), "code-versionne");
   assert.equal(appelsReseau, 0);
 });
@@ -134,7 +149,7 @@ test("gros moteur épinglé absent du cache : réseau puis mise en cache", async
     reseau: async () => new Response("moteur"),
   });
   const evenement = evenementFetch(url);
-  gestionnaires.fetch(evenement);
+  for (const fn of gestionnaires.fetch) fn(evenement);
   assert.equal(await (await evenement.reponse).text(), "moteur");
   await evenement.attendreFond();
   await new Promise((r) => setTimeout(r, 10));
@@ -147,7 +162,7 @@ test("navigation hors connexion : repli sur la coquille", async () => {
     reseau: async () => { throw new Error("hors connexion"); },
   });
   const evenement = evenementFetch(`${BASE}apps/calculatrice/`, { mode: "navigate" });
-  gestionnaires.fetch(evenement);
+  for (const fn of gestionnaires.fetch) fn(evenement);
   assert.equal(await (await evenement.reponse).text(), "coquille");
 });
 

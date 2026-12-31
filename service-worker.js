@@ -1,13 +1,31 @@
 // Service worker du portail bêta.
 // Code original, aucune dépendance.
 
-const CACHE = "pwavron-beta-portail-v35";
+// Filet de sécurité partage (bug « 405 Not Allowed » du 2026-12-31) :
+// le scope de ce service worker couvre toute la bêta, il intercepte donc
+// les POST apps/<application>/partage quand le service worker de
+// l'application visée est absent ou pas encore actif, au lieu de les
+// laisser partir sur GitHub Pages qui répond 405. Quand le service
+// worker de l'application existe, son scope plus spécifique gagne.
+// Extensions autorisées par application, mêmes listes que leurs
+// service workers, vérifiées par tests/ouverture-systeme.test.mjs.
+importScripts("packages/integrations/partage-sw.js");
+self.PwavronPartageSW.brancherFiletPartagePortail({
+  "convertisseur": ["png", "jpg", "jpeg", "webp", "avif", "gif", "bmp", "tiff", "tif", "ico", "svg", "heic", "heif", "mp3", "opus", "ogg", "wav", "flac", "m4a", "aac", "weba", "mp4", "m4v", "webm", "mkv", "mov", "docx", "odt", "rtf", "epub", "xlsx", "ods", "pptx", "odp", "pdf", "json", "csv", "tsv", "xml", "yaml", "yml", "ndjson", "zip", "7z", "rar", "tar", "gz", "tgz", "txt", "md", "markdown", "html", "htm", "tex"],
+  "documents": ["pdf", "docx", "odt", "rtf", "txt", "md", "markdown", "html", "htm", "xlsx", "ods", "csv", "tsv", "pptx", "odp", "epub"],
+  "editeur": ["txt", "text", "log", "ini", "cfg", "conf", "env", "gitignore", "ts", "tsx", "jsx", "java", "kt", "kts", "c", "h", "cpp", "cxx", "hpp", "cs", "rs", "go", "php", "rb", "pl", "lua", "r", "swift", "toml", "sql", "md", "markdown", "mdown", "tex", "latex", "sty", "cls", "bib", "py", "pyw", "js", "mjs", "cjs", "html", "htm", "xhtml", "css", "scss", "less", "json", "jsonc", "xml", "svg", "yml", "yaml", "sh", "bash", "zsh", "csv", "tsv"],
+  "editeur-media": ["png", "jpg", "jpeg", "gif", "webp", "avif", "svg", "bmp", "ico", "heic", "heif", "tiff", "tif", "apng", "mp4", "m4v", "webm", "mkv", "mov", "pdf"],
+  "gestionnaire-fichiers": ["zip", "7z", "rar", "tar", "gz", "tgz"],
+  "lecteur-multimedia": ["png", "jpg", "jpeg", "gif", "webp", "avif", "svg", "bmp", "ico", "heic", "heif", "tiff", "tif", "mp3", "ogg", "opus", "wav", "flac", "m4a", "aac", "weba", "mid", "midi", "mp4", "m4v", "webm", "mkv", "mov"],
+});
+
+const CACHE = "pwavron-beta-portail-v36";
 const PREFIXE_CACHE = "pwavron-beta-portail-";
 const COQUILLE = [
   ".",
   "index.html",
-  "styles.css?v=0.13.5-beta.1",
-  "app.js?v=0.13.5-beta.1",
+  "styles.css?v=0.13.6-beta.1",
+  "app.js?v=0.13.6-beta.1",
   "manifest.webmanifest",
   "apps/catalogue.json",
   "assets/logo-pwavron.png",
@@ -18,12 +36,13 @@ const COQUILLE = [
   "apps/gestionnaire-fichiers/assets/logo-gestionnaire-fichiers.png",
   "apps/editeur/assets/logo-editeur.png",
   "packages/core/index.js",
-  "packages/core/design.css?v=0.13.5-beta.1",
+  "packages/core/design.css?v=0.13.6-beta.1",
   "packages/core/menu.js",
   "packages/core/service-worker.js",
   "packages/files/index.js",
   "packages/storage/index.js",
   "packages/modules/index.js",
+  "packages/integrations/partage-sw.js",
 ];
 
 // Stratégie de cache Pwavron, règle commune à toutes les applications
@@ -88,22 +107,60 @@ async function reseauDabord(evenement, cache) {
   }
 }
 
-// [...new Set(...)] : une URL en double fait rejeter cache.addAll
-// (InvalidStateError) et échouer toute l'installation, donc tout le
-// hors-ligne et le partage système. Bug Documents du 2026-12-31.
+// Précache tolérant par fichier, bug « 405 Not Allowed » du 2026-12-31 :
+// cache.addAll rejetait en bloc au premier fichier en échec (404, réseau
+// coupé pendant l'installation, quota plein sur les modules), donc
+// l'installation entière du service worker échouait silencieusement :
+// ni hors-ligne, ni interception du partage système, et le POST du menu
+// Partager partait sur GitHub Pages, qui répond 405. Ici chaque fichier
+// est tenté séparément, les échecs sont journalisés en console, et
+// l'installation réussit toujours : un service worker actif avec une
+// coquille partielle vaut mieux que pas de service worker du tout.
+async function precacherTolerant(nomCache, urls) {
+  let cache;
+  try {
+    cache = await caches.open(nomCache);
+  } catch (erreur) {
+    console.warn("Précache impossible", nomCache, erreur);
+    return;
+  }
+  const uniques = [...new Set(urls)];
+  const resultats = await Promise.allSettled(uniques.map(async (url) => {
+    const requete = new Request(url, { cache: "no-cache" });
+    const reponse = await fetch(requete);
+    if (!reponse.ok) throw new Error(`${reponse.status} ${url}`);
+    await cache.put(requete, reponse);
+  }));
+  resultats.forEach((resultat, index) => {
+    if (resultat.status === "rejected") {
+      console.warn("Précache : fichier non mis en cache",
+        uniques[index], resultat.reason);
+    }
+  });
+}
+
 self.addEventListener("install", (evenement) => {
-  evenement.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(
-      [...new Set(COQUILLE)].map((url) => new Request(url, { cache: "no-cache" })))).then(() => self.skipWaiting())
-  );
+  evenement.waitUntil((async () => {
+    // Coquille critique d'abord, activation garantie ensuite.
+    await precacherTolerant(CACHE, COQUILLE);
+    await self.skipWaiting();
+  })());
+});
+
+// Auto-réparation : la page peut réveiller un service worker resté en
+// attente (voir packages/core/service-worker.js).
+self.addEventListener("message", (evenement) => {
+  if (evenement.data?.type === "pwavron-skip-waiting") self.skipWaiting();
 });
 
 self.addEventListener("activate", (evenement) => {
   evenement.waitUntil(
     caches.keys()
-      .then((cles) => Promise.all(
+      .then((cles) => Promise.allSettled(
         cles.filter((cle) => cle.startsWith(PREFIXE_CACHE) && cle !== CACHE)
           .map((cle) => caches.delete(cle))))
+      .catch((erreur) => console.warn(
+        "Nettoyage des anciens caches impossible", erreur))
       .then(() => self.clients.claim())
   );
 });

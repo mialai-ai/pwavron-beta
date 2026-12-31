@@ -263,3 +263,17 @@ test("scopes : le portail ne capture plus les applications", async () => {
   assert.match(swPortail, /apps\\\//);
   assert.ok(swPortail.includes('"apps/catalogue.json"'));
 });
+
+test("filet du portail : mêmes extensions autorisées par application", async () => {
+  const portail = await readFile(
+    new URL("../service-worker.js", import.meta.url), "utf8");
+  assert.ok(portail.includes(
+    'importScripts("packages/integrations/partage-sw.js")'));
+  assert.ok(portail.includes("brancherFiletPartagePortail"));
+  for (const app of APPLICATIONS) {
+    const appel = portail.match(new RegExp(`"${app}": \\[([^\\]]*)\\]`));
+    assert.ok(appel, `${app} absent du filet du portail`);
+    const extensions = [...appel[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(extensions, extensionsSysteme(app), app);
+  }
+});
