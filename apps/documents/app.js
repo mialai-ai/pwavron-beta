@@ -8,7 +8,7 @@
 import { VERSION, libelleCanal } from "../../packages/core/index.js";
 import {
   attacherMenuContextuel, initialiserInfobullesBoutons,
-  initialiserInstallationPwa, initialiserMenusPlus,
+  afficherAide, initialiserInstallationPwa, initialiserMenusPlus,
 } from "../../packages/core/menu.js";
 import { creerStockage } from "../../packages/storage/index.js";
 import {
@@ -337,22 +337,36 @@ $("vignettes-vider").addEventListener("click", async () => {
   statut("Cache des vignettes vidé.");
 });
 $("aide-bouton").addEventListener("click", () => {
-  dialogue({
-    titre: "Aide et limites",
-    corps: "<p>Le bouton dossier ouvre le menu des sources : choisir un autre dossier, "
-      + "rouvrir le dossier mémorisé, Gestionnaire, espace interne, import.</p>"
-      + "<p>PDF : lecture, recherche, annotations, formulaires, pages, fusion, "
-      + "division, compression et protection selon le module PDF partagé.</p>"
-      + "<p>Office : contenu texte, tableaux et diapositives lus et édités en "
-      + "local ; la mise en page complexe n'est pas fidèlement reproduite et "
-      + "la conversion Office vers PDF fidèle est reportée (moteur LibreOffice "
-      + "trop lourd pour GitHub Pages et le téléphone).</p>"
-      + `<p>Partage système (menu Partager, Passerelle) et hors-ligne : `
-      + `${etatPartageSysteme}.</p>`
-      + "<p>Appui long ou clic droit sur un document : actions complètes. "
-      + "Tout reste sur ton appareil, sans serveur.</p>",
-    boutons: [{ action: "fermer", libelle: "Fermer" }],
-  });
+  afficherAide("Aide — Documents", [
+      {
+        "titre": "Lire un document",
+        "etapes": [
+          "Touche le bouton dossier en haut et choisis où sont tes documents, ou importe un fichier.",
+          "Touche un document pour l'ouvrir. Pour un PDF : pince pour zoomer, double touche aussi, et les flèches changent de page.",
+          "La loupe cherche un mot dans le document, le sommaire saute directement au bon chapitre."
+        ]
+      },
+      {
+        "titre": "Annoter et signer un PDF",
+        "etapes": [
+          "Ouvre le PDF, puis les outils PDF : surligner, écrire une note, dessiner, signer au doigt.",
+          "Un formulaire se remplit en touchant ses champs.",
+          "Touche « Enregistrer » dans le menu trois points : on te demande où, et rien n'est écrasé sans ton accord."
+        ]
+      },
+      {
+        "titre": "Modifier un texte, un tableur, des diapositives",
+        "etapes": [
+          "DOCX, ODT, XLSX, ODS, PPTX, ODP et EPUB s'ouvrent et se modifient ici, puis s'enregistrent dans leur format.",
+          "« Créer » en haut démarre un document neuf, texte, tableur, présentation ou PDF."
+        ]
+      },
+      {
+        "titre": "Limites, dites simplement",
+        "etapes": [],
+        "note": "La mise en page Office compliquée n'est pas reproduite à l'identique : le contenu est là, la présentation peut bouger. Convertir un document Office en PDF fidèle n'est pas possible ici pour le moment. Tout reste sur ton appareil, sans serveur. Partage système et hors-ligne : " + etatPartageSysteme + "."
+      }
+  ]);
 });
 
 // ---------- Bibliothèque : balayage progressif, index local ----------

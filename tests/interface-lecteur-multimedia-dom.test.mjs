@@ -177,7 +177,8 @@ test("lecteur multimédia : chaque bouton fonctionne, photo audio vidéo réels"
     $("aide-bouton"), $("credits-bouton"));
   const ecouteursDocument = {};
   globalThis.document = {
-    hidden: false, fullscreenElement: null, pictureInPictureElement: null,
+    hidden: false, body: new ElementSimule("body"),
+    fullscreenElement: null, pictureInPictureElement: null,
     getElementById: (id) => parId.get(id) ?? null,
     querySelectorAll: (selecteur) => selecteur === "[data-menu-plus]"
       ? [...parId.values()].filter((e) => e.dataset.menuPlus) : [],
@@ -254,7 +255,7 @@ test("lecteur multimédia : chaque bouton fonctionne, photo audio vidéo réels"
     new URL("../apps/lecteur-multimedia/styles.css", import.meta.url), "utf8");
   const cssDesign = await readFile(
     new URL("../packages/core/design.css", import.meta.url), "utf8");
-  assert.ok(html.indexOf("styles.css?v=") < html.indexOf("design.css?v=0.13.9-beta.1"),
+  assert.ok(html.indexOf("styles.css?v=") < html.indexOf("design.css?v=0.13.10-beta.1"),
     "design.css chargé après styles.css");
   assert.match(html, /id="menu-plus-bouton" data-menu-plus="menu-plus-lecteur"[^>]*aria-label="Plus d’options"/);
   const panneauMenu = html.slice(html.indexOf('id="menu-plus-lecteur"'),
@@ -287,7 +288,7 @@ test("lecteur multimédia : chaque bouton fonctionne, photo audio vidéo réels"
 
   await import(new URL("../apps/lecteur-multimedia/app.js?dom-simule=1", import.meta.url));
   await attendre();
-  assert.match($("version").textContent, /0\.13\.9-beta\.1/);
+  assert.match($("version").textContent, /0\.13\.10-beta\.1/);
   // Demande du Gestionnaire : bibliothèque chargée, photo ouverte, retour visible.
   assert.equal($("retour-gestionnaire").hidden, false);
   assert.equal($("visionneuse-photo").hidden, false);
@@ -503,10 +504,12 @@ test("lecteur multimédia : chaque bouton fonctionne, photo audio vidéo réels"
   $("aide-bouton").click();
   await attendre(20);
   assert.equal($("menu-plus-lecteur").hidden, true, "choix d'action ferme le menu");
-  assert.equal($("dialogue").hidden, false, "aide affichée");
-  assert.match($("dialogue-titre").textContent, /Aide/);
-  assert.match($("dialogue-corps").textContent, /Appui long/);
-  boutonTexte($("dialogue-boutons"), "Fermer").click();
+  const voileAide = document.body.children.find((e) => e.className.includes("aide-voile"));
+  assert.ok(voileAide, "aide pas à pas affichée");
+  assert.match(voileAide.textContent, /Voir tes photos, écouter ta musique/);
+  assert.match(voileAide.textContent, /Appui long sur un média/);
+  voileAide.descendants().find((e) => e.textContent.trim() === "Fermer").click();
+  assert.equal(voileAide.supprime, true, "aide refermée");
   await attendre(20);
   $("menu-plus-bouton").click();
   $("modules-bouton").click();

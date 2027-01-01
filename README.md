@@ -24,7 +24,7 @@ Site bêta : https://mialai-ai.github.io/pwavron-beta/
 
 ## État actuel
 
-Version bêta `0.13.9-beta.1` : portail catalogue, socle commun et module fichiers/dossiers partagé, avec huit applications :
+Version bêta `0.13.10-beta.1` : portail catalogue, socle commun et module fichiers/dossiers partagé, avec huit applications :
 
 - **Calculatrice** : simple en apparence, scientifique et formelle selon les options. Elle réutilise math.js et Nerdamer, épinglés et hébergés localement.
 - **Accordeur et métronome** : accordeur au micro sur appui explicite, métronome et diapason sous forme de piano.
@@ -35,7 +35,7 @@ Version bêta `0.13.9-beta.1` : portail catalogue, socle commun et module fichie
 - **Documents** : PDF, Office et EPUB locaux depuis le dossier du Gestionnaire, l'espace interne ou l'import ; bibliothèque avec récents, favoris, recherche et vignettes première page, lecture PDF pages/continu avec recherche et texte sélectionnable, annotations surlignage, note, texte, dessin et signature, formulaires, pages réorganiser/extraire/fusionner/diviser/compresser/protéger, texte riche DOCX/ODT/RTF/TXT/Markdown/HTML édité, tableur XLSX/ODS/CSV/TSV avec formules de base recalculées, présentation PPTX/ODP diapositive par diapositive, EPUB chapitres avec reprise, création de documents, tableurs, présentations et PDF. Mise en page Office complexe non fidèle et conversion Office vers PDF fidèle reportée, dits dans l'application.
 - **Lecteur multimédia** : photos, audio et vidéo locaux depuis le dossier du Gestionnaire, l'espace interne ou l'import ; albums, playlists, file d'attente, paroles, sous-titres, favoris et médias dans les archives, avec les mêmes modules partagés, inclus par défaut sous 10 Mo.
 
-Interface mobile épurée, inspiration Material : barre supérieure compacte, boutons icônes, actions secondaires dans un menu trois points en feuille du bas, tâche principale occupant l'essentiel de l'écran, aucune fonction retirée.
+Interface mobile épurée, inspiration Material : barre supérieure compacte, boutons icônes, actions secondaires dans un menu trois points en feuille du bas, tâche principale occupant l'essentiel de l'écran, aucune fonction retirée. Chaque menu trois points contient une aide pas à pas en gestes concrets, les crédits et licences à part, et un lien « Code source sur GitHub » vers le dépôt du canal courant.
 
 Intégration système des applications installées : l'Éditeur de code, le Lecteur
 multimédia, l'Éditeur photo et vidéo, Documents, le Convertisseur et le Gestionnaire de fichiers apparaissent

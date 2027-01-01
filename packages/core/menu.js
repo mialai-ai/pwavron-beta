@@ -4,6 +4,8 @@
 // module ne fait qu'ouvrir, fermer et garder l'état aria cohérent.
 // Code original, aucune dépendance.
 
+import { LIEN_GITHUB } from "./index.js";
+
 export function initialiserMenusPlus(racine = globalThis.document) {
   if (!racine || typeof racine.querySelectorAll !== "function") return 0;
   let boutons;
@@ -54,6 +56,7 @@ export function initialiserMenusPlus(racine = globalThis.document) {
   racine.addEventListener?.("keydown", (evenement) => {
     if (evenement?.key === "Escape") fermerTous();
   });
+  ajouterLiensGithub(racine);
   return panneaux.size;
 }
 
@@ -110,7 +113,9 @@ const DESCRIPTIONS_BOUTONS = {
   "réglages": "Ouvre les réglages de cette application.",
   "crédits et licences": "Affiche les crédits, les licences et les modules utilisés.",
   "crédits, inspirations et licences": "Affiche les crédits, les inspirations et les licences.",
-  "aide": "Affiche l'aide et les limites de cette application.",
+  "aide": "Affiche l'aide pas à pas de cette application.",
+  "aide et limites": "Affiche l'aide pas à pas et les limites de cette application.",
+  "code source sur github": "Ouvre le dépôt GitHub de Pwavron dans un nouvel onglet.",
   "modules": "Affiche les modules inclus par défaut et les gros modules optionnels, avec leur poids et leur licence.",
   "formats pris en charge": "Affiche la matrice des formats convertibles et leurs limites.",
   "convertir": "Lance la conversion des fichiers de la file.",
@@ -521,4 +526,100 @@ export function initialiserInstallationPwa(racine = globalThis.document, fenetre
   });
   maj();
   return boutons.length;
+}
+
+// Lien GitHub dans chaque menu trois points, portail et applications :
+// dépôt du canal courant, ouverture externe propre, libellé clair.
+export function ajouterLiensGithub(racine = globalThis.document) {
+  if (!racine?.querySelectorAll) return 0;
+  let panneaux = [];
+  try { panneaux = [...racine.querySelectorAll(".menu-plus")]; } catch { return 0; }
+  let compte = 0;
+  for (const panneau of panneaux) {
+    if (!panneau || panneau.querySelector?.("[data-lien-github]")) continue;
+    let lien = null;
+    try { lien = racine.createElement?.("a"); } catch { lien = null; }
+    if (!lien) continue;
+    lien.className = "lien-github";
+    lien.href = LIEN_GITHUB;
+    lien.target = "_blank";
+    lien.rel = "noopener noreferrer";
+    lien.dataset.lienGithub = "1";
+    lien.dataset.description =
+      "Ouvre le dépôt GitHub de Pwavron dans un nouvel onglet.";
+    lien.setAttribute?.("data-lien-github", "1");
+    lien.setAttribute?.("aria-label", "Code source sur GitHub");
+    lien.setAttribute?.("title",
+      "Code source sur GitHub — ouvre le dépôt Pwavron dans un nouvel onglet.");
+    const icone = racine.createElement?.("span");
+    if (icone) { icone.className = "lien-github-icone"; icone.setAttribute?.("aria-hidden", "true"); icone.textContent = "</>"; }
+    const libelle = racine.createElement?.("span");
+    if (libelle) libelle.textContent = "Code source sur GitHub";
+    if (icone && libelle && lien.append) lien.append(icone, libelle);
+    else lien.textContent = "Code source sur GitHub";
+    panneau.append?.(lien);
+    compte += 1;
+  }
+  return compte;
+}
+
+// Aide pas à pas partagée : des gestes concrets, numérotés, dans un
+// panneau en sous-menu. sections = [{ titre, etapes: [..], note? }].
+// Aucun pavé : chaque étape dit quoi toucher et ce qui se passe.
+export function afficherAide(titre, sections, racine = globalThis.document) {
+  if (!racine?.createElement || !racine.body) return false;
+  racine.querySelector?.(".aide-voile")?.remove?.();
+  const declencheur = racine.activeElement ?? null;
+  const voile = racine.createElement("div");
+  voile.className = "aide-voile";
+  const panneau = racine.createElement("section");
+  panneau.className = "aide-panneau";
+  panneau.setAttribute?.("role", "dialog");
+  panneau.setAttribute?.("aria-modal", "true");
+  panneau.setAttribute?.("aria-label", titre);
+  const entete = racine.createElement("h2");
+  entete.textContent = titre;
+  panneau.append(entete);
+  for (const section of sections ?? []) {
+    if (section.titre) {
+      const h = racine.createElement("h3");
+      h.textContent = section.titre;
+      panneau.append(h);
+    }
+    if (section.etapes?.length) {
+      const liste = racine.createElement("ol");
+      for (const etape of section.etapes) {
+        const li = racine.createElement("li");
+        li.textContent = etape;
+        liste.append(li);
+      }
+      panneau.append(liste);
+    }
+    if (section.note) {
+      const p = racine.createElement("p");
+      p.className = "aide-note";
+      p.textContent = section.note;
+      panneau.append(p);
+    }
+  }
+  const fermer = racine.createElement("button");
+  fermer.type = "button";
+  fermer.className = "aide-fermer";
+  fermer.textContent = "Fermer";
+  const clore = () => {
+    voile.remove?.();
+    racine.removeEventListener?.("keydown", surTouche);
+    declencheur?.focus?.();
+  };
+  const surTouche = (evenement) => { if (evenement.key === "Escape") clore(); };
+  fermer.addEventListener?.("click", clore);
+  voile.addEventListener?.("click", (evenement) => {
+    if (evenement.target === voile) clore();
+  });
+  racine.addEventListener?.("keydown", surTouche);
+  panneau.append(fermer);
+  voile.append(panneau);
+  racine.body.append(voile);
+  fermer.focus?.();
+  return true;
 }

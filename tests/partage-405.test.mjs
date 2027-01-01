@@ -335,6 +335,6 @@ test("aucun addAll en bloc ne subsiste dans les service workers", async () => {
     assert.match(sw, /pwavron-skip-waiting/, dossier);
   }
   const documents = await lire("apps/documents/app.js");
-  assert.match(documents, /Partage système \(menu Partager, Passerelle\)/);
+  assert.match(documents, /Partage système et hors-ligne :/);
   assert.match(documents, /onEtat/);
 });

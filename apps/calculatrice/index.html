@@ -9,8 +9,8 @@
   <link rel="icon" type="image/svg+xml" href="assets/logo-calculatrice.svg">
   <link rel="icon" type="image/png" href="assets/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=0.13.9-beta.1">
-  <link rel="stylesheet" href="../../packages/core/design.css?v=0.13.9-beta.1">
+  <link rel="stylesheet" href="styles.css?v=0.13.10-beta.1">
+  <link rel="stylesheet" href="../../packages/core/design.css?v=0.13.10-beta.1">
   <script>addEventListener("beforeinstallprompt",(e)=>{e.preventDefault();window.__pwavronInviteInstallation=e;});</script>
 <!-- seo:debut, généré par tools/promouvoir.mjs, ne pas éditer à la main -->
   <meta name="robots" content="noindex, follow">
@@ -79,6 +79,10 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>
       <span>Réglages</span>
     </button>
+    <button type="button" id="aide-bouton">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5A2.5 2.5 0 1 1 12 12v1M12 17h.01"/></svg>
+      <span>Aide</span>
+    </button>
   </section>
 
   <section id="panneau-reglages" class="panneau" aria-label="Réglages" hidden>
@@ -128,6 +132,6 @@
 </section>
 <script>document.getElementById("descriptif-statique")?.remove();</script>
 <!-- descriptif:fin -->
-  <script type="module" src="app.js?v=0.13.9-beta.1"></script>
+  <script type="module" src="app.js?v=0.13.10-beta.1"></script>
 </body>
 </html>

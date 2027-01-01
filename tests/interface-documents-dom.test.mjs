@@ -364,7 +364,7 @@ test("documents : chaque bouton principal fonctionne, vrais fichiers", async () 
 
   await import(new URL("../apps/documents/app.js?dom-simule=1", import.meta.url));
   await attendre();
-  assert.match($("version").textContent, /0\.13\.9-beta\.1/);
+  assert.match($("version").textContent, /0\.13\.10-beta\.1/);
 
   const boutonTexte = (zone, texte) =>
     zone.descendants().find((e) => e.balise === "button" && e.textContent.trim() === texte);
@@ -399,8 +399,13 @@ test("documents : chaque bouton principal fonctionne, vrais fichiers", async () 
   assert.equal($("menu-plus-documents").hidden, false);
   $("aide-bouton").click();
   await attendre(10);
-  assert.equal($("dialogue").hidden, false);
-  dialogueBouton("Fermer").click();
+  const voileAide = document.body.children.find((e) => e.className.includes("aide-voile"));
+  assert.ok(voileAide, "aide pas à pas affichée");
+  assert.match(voileAide.textContent, /Lire un document/);
+  assert.match(voileAide.textContent, /Annoter et signer un PDF/);
+  assert.match(voileAide.textContent, /Partage système et hors-ligne/);
+  voileAide.descendants().find((e) => e.textContent.trim() === "Fermer").click();
+  assert.equal(voileAide.supprime, true, "aide refermée");
   $("credits-bouton").click();
   await attendre(20);
   assert.equal($("panneau-modules").hidden, false);

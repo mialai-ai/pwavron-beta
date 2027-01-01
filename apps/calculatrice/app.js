@@ -4,7 +4,7 @@
 import {
   declarerTravailNonEnregistre, enregistrerServiceWorker,
 } from "../../packages/core/service-worker.js";
-import { initialiserInfobullesBoutons, initialiserInstallationPwa, initialiserMenusPlus } from "../../packages/core/menu.js";
+import { afficherAide, initialiserInfobullesBoutons, initialiserInstallationPwa, initialiserMenusPlus } from "../../packages/core/menu.js";
 import { VERSION, libelleCanal } from "../../packages/core/index.js";
 import { creerStockage } from "../../packages/storage/index.js";
 import {
@@ -224,6 +224,30 @@ appliquerReglages();
 
 // Menu trois points partagé : Historique et Réglages groupés,
 // pastilles Scientifique/Formel toujours visibles au-dessus du pavé.
+document.getElementById("aide-bouton").addEventListener("click", () => {
+  afficherAide("Aide — Calculatrice", [
+      {
+        "titre": "Faire un calcul",
+        "etapes": [
+          "Touche les chiffres et les opérations, puis « = ». La virgule marche comme le point.",
+          "« ⌫ » efface le dernier caractère, « C » repart de zéro.",
+          "Le menu trois points ouvre l'historique : touche un ancien calcul pour le réutiliser."
+        ]
+      },
+      {
+        "titre": "Aller plus loin, seulement si tu veux",
+        "etapes": [
+          "« Scientifique » au-dessus du pavé ajoute sin, cos, log, racines et π. Les angles se règlent en degrés ou radians dans les Réglages.",
+          "« Formel (x) » ajoute la lettre x : écris par exemple 2x+3x, puis Simplifier, Développer, Dériver ou Résoudre."
+        ]
+      },
+      {
+        "titre": "Bon à savoir",
+        "etapes": [],
+        "note": "Le calcul formel couvre les cas courants, pas tout ce qu'un logiciel de maths spécialisé sait faire : si une simplification résiste, l'application le dit au lieu d'inventer un résultat."
+      }
+  ]);
+});
 initialiserMenusPlus();
 initialiserInstallationPwa();
 initialiserInfobullesBoutons();

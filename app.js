@@ -61,16 +61,18 @@ function afficherCapacites() {
   document.getElementById("capacites").textContent = capacites.dossierDirect
     ? "Accès direct aux dossiers disponible ici."
     : "Accès direct aux dossiers indisponible ici.";
-  document.getElementById("aide-capacites").textContent = (capacites.dossierDirect
-    ? "Accès direct aux dossiers disponible dans ce navigateur."
-    : "Accès direct aux dossiers indisponible ici : les applications utiliseront la sélection de fichiers.")
-    + " Applications installées : « Ouvrir avec » sur Chrome et Edge de bureau seulement"
-    + " (Android l'ignore pour les PWA), menu Partager sur Android après installation ;"
-    + " une réinstallation peut être nécessaire après une mise à jour pour que le"
-    + " système écrive les nouvelles associations. Le portail installé ne capture"
-    + " plus les liens des applications : si les applications s'ouvrent encore dans"
-    + " le portail, désinstalle puis réinstalle le portail pour appliquer son"
-    + " nouveau périmètre.";
+  document.getElementById("aide-capacites").textContent =
+    "Comment ça marche : touche une application pour l'ouvrir. "
+    + "Chacune s'installe séparément depuis son menu trois points, "
+    + "« Installer l'application », puis fonctionne hors connexion. "
+    + "Tes fichiers restent sur ton appareil, rien n'est envoyé. "
+    + (capacites.dossierDirect
+      ? "Ici, les applications peuvent ouvrir un vrai dossier de ton appareil, celui que tu choisis. "
+      : "Ici, pas d'accès direct aux dossiers : les applications te demanderont de choisir des fichiers. ")
+    + "Sur Android, pour ouvrir un fichier dans Pwavron, passe par le menu "
+    + "Partager ; sur ordinateur, « Ouvrir avec » marche sous Chrome et Edge. "
+    + "Si les applications s'ouvrent encore dans le portail installé, "
+    + "désinstalle puis réinstalle le portail.";
 }
 
 initialiserMenusPlus();

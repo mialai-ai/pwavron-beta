@@ -3,7 +3,7 @@
 // Inspiration fonctionnelle Image Toolbox (Apache-2.0), aucun code repris.
 
 import { VERSION, libelleCanal } from "../../packages/core/index.js";
-import { initialiserInfobullesBoutons, initialiserInstallationPwa, initialiserMenusPlus } from "../../packages/core/menu.js";
+import { afficherAide, initialiserInfobullesBoutons, initialiserInstallationPwa, initialiserMenusPlus } from "../../packages/core/menu.js";
 import { creerStockage } from "../../packages/storage/index.js";
 import {
   choisirDossier, choisirFichiers, demanderAutorisation, exporterFichier,
@@ -157,15 +157,41 @@ $("modules-bouton").addEventListener("click", () => {
 $("modules-fermer").addEventListener("click", () => { $("panneau-modules").hidden = true; });
 $("credits-bouton").addEventListener("click", () => { $("panneau-modules").hidden = false; $("modules-bouton").setAttribute("aria-pressed", "true"); $("credits-details").open = true; afficherModules(); });
 $("aide-bouton").addEventListener("click", () => {
-  dialogue("Aide",
-    "On touche l'image, pas les sous-menus : outils fréquents en barre basse, "
-    + "catalogue complet dans Outils. Recadrage aux poignées, taille en pourcentage, "
-    + "réglages et filtres en curseurs avec aperçu en direct, glisser vertical sur "
-    + "l'image pour l'intensité, maintien du doigt pour voir l'original. "
-    + "Grande pastille couleur : palette, récentes, favorites, pipette. "
-    + "Texte déplaçable au doigt. Menu trois points : avant/après, modules, crédits. "
-    + "Tout reste sur ton appareil, sans serveur.",
-    [{ libelle: "Fermer", valeur: null, principal: true }]);
+  afficherAide("Aide — Éditeur photo et vidéo", [
+      {
+        "titre": "Retoucher une photo, du début à la fin",
+        "etapes": [
+          "Touche « Ouvrir » en haut, puis choisis ta photo. Elle s'affiche en grand.",
+          "Touche « Recadrer » en bas, glisse les poignées sur la photo pour garder la partie que tu veux, puis « Appliquer ».",
+          "Touche « Réglages » et bouge les curseurs : luminosité, contraste, couleurs. Tu vois le résultat tout de suite sur la photo.",
+          "Touche « Filtres » pour essayer un effet, puis glisse le doigt de haut en bas sur la photo pour le rendre plus fort ou plus doux.",
+          "Garde le doigt appuyé sur la photo pour comparer avec l'original, relâche pour revenir.",
+          "Quand ça te plaît, touche « Enregistrer » en haut et choisis où mettre le résultat. L'original n'est jamais écrasé sans te le demander."
+        ]
+      },
+      {
+        "titre": "Dessiner et écrire",
+        "etapes": [
+          "Touche « Couleur » en bas et choisis une couleur dans la palette, ou touche la pipette puis la photo pour prendre sa couleur.",
+          "Touche « Dessin », puis dessine directement au doigt sur la photo. Taille et opacité du trait se règlent avec les curseurs.",
+          "Touche « Texte » pour écrire : le texte se déplace, grandit et pivote au doigt sur la photo.",
+          "Tu t'es trompé ? Les flèches en haut annulent et refont, étape par étape."
+        ]
+      },
+      {
+        "titre": "Changer la taille, faire un GIF, couper une vidéo",
+        "etapes": [
+          "« Taille » en bas : choisis 50 % pour une photo deux fois plus légère, sans taper de pixels.",
+          "« Outils » en bas : tout le reste est là, collage, filigrane, flou sur un visage, GIF à partir de plusieurs images, et la recherche pour trouver un outil par son nom.",
+          "Pour une vidéo, ouvre-la puis passe par « Outils » : découper avec les curseurs de début et de fin, vitesse, son, GIF."
+        ]
+      },
+      {
+        "titre": "Bon à savoir",
+        "etapes": [],
+        "note": "Tout se fait sur ton appareil, rien n'est envoyé. Pas de suppression de fond automatique ni de lecture de texte (OCR) pour le moment : ce sont des outils manuels, et l'application le dit plutôt que de faire semblant."
+      }
+  ]);
 });
 
 // ---------- Dialogue ----------

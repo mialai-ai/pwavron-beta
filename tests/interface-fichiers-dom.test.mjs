@@ -113,7 +113,8 @@ class ElementSimule {
   }
   change() { this.emettre("change"); }
   input() { this.emettre("input"); }
-  append(...enfants) { this.children.push(...enfants); }
+  append(...enfants) { for (const e of enfants) e.parent = this; this.children.push(...enfants); }
+  remove() { this.supprime = true; }
   replaceChildren(...enfants) { this.children = [...enfants]; }
   setAttribute(nom, valeur) { this.attributs[nom] = valeur; }
   getAttribute(nom) { return this.attributs[nom]; }
@@ -270,7 +271,7 @@ test("menu d'actions : chaque bouton fonctionne, fichier, dossier, sélection", 
     removeItem: (cle) => memoire.delete(cle),
   };
   globalThis.document = {
-    hidden: false,
+    hidden: false, body: new ElementSimule("body"),
     getElementById: (id) => parId.get(id) ?? null,
     createElement: (balise) => new ElementSimule(balise),
     querySelectorAll: (selecteur) => (selecteur === "#dialogue-corps [data-action]"
@@ -353,13 +354,15 @@ test("menu d'actions : chaque bouton fonctionne, fichier, dossier, sélection", 
   await attendre();
   assert.equal($("menu-plus-fichiers").hidden, true, "menu refermé après le choix");
   assert.equal($("menu-plus-bouton").getAttribute("aria-expanded"), "false");
-  assert.equal($("dialogue").open, true);
-  assert.equal($("dialogue-titre").textContent, "Aide");
-  assert.match($("dialogue-corps").innerHTML, /Ouvrir avec/);
-  assert.match($("dialogue-corps").innerHTML, /réinstallation/);
-  assert.match($("dialogue-corps").innerHTML, /Crédits et licences/);
-  await validerDialogue();
-  assert.equal($("dialogue").open, false);
+  const voileAide = document.body.children.find((e) => e.className.includes("aide-voile"));
+  assert.ok(voileAide, "aide pas à pas affichée");
+  assert.match(voileAide.textContent, /Ouvrir tes fichiers/);
+  assert.match(voileAide.textContent, /Appui long sur un fichier/);
+  assert.match(voileAide.textContent, /réinstallation/);
+  assert.doesNotMatch(voileAide.textContent, /Crédits et licences/);
+  voileAide.descendants().find((e) => e.textContent.trim() === "Fermer").click();
+  await attendre();
+  assert.equal(voileAide.supprime, true, "aide refermée");
 
   // Menu trois points : second toucher et clic extérieur le referment.
   $("menu-plus-bouton").click();

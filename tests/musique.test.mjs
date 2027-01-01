@@ -111,7 +111,7 @@ test("logo propre à l’Accordeur et métronome, catalogue et nom à jour", asy
 
 test("cache de l’Accordeur et métronome : stratégie commune", async () => {
   const sw = await lire("apps/compagnon-musique/service-worker.js");
-  assert.match(sw, /pwavron-beta-compagnon-musique-v32/);
+  assert.match(sw, /pwavron-beta-compagnon-musique-v33/);
   assert.match(sw, /DELAI_RESEAU_MS = 2500/);
   assert.match(sw, /reseauDabord/);
   assert.match(sw, /cacheDabord/);

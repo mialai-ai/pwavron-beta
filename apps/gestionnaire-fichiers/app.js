@@ -1,7 +1,7 @@
 import {
   declarerTravailNonEnregistre, enregistrerServiceWorker,
 } from "../../packages/core/service-worker.js";
-import { initialiserInfobullesBoutons, initialiserInstallationPwa, initialiserMenusPlus } from "../../packages/core/menu.js";
+import { afficherAide, initialiserInfobullesBoutons, initialiserInstallationPwa, initialiserMenusPlus } from "../../packages/core/menu.js";
 import { VERSION, libelleCanal } from "../../packages/core/index.js";
 import { creerStockage } from "../../packages/storage/index.js";
 import {
@@ -42,14 +42,42 @@ $("choisir-dossier").disabled = !capacites.dossierDirect;
 $("espace-interne").disabled = !capacites.espaceInterne;
 $("vignettes-vider").addEventListener("click", async () => { await viderCacheVignettes(); message("Cache des vignettes vidé."); });
 $("aide-bouton").addEventListener("click", () => {
+  afficherAide("Aide — Gestionnaire de fichiers", [
+      {
+        "titre": "Ouvrir tes fichiers",
+        "etapes": [
+          "Touche le bouton dossier en haut et choisis un dossier de ton appareil. Pwavron ne voit que celui-là.",
+          "Touche un dossier pour entrer dedans, le chemin en haut pour revenir en arrière.",
+          "Touche une photo, une musique ou une vidéo : elle s'affiche tout de suite, sans changer d'application. Balaye pour passer à la suivante.",
+          "Pas de vrai dossier dans ton navigateur ? Utilise « Espace interne » ou « Importer » : tes fichiers vivent alors dans Pwavron."
+        ]
+      },
+      {
+        "titre": "Agir sur un fichier",
+        "etapes": [
+          "Appui long sur un fichier, ou clic droit à la souris : le menu complet s'ouvre, ouvrir, convertir, renommer, copier, partager, supprimer.",
+          "Pour plusieurs fichiers à la fois, sélectionne-les puis utilise la barre qui apparaît en bas.",
+          "Une archive ZIP ou 7z s'ouvre comme un dossier : tu peux regarder dedans, extraire, ou créer une archive depuis ta sélection, avec mot de passe si tu veux."
+        ]
+      },
+      {
+        "titre": "Supprimer sans peur",
+        "etapes": [
+          "Supprimer déplace dans la corbeille du dossier, rien n'est détruit tout de suite.",
+          "Ouvre la corbeille pour restaurer, ou vider définitivement après confirmation."
+        ]
+      },
+      {
+        "titre": "Bon à savoir",
+        "etapes": [],
+        "note": "Chrome bloque certains dossiers sensibles du système, c'est normal. Sur Android, « Ouvrir avec » ne propose pas les applications web : passe par le menu Partager, ou par Pwavron Passerelle si tu l'as installée. Après une mise à jour, une réinstallation peut être nécessaire pour que le système propose Pwavron dans Partager."
+      }
+  ]);
+});
+$("credits-bouton").addEventListener("click", () => {
   dialogue({
-    titre: "Aide",
-    corps: `<p>${capacites.dossierDirect
-      ? "Vrais dossiers de l'appareil disponibles dans ce navigateur : choisissez un dossier, Pwavron ne voit que celui-là. Chrome bloque certains dossiers sensibles ou système."
-      : "Ce navigateur ne permet pas d'ouvrir un vrai dossier de l'appareil (fonction Chrome). L'espace interne Pwavron et l'import de fichiers restent disponibles, sans faux semblant."}</p>`
-      + "<p>Intégration système : « Ouvrir avec » une archive sur Chrome et Edge de bureau seulement (Android l'ignore pour les PWA), menu Partager sur Android après installation ; une réinstallation peut être nécessaire après une mise à jour pour que le système écrive les nouvelles associations.</p>"
-      + "<p>Les suppressions déplacent vers une corbeille « .pwavron-corbeille » dans le dossier ouvert, rien n'est détruit sans confirmation explicite depuis la corbeille.</p>"
-      + "<p>Crédits et licences : module fichiers et interface Pwavron, code original, AGPL-3.0-or-later. Archives : module inclus par défaut et partagé avec le Convertisseur, zip.js 2.31.0 (BSD-3-Clause, ZIP AES) et 7z-wasm 1.2.0 (LGPL-2.1-or-later, restriction unRAR : lecture RAR seulement, aucune création), environ 1,96 Mo, précaché avec l'application. browser-fs-access (Apache-2.0) a été audité puis écarté : il masque les handles de dossier nécessaires ici.</p>",
+    titre: "Crédits et licences",
+    corps: "<p>Module fichiers et interface Pwavron, code original, AGPL-3.0-or-later. Archives : zip.js 2.31.0 (BSD-3-Clause, ZIP AES) et 7z-wasm 1.2.0 (LGPL-2.1-or-later, restriction unRAR : lecture RAR seulement, aucune création), environ 1,96 Mo, inclus par défaut et partagé avec le Convertisseur.</p>",
     ok: "Fermer", annuler: "Retour",
   });
 });

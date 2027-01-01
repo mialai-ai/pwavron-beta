@@ -2,7 +2,7 @@
 // Code original ; moteurs tiers épinglés, inclus par défaut sous 10 Mo.
 
 import { VERSION, libelleCanal } from "../../packages/core/index.js";
-import { initialiserInfobullesBoutons, initialiserInstallationPwa, initialiserMenusPlus } from "../../packages/core/menu.js";
+import { afficherAide, initialiserInfobullesBoutons, initialiserInstallationPwa, initialiserMenusPlus } from "../../packages/core/menu.js";
 import { creerStockage } from "../../packages/storage/index.js";
 import {
   choisirDossier, choisirFichiers, demanderAutorisation, exporterFichier,
@@ -160,6 +160,31 @@ function fermerMenuPlus() {
 // Menu trois points groupé partagé : réglages de conversion, Formats et
 // Modules en feuille du bas mobile (packages/core/menu.js). Les champs
 // de réglage ne referment pas le menu, seules les actions le font.
+$("aide-bouton").addEventListener("click", () => {
+  afficherAide("Aide — Convertisseur", [
+      {
+        "titre": "Convertir un fichier",
+        "etapes": [
+          "Touche « Importer » et choisis ton fichier, par exemple une photo WebP ou un son Opus. Tu peux aussi le déposer sur la page.",
+          "Choisis le format de sortie proposé pour ce fichier, par exemple PNG ou MP3.",
+          "Touche « Convertir », puis enregistre le résultat où tu veux. L'original ne bouge pas."
+        ]
+      },
+      {
+        "titre": "Plusieurs fichiers, archives, réglages",
+        "etapes": [
+          "Ajoute autant de fichiers que tu veux : ils se convertissent à la file, et tu peux annuler en cours de route.",
+          "Les archives ZIP, 7z, TAR et GZIP se convertissent entre elles, mot de passe compris quand le format le permet.",
+          "Le menu trois points règle qualité, taille et débit, et « Formats pris en charge » dit exactement ce qui est possible."
+        ]
+      },
+      {
+        "titre": "Bon à savoir",
+        "etapes": [],
+        "note": "Aucun fichier n'est envoyé : tout se convertit sur ton appareil. La mise en page Office compliquée n'est pas reproduite à l'identique, et certains sons ou vidéos dépendent de ce que ton navigateur sait lire."
+      }
+  ]);
+});
 initialiserMenusPlus();
 initialiserInstallationPwa();
 initialiserInfobullesBoutons();

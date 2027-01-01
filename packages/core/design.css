@@ -387,3 +387,28 @@ header .avertissement-beta {
   line-height: 1.25;
   color: var(--pw-texte-doux);
 }
+
+/* Aide pas à pas : panneau en sous-menu, étapes numérotées lisibles,
+   jamais de texte permanent sur l'écran principal. */
+.aide-voile {
+  position: fixed; inset: 0; z-index: 120;
+  display: flex; align-items: flex-end; justify-content: center;
+  background: rgb(0 0 0 / 55%);
+}
+.aide-panneau {
+  width: min(560px, 100%); max-height: min(86dvh, 720px); overflow-y: auto;
+  margin: 8px; padding: 18px 20px calc(18px + env(safe-area-inset-bottom, 0px));
+  border-radius: 24px; background: var(--pw-surface-2); color: var(--pw-texte);
+  box-shadow: var(--pw-ombre); box-sizing: border-box;
+}
+.aide-panneau h2 { margin: 0 0 6px; font-size: 1.25rem; }
+.aide-panneau h3 { margin: 16px 0 6px; font-size: 1rem; }
+.aide-panneau ol { margin: 0; padding-left: 1.4em; display: grid; gap: 6px; }
+.aide-panneau li, .aide-note { line-height: 1.45; }
+.aide-note { margin: 8px 0 0; color: var(--pw-texte-doux); }
+.aide-fermer {
+  width: 100%; min-height: 48px; margin-top: 18px; border: 0; border-radius: 14px;
+  background: var(--pw-accent); color: var(--sur-accent, #1a1206); font: inherit; font-weight: 700;
+  cursor: pointer;
+}
+.menu-plus .lien-github-icone { font-weight: 700; flex: none; }

@@ -1,7 +1,7 @@
 import {
   declarerTravailNonEnregistre, enregistrerServiceWorker,
 } from "../../packages/core/service-worker.js";
-import { initialiserInfobullesBoutons, initialiserInstallationPwa, initialiserMenusPlus } from "../../packages/core/menu.js";
+import { afficherAide, initialiserInfobullesBoutons, initialiserInstallationPwa, initialiserMenusPlus } from "../../packages/core/menu.js";
 import { VERSION, libelleCanal } from "../../packages/core/index.js";
 import { creerStockage } from "../../packages/storage/index.js";
 import {
@@ -820,6 +820,30 @@ function brancherBoutons() {
   $("enregistrer").addEventListener("click", enregistrer);
   // Menu trois points groupé partagé : feuille du bas mobile,
   // déroulant bureau, Échap et clic extérieur (packages/core/menu.js).
+$("aide-bouton").addEventListener("click", () => {
+  afficherAide("Aide — Éditeur de code", [
+      {
+        "titre": "Écrire et ouvrir un fichier",
+        "etapes": [
+          "« Nouveau » en haut crée un fichier, « Ouvrir » en choisit un dans un dossier ou en import.",
+          "Chaque fichier ouvert a son onglet. Un point sur l'onglet veut dire : pas encore enregistré.",
+          "« Enregistrer » écrit dans le fichier d'origine quand c'est autorisé ; sinon on te propose un autre endroit, jamais d'écrasement en silence."
+        ]
+      },
+      {
+        "titre": "Voir le résultat",
+        "etapes": [
+          "« Aperçu » montre le rendu : Markdown, diapositives Marp, LaTeX, page HTML avec ses fichiers voisins.",
+          "« Exécuter » lance le JavaScript ou le Python ici même, résultat dans « Console ». « Arrêter » coupe un programme qui boucle."
+        ]
+      },
+      {
+        "titre": "Bon à savoir",
+        "etapes": [],
+        "note": "Python est un gros module optionnel, environ 27 Mo : il se télécharge seulement si tu le demandes dans les Réglages, puis marche hors connexion. Tout reste sur ton appareil."
+      }
+  ]);
+});
   initialiserMenusPlus();
 initialiserInstallationPwa();
 initialiserInfobullesBoutons();

@@ -4,7 +4,7 @@
 // Aucun code ni asset de ces projets n'est repris.
 
 import { VERSION, libelleCanal } from "../../packages/core/index.js";
-import { initialiserInfobullesBoutons, initialiserInstallationPwa, initialiserMenusPlus } from "../../packages/core/menu.js";
+import { afficherAide, initialiserInfobullesBoutons, initialiserInstallationPwa, initialiserMenusPlus } from "../../packages/core/menu.js";
 import { creerStockage } from "../../packages/storage/index.js";
 import {
   choisirDossier, demanderAutorisation, exporterFichier, formaterTaille,
@@ -244,17 +244,30 @@ $("modules-fermer").addEventListener("click", () => {
   $("modules-bouton").setAttribute("aria-pressed", "false");
 });
 $("aide-bouton").addEventListener("click", () => {
-  dialogue({
-    titre: "Aide",
-    corps: "<p>Le bouton dossier ouvre le menu des sources : choisir un autre dossier, rouvrir le dossier mémorisé, Gestionnaire, espace interne, "
-      + "import de fichiers ou de dossier. Onglets Photos, Audio, Vidéos et Tous, "
-      + "recherche à côté des sources.</p>"
-      + "<p>Appui long ou clic droit sur un média : actions complètes (favori, "
-      + "playlist, file, convertir, partager, corbeille, sélection multiple).</p>"
-      + "<p>Menu trois points : vue, tri, modules, crédits. "
-      + "Tout reste sur ton appareil, sans serveur.</p>",
-    boutons: [{ action: "fermer", libelle: "Fermer" }],
-  });
+  afficherAide("Aide — Lecteur multimédia", [
+      {
+        "titre": "Voir tes photos, écouter ta musique",
+        "etapes": [
+          "Touche le bouton dossier en haut et choisis le dossier de tes photos ou de ta musique. Les résultats arrivent au fur et à mesure, tu peux annuler le balayage.",
+          "Change d'onglet en haut : Photos, Audio, Vidéos ou Tous. La recherche est à côté des sources.",
+          "Touche une photo pour la voir en plein écran : pince pour zoomer, balaye pour la suivante, double touche pour zoomer d'un coup.",
+          "Touche un titre pour l'écouter. La file d'attente, les paroles et l'égaliseur sont dans le lecteur, en bas."
+        ]
+      },
+      {
+        "titre": "Retrouver et organiser",
+        "etapes": [
+          "Appui long sur un média, ou clic droit : favori, playlist, file d'attente, convertir, partager, corbeille.",
+          "Le menu trois points change la vue et le tri, par date, nom, artiste ou album.",
+          "Tu peux changer de dossier quand tu veux par le bouton dossier, rien ne t'enferme dans le premier choix."
+        ]
+      },
+      {
+        "titre": "Bon à savoir",
+        "etapes": [],
+        "note": "Tout reste sur ton appareil. Certains formats vidéo ou audio dépendent de ce que ton navigateur sait lire ; si un fichier ne passe pas, le Convertisseur peut le transformer."
+      }
+  ]);
 });
 
 // ---------- Bibliothèque ----------

@@ -1,7 +1,7 @@
 import {
   declarerTravailNonEnregistre, enregistrerServiceWorker,
 } from "../../packages/core/service-worker.js";
-import { initialiserInfobullesBoutons, initialiserInstallationPwa, initialiserMenusPlus } from "../../packages/core/menu.js";
+import { afficherAide, initialiserInfobullesBoutons, initialiserInstallationPwa, initialiserMenusPlus } from "../../packages/core/menu.js";
 import { VERSION, libelleCanal } from "../../packages/core/index.js";
 import { creerStockage } from "../../packages/storage/index.js";
 import {
@@ -315,6 +315,30 @@ $("menu-credits").addEventListener("click", () => {
 $("credits-fermer").addEventListener("click", () => {
   $("panneau-credits").hidden = true;
   $("menu-credits").setAttribute("aria-expanded", "false");
+});
+$("aide-bouton").addEventListener("click", () => {
+  afficherAide("Aide — Accordeur et métronome", [
+      {
+        "titre": "Accorder un instrument",
+        "etapes": [
+          "Onglet « Accordeur », touche « Démarrer le micro » et autorise le micro si le navigateur le demande.",
+          "Joue une corde : la note la plus proche s'affiche, avec l'écart en cents. Vise zéro, au centre.",
+          "Choisis ton instrument, guitare, basse, violon, ukulélé, ou chromatique pour tout le reste. Toucher une corde joue sa note de référence."
+        ]
+      },
+      {
+        "titre": "Métronome et diapason",
+        "etapes": [
+          "Onglet « Métronome » : règle le tempo avec le curseur ou en touchant « Tap » en rythme, puis « Démarrer ».",
+          "Onglet « Diapason » : un piano tactile pour entendre la note juste, octave par octave."
+        ]
+      },
+      {
+        "titre": "Bon à savoir",
+        "etapes": [],
+        "note": "Le micro ne sert qu'à mesurer la hauteur, ici même : aucun son n'est envoyé ni enregistré. Dans un endroit bruyant, rapproche l'instrument du téléphone."
+      }
+  ]);
 });
 initialiserMenusPlus();
 initialiserInstallationPwa();

@@ -111,7 +111,7 @@ test("éditeur photo et vidéo : catalogue, chaque outil cliqué, image GIF vid�
   assert.match(css, /\.app\{[^}]*grid-template-columns:minmax\(0,1fr\)/s);
   assert.doesNotMatch(css, /100vw/);
   const cssDesign = await readFile(new URL("../packages/core/design.css", import.meta.url), "utf8");
-  assert.ok(html.indexOf("styles.css?v=") < html.indexOf("design.css?v=0.13.9-beta.1"),
+  assert.ok(html.indexOf("styles.css?v=") < html.indexOf("design.css?v=0.13.10-beta.1"),
     "design.css chargé après styles.css");
   assert.match(html, /id="menu-plus-bouton" data-menu-plus="menu-plus-editeur"[^>]*aria-label="Plus d’options"/);
   const panneauMenu = html.slice(html.indexOf('id="menu-plus-editeur"'),
@@ -183,7 +183,7 @@ test("éditeur photo et vidéo : catalogue, chaque outil cliqué, image GIF vid�
   $("element-texte").append($("element-texte-contenu"), $("element-texte-image"),
     $("texte-poignee-taille"), $("texte-poignee-rotation"));
   const ecouteursDocument = {};
-  globalThis.document = { hidden: false, getElementById: id => parId.get(id) ?? null,
+  globalThis.document = { hidden: false, body: new ElementSimule("body"), getElementById: id => parId.get(id) ?? null,
     createElement: balise => new ElementSimule(balise),
     querySelectorAll: selecteur => selecteur === "[data-menu-plus]"
       ? [...parId.values()].filter(e => e.dataset.menuPlus) : [],
@@ -204,7 +204,7 @@ test("éditeur photo et vidéo : catalogue, chaque outil cliqué, image GIF vid�
 
   await import(new URL("../apps/editeur-media/app.js?dom-simule=1", import.meta.url));
   await attendre();
-  assert.match($("version").textContent, /0\.13\.9-beta\.1/);
+  assert.match($("version").textContent, /0\.13\.10-beta\.1/);
   // Icônes Ouvrir/Enregistrer/Convertir : effet visible même sans fichier.
   $("convertir").click(); await attendre(5);
   assert.match($("statut").textContent, /Ouvre d'abord/);
@@ -355,10 +355,13 @@ test("éditeur photo et vidéo : catalogue, chaque outil cliqué, image GIF vid�
   $("menu-plus-bouton").click();
   $("aide-bouton").click(); await attendre(10);
   assert.equal($("menu-plus-editeur").hidden, true);
-  assert.equal($("dialogue").hidden, false, "aide affichée");
-  assert.match($("dialogue-titre").textContent, /Aide/);
-  assert.match($("dialogue-corps").textContent, /avant\/après/);
-  $("dialogue-boutons").descendants().find(e => e.textContent.includes("Fermer")).click();
+  const voileAide = document.body.children.find(e => e.className.includes("aide-voile"));
+  assert.ok(voileAide, "aide pas à pas affichée");
+  assert.match(voileAide.textContent, /Retoucher une photo, du début à la fin/);
+  assert.match(voileAide.textContent, /Touche « Ouvrir »/);
+  assert.match(voileAide.textContent, /pipette/);
+  voileAide.descendants().find(e => e.textContent.trim() === "Fermer").click();
+  assert.equal(voileAide.supprime, true, "aide refermée");
   await attendre(5);
   $("menu-plus-bouton").click();
   $("credits-bouton").click(); await attendre();

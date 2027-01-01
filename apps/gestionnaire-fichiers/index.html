@@ -8,8 +8,8 @@
   <title>Gestionnaire de fichiers — Pwavron Bêta</title>
   <link rel="icon" type="image/png" href="assets/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=0.13.9-beta.1">
-  <link rel="stylesheet" href="../../packages/core/design.css?v=0.13.9-beta.1">
+  <link rel="stylesheet" href="styles.css?v=0.13.10-beta.1">
+  <link rel="stylesheet" href="../../packages/core/design.css?v=0.13.10-beta.1">
   <script>addEventListener("beforeinstallprompt",(e)=>{e.preventDefault();window.__pwavronInviteInstallation=e;});</script>
 <!-- seo:debut, généré par tools/promouvoir.mjs, ne pas éditer à la main -->
   <meta name="robots" content="noindex, follow">
@@ -151,9 +151,13 @@
     </button>
     <p class="menu-groupe">Aide</p>
     <button type="button" id="vignettes-vider"><span>Vider le cache des vignettes</span></button>
-    <button type="button" id="aide-bouton" title="Aide, intégration système et crédits" aria-label="Aide, intégration système et crédits">
+    <button type="button" id="aide-bouton" title="Aide" aria-label="Aide">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.2 9a2.8 2.8 0 1 1 4.1 2.5c-.8.3-1.3 1-1.3 2M12 17h.01"/></svg>
-      <span>Aide, intégration et crédits</span>
+      <span>Aide</span>
+    </button>
+    <button type="button" id="credits-bouton">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+      <span>Crédits et licences</span>
     </button>
   </section>
 
@@ -180,6 +184,6 @@
 </section>
 <script>document.getElementById("descriptif-statique")?.remove();</script>
 <!-- descriptif:fin -->
-  <script type="module" src="app.js?v=0.13.9-beta.1"></script>
+  <script type="module" src="app.js?v=0.13.10-beta.1"></script>
 </body>
 </html>
