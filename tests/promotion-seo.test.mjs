@@ -74,3 +74,28 @@ test("production : indexable, SEO complet, sitemap, caches cloisonnés", () => {
   assert.match(sw, /pwavron-prod-portail-/);
   assert.ok(!sw.includes("pwavron-" + "beta"));
 });
+
+test("avertissement bêta temporaire : production seulement, réglage unique", () => {
+  const reglage = config.avertissementBetaProduction;
+  assert.equal(typeof reglage?.actif, "boolean");
+  assert.ok(reglage.texte.length > 0);
+  const prod = generer("production");
+  for (const page of config.pages) {
+    const html = readFileSync(join(prod, page.fichier), "utf8");
+    // Le référencement reste intact malgré l'avertissement.
+    assert.match(html, /name="robots" content="index, follow"/, page.fichier);
+    if (reglage.actif) {
+      assert.ok(html.includes(`class="avertissement-beta" role="note">${reglage.texte}</p>`), page.fichier);
+    } else {
+      assert.ok(!html.includes("avertissement-beta"), page.fichier);
+    }
+  }
+  if (canalCourant !== "production") {
+    const beta = generer("beta");
+    for (const page of config.pages) {
+      const html = readFileSync(join(beta, page.fichier), "utf8");
+      assert.ok(!html.includes("avertissement-beta"), page.fichier);
+      assert.match(html, /name="robots" content="noindex, follow"/, page.fichier);
+    }
+  }
+});

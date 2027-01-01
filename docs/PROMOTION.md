@@ -53,7 +53,15 @@ générés sont entre marqueurs `seo:debut/fin` et `descriptif:debut/fin`.
 | Version | `X.Y.Z-beta.N` | `X.Y.Z` |
 | Caches et stockage | préfixe `pwavron-beta` | préfixe `pwavron-prod`, cloisonnés |
 | Badge et libellé | Bêta | aucun badge, canal Production |
+| Avertissement bêta temporaire | absent, le badge suffit | petite ligne « Version bêta pour le moment, même sur le serveur de production. » sous la version, portail et applications, tant que `avertissementBetaProduction.actif` vaut `true` dans `tools/canaux.json` |
 | README | canal bêta, liens bêta | version normale, liens production |
+
+## Enlever l'avertissement bêta de la production
+
+Le jour venu, passer `avertissementBetaProduction.actif` à `false` dans
+`tools/canaux.json`, régénérer la production et la promouvoir comme
+ci-dessus : l'avertissement disparaît du portail, des applications et du
+README, sans autre changement. Le référencement n'est pas touché.
 
 ## Nouvelle application
 

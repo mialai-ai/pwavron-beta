@@ -156,12 +156,22 @@ function blocDescriptif(page) {
   ].join("\n");
 }
 
+// Avertissement temporaire demandé par Miai : la production reste une
+// version bêta pour le moment. Réglage unique dans tools/canaux.json
+// (avertissementBetaProduction.actif) : passer à false puis régénérer
+// et promouvoir enlève l'avertissement partout, sans autre changement.
+// Production seulement : la bêta garde son badge et son noindex, et le
+// texte réel dans la page ne nuit pas au référencement.
+const avertissement = config.avertissementBetaProduction;
+const avertissementActif = prod && avertissement?.actif === true && avertissement.texte;
+
 for (const page of config.pages) {
   const chemin = join(sortie, page.fichier);
   await transformer(chemin, (html) => {
     let t = html;
     t = t.replace(/\s*<!-- seo:debut[\s\S]*?<!-- seo:fin -->/, "");
     t = t.replace(/\s*<!-- descriptif:debut[\s\S]*?<!-- descriptif:fin -->/, "");
+    t = t.replace(/\s*<!-- avertissement-beta:debut[\s\S]*?<!-- avertissement-beta:fin -->/, "");
     if (prod) {
       t = t.replace(/<title>[^<]*<\/title>/, `<title>${echapper(page.titre)}</title>`);
       t = t.replace(
@@ -170,6 +180,16 @@ for (const page of config.pages) {
       );
     }
     t = t.replace("</head>", `${blocSeo(page)}\n</head>`);
+    if (avertissementActif) {
+      // Petite ligne discrète sous la version, dans l'en-tête du portail
+      // et de chaque application, texte réel lisible sans JavaScript.
+      t = t.replace(
+        /(<p class="version" id="version"><\/p>)/,
+        `$1\n      <!-- avertissement-beta:debut, généré par tools/promouvoir.mjs -->` +
+          `\n      <p class="avertissement-beta" role="note">${echapper(avertissement.texte)}</p>` +
+          `\n      <!-- avertissement-beta:fin -->`,
+      );
+    }
     const i = t.lastIndexOf('<script type="module"');
     t = t.slice(0, i) + blocDescriptif(page) + "\n  " + t.slice(i);
     return t;
@@ -221,6 +241,9 @@ await transformer(join(sortie, "README.md"), (readme) => {
     t = t.replace("Site bêta : https://mialai-ai.github.io/pwavron-beta/",
       `Site : ${baseProd}\n\nApplications gratuites en ligne, sans compte, sans publicité et sans serveur : convertisseur de fichiers, calculatrice, lecteur multimédia, documents PDF et Office, éditeur de code, retouche photo et vidéo, gestionnaire de fichiers, accordeur et métronome. Tout fonctionne dans le navigateur, hors connexion, et aucun fichier n'est envoyé sur un serveur.`);
     t = t.replace(`Version bêta \`${versionBeta}\``, `Version \`${version}\``);
+    if (avertissementActif && !t.includes(avertissement.texte)) {
+      t = t.replace(`Site : ${baseProd}`, `Site : ${baseProd}\n\n> ${avertissement.texte}`);
+    }
   }
   return t;
 });

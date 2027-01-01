@@ -7,9 +7,9 @@
 importScripts("../../packages/integrations/partage-sw.js");
 self.PwavronPartageSW.brancherPartageSysteme("documents", ["pdf", "docx", "odt", "rtf", "txt", "md", "markdown", "html", "htm", "xlsx", "ods", "csv", "tsv", "pptx", "odp", "epub"]);
 
-const CACHE = "pwavron-beta-documents-v9";
+const CACHE = "pwavron-beta-documents-v10";
 const PREFIXE_CACHE = "pwavron-beta-documents-";
-const CACHE_MODULES = "pwavron-beta-convertisseur-modules-v2";
+const CACHE_MODULES = "pwavron-beta-convertisseur-modules-v3";
 const CACHE_ARCHIVES = "pwavron-beta-archives-zip2.31.0-7z1.2.0";
 // Modules complémentaires de moins de 10 Mo : précachés par défaut
 // avec cette application (règle du 2026-12-31), dans les caches
@@ -24,14 +24,14 @@ const MODULES_DEFAUT = [
 const COQUILLE = [
   ".",
   "index.html",
-  "styles.css?v=0.13.8-beta.1",
-  "app.js?v=0.13.8-beta.1",
+  "styles.css?v=0.13.9-beta.1",
+  "app.js?v=0.13.9-beta.1",
   "manifest.webmanifest",
   "assets/logo-documents.png",
   "assets/icon-192.png",
   "assets/icon-512.png",
   "../../packages/core/index.js",
-  "../../packages/core/design.css?v=0.13.8-beta.1",
+  "../../packages/core/design.css?v=0.13.9-beta.1",
   "../../packages/core/menu.js",
   "../../packages/core/service-worker.js",
   "../../packages/storage/index.js",

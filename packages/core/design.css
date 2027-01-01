@@ -377,3 +377,13 @@ footer p { margin: 0; }
   line-height: 1.55;
 }
 .seo-descriptif ul { padding-left: 1.2rem; }
+
+/* Avertissement temporaire production encore bêta (tools/canaux.json,
+   avertissementBetaProduction) : petite ligne discrète sous la version,
+   retour à la ligne autorisé pour ne jamais déborder à 320 px. */
+header .avertissement-beta {
+  margin: 1px 0 0;
+  font-size: 0.72rem;
+  line-height: 1.25;
+  color: var(--pw-texte-doux);
+}
