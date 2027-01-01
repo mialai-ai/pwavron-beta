@@ -7,7 +7,7 @@
 importScripts("../../packages/integrations/partage-sw.js");
 self.PwavronPartageSW.brancherPartageSysteme("lecteur-multimedia", ["png", "jpg", "jpeg", "gif", "webp", "avif", "svg", "bmp", "ico", "heic", "heif", "tiff", "tif", "mp3", "ogg", "opus", "wav", "flac", "m4a", "aac", "weba", "mid", "midi", "mp4", "m4v", "webm", "mkv", "mov"]);
 
-const CACHE = "pwavron-beta-lecteur-multimedia-v18";
+const CACHE = "pwavron-beta-lecteur-multimedia-v19";
 const PREFIXE_CACHE = "pwavron-beta-lecteur-multimedia-";
 const CACHE_MODULES = "pwavron-beta-convertisseur-modules-v1";
 const CACHE_ARCHIVES = "pwavron-beta-archives-zip2.31.0-7z1.2.0";
@@ -29,14 +29,14 @@ const ARCHIVES_DEFAUT = [
 const COQUILLE = [
   ".",
   "index.html",
-  "styles.css?v=0.13.6-beta.1",
-  "app.js?v=0.13.6-beta.1",
+  "styles.css?v=0.13.7-beta.1",
+  "app.js?v=0.13.7-beta.1",
   "manifest.webmanifest",
   "assets/logo-lecteur-multimedia.png",
   "assets/icon-192.png",
   "assets/icon-512.png",
   "../../packages/core/index.js",
-  "../../packages/core/design.css?v=0.13.6-beta.1",
+  "../../packages/core/design.css?v=0.13.7-beta.1",
   "../../packages/core/menu.js",
   "../../packages/core/service-worker.js",
   "../../packages/storage/index.js",

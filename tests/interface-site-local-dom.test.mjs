@@ -104,7 +104,7 @@ test("lire le site : chaque bouton fonctionne, vrai mini-site interne", async ()
 
   await import(new URL("../apps/gestionnaire-fichiers/site.js?dom-simule=1", import.meta.url));
   await attendre();
-  assert.match($("version").textContent, /0\.13\.6-beta\.1/);
+  assert.match($("version").textContent, /0\.13\.7-beta\.1/);
   assert.equal($("titre").textContent, "index.html");
   assert.match($("cadre").srcdoc, /Mon site/);
   assert.match($("cadre").srcdoc, /color: teal/);

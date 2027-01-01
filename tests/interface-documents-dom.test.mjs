@@ -364,7 +364,7 @@ test("documents : chaque bouton principal fonctionne, vrais fichiers", async () 
 
   await import(new URL("../apps/documents/app.js?dom-simule=1", import.meta.url));
   await attendre();
-  assert.match($("version").textContent, /0\.13\.6-beta\.1/);
+  assert.match($("version").textContent, /0\.13\.7-beta\.1/);
 
   const boutonTexte = (zone, texte) =>
     zone.descendants().find((e) => e.balise === "button" && e.textContent.trim() === texte);
@@ -482,10 +482,26 @@ test("documents : chaque bouton principal fonctionne, vrais fichiers", async () 
   await attendre(160);
   assert.ok(Number(pageRendue().dataset.largeurCss) > largeurAvantPince * 2,
     "double toucher : zoom avant re-rendu");
-  $("doc-zoom-moins").click(); await attendre(120);
-  $("doc-zoom-moins").click(); await attendre(120);
-  $("doc-zoom-moins").click(); await attendre(120);
-  $("doc-zoom-moins").click(); await attendre(120);
+  // Zoom sans page blanche : l'ancien rendu reste affiché, étiré,
+  // pendant le re-rendu net en arrière-plan (retour du 2027-01-01).
+  const toileAvantZoom = toile();
+  const largeurAvantZoomBouton = Number(pageRendue().dataset.largeurCss);
+  $("doc-zoom-plus").click();
+  assert.equal(toile(), toileAvantZoom,
+    "ancien canvas toujours affiché pendant le re-rendu");
+  assert.ok(Number(pageRendue().dataset.largeurCss) > largeurAvantZoomBouton,
+    "ancien rendu étiré immédiatement à la nouvelle taille");
+  await attendre(160);
+  assert.ok(toile().width > 0, "rendu net échangé après le zoom");
+  // Zoom maximum relevé : au-delà de l'ancien plafond de 4.
+  for (let i = 0; i < 8; i++) {
+    $("doc-zoom-plus").click(); await attendre(80);
+  }
+  assert.ok(Number(pageRendue().dataset.largeurCss) > largeurAvantPince * 4,
+    "zoom au-delà de 4 : " + pageRendue().dataset.largeurCss);
+  for (let i = 0; i < 12; i++) {
+    $("doc-zoom-moins").click(); await attendre(40);
+  }
   $("pdf-suivante").click();
   $("pdf-precedente").click();
   $("doc-rechercher").click();

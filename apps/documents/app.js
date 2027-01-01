@@ -1201,9 +1201,12 @@ async function ouvrirPdf(motDePasse = undefined) {
     docJs, pdfjs,
     page: Math.min(Math.max(1, position.page ?? 1), docJs.numPages),
     mode: position.mode ?? "continu",
-    zoom: position.zoom ?? 1,
+    zoom: bornerZoomPdf(position.zoom ?? 1),
     annotations: [],
     recherche: "",
+    generation: 0, fileRendu: [], rendusActifs: 0,
+    cacheRendus: new Map(), pagesJs: new Map(), ratioPage: null,
+    observateur: null,
   };
   $("pdf-mode-libelle").textContent = doc.pdf.mode === "continu" ? "Continu" : "Page";
   await afficherPdf();
@@ -1215,21 +1218,275 @@ function sauverPositionPdf() {
   };
   sauvegarder();
 }
+// Rendu PDF progressif (retour du 2027-01-01 : « document très long à
+// s'afficher, zoom maximum, page blanche pendant le rechargement »).
+// Causes prouvées dans l'ancien code : afficherPdf() vidait la zone
+// (replaceChildren) avant de re-rendre, donc page blanche à chaque zoom ;
+// le zoom était plafonné à 4 ; aucun cache, aucune annulation, les rendus
+// dépassés continuaient ; la couche texte était attendue avant de rendre
+// la main ; en continu, les pages voisines rendues en parallèle par
+// l'observateur concurrençaient la page courante.
+// Correctif : ancien rendu conservé et étiré pendant le re-rendu net en
+// arrière-plan (échange du canvas seulement quand le nouveau est prêt),
+// file de rendu priorisée (page courante d'abord, 2 rendus max), annulation
+// des rendus dépassés, cache des pages rendues, couche texte après le
+// canvas, zoom maximum 10 avec plafond mémoire de 16 Mpx par page.
+const ZOOM_PDF_MIN = 0.25;
+const ZOOM_PDF_MAX = 10;
+const PLAFOND_PIXELS_PAGE = 16_000_000;
+
+function bornerZoomPdf(zoom) {
+  return Math.min(ZOOM_PDF_MAX, Math.max(ZOOM_PDF_MIN, zoom || 1));
+}
+function dimensionsPagePdf(pageJs, zoom) {
+  const zone = $("pdf-pages-zone");
+  const largeurCss = Math.min(zone.clientWidth || 390, 900) * zoom;
+  const base = pageJs.getViewport({ scale: 1 });
+  const echelle = Math.max(0.05, largeurCss / base.width);
+  const viewport = pageJs.getViewport({ scale: echelle });
+  const ratioEcran = Math.min(globalThis.devicePixelRatio || 1, 3);
+  // Plafond mémoire honnête : au zoom maximum le facteur peut passer sous
+  // 1 (l'ancien Math.max(1, ...) ignorait le plafond et allouait un canvas
+  // géant), la page reste nette à l'écran sans exploser la mémoire.
+  const plafond = Math.sqrt(PLAFOND_PIXELS_PAGE
+    / Math.max(1, viewport.width * viewport.height));
+  const facteur = Math.min(ratioEcran, plafond);
+  const viewportRendu = pageJs.getViewport({ scale: echelle * facteur });
+  return { viewport, viewportRendu, echelle, facteur };
+}
+function poserDimensionsPdf(conteneur, canvas, dims) {
+  canvas.style.width = `${Math.round(dims.viewport.width)}px`;
+  canvas.style.height = `${Math.round(dims.viewport.height)}px`;
+  conteneur.style.width = `${Math.round(dims.viewport.width)}px`;
+  conteneur.style.height = `${Math.round(dims.viewport.height)}px`;
+  conteneur.dataset.echelleRendu = String(dims.echelle * dims.facteur);
+  conteneur.dataset.largeurCss = String(Math.round(dims.viewport.width));
+  conteneur.dataset.hauteurCss = String(Math.round(dims.viewport.height));
+}
+function echangerCanvasPdf(conteneur, nouveau) {
+  const ancien = conteneur.children.find((e) => e.balise === "canvas"
+    || e.tagName === "CANVAS");
+  if (!ancien) { conteneur.prepend(nouveau); return; }
+  if (typeof conteneur.replaceChild === "function") {
+    conteneur.replaceChild(nouveau, ancien);
+  } else {
+    const index = conteneur.children.indexOf(ancien);
+    nouveau.parent = conteneur;
+    conteneur.children[index] = nouveau;
+  }
+  // L'ancien canvas part au cache des rendus (retour au zoom précédent
+  // quasi immédiat), borné pour la mémoire.
+  const cle = conteneur.dataset.cleRenduAncien;
+  if (cle && ancien.width > 0) {
+    doc.pdf.cacheRendus.set(cle, ancien);
+    while (doc.pdf.cacheRendus.size > 6) {
+      const [plusAncienne, toile] = doc.pdf.cacheRendus.entries().next().value;
+      doc.pdf.cacheRendus.delete(plusAncienne);
+      if (toile !== nouveau) { toile.width = 0; toile.height = 0; }
+    }
+  }
+}
+async function pageJsPdf(numero) {
+  if (!doc.pdf.pagesJs.has(numero)) {
+    doc.pdf.pagesJs.set(numero, await doc.pdf.docJs.getPage(numero));
+  }
+  return doc.pdf.pagesJs.get(numero);
+}
+// File de rendu : page courante prioritaire, deux rendus simultanés max,
+// les demandes d'une génération dépassée sont abandonnées sans toucher
+// au DOM (l'ancien rendu reste affiché, jamais de page blanche).
+function demanderRenduPdf(conteneur, numero, { prioritaire = false } = {}) {
+  const generation = doc.pdf.generation;
+  const cle = `${numero}@${doc.pdf.zoom.toFixed(2)}`;
+  if (conteneur.dataset.renduNet === cle) return Promise.resolve();
+  const enCache = doc.pdf.cacheRendus.get(cle);
+  if (enCache) {
+    doc.pdf.cacheRendus.delete(cle);
+    conteneur.dataset.cleRenduAncien = conteneur.dataset.renduNet ?? "";
+    echangerCanvasPdf(conteneur, enCache);
+    conteneur.dataset.renduNet = cle;
+    const pageJs = doc.pdf.pagesJs.get(numero);
+    if (pageJs) {
+      const dims = dimensionsPagePdf(pageJs, doc.pdf.zoom);
+      poserDimensionsPdf(conteneur, enCache, dims);
+      void rendreTextePdf(conteneur, numero, pageJs, dims, generation);
+    }
+    return Promise.resolve();
+  }
+  return new Promise((resoudre) => {
+    const tache = { conteneur, numero, generation, cle, resoudre };
+    if (prioritaire) doc.pdf.fileRendu.unshift(tache);
+    else doc.pdf.fileRendu.push(tache);
+    pomperFileRenduPdf();
+  });
+}
+function pomperFileRenduPdf() {
+  while (doc?.pdf && doc.pdf.rendusActifs < 2 && doc.pdf.fileRendu.length) {
+    const tache = doc.pdf.fileRendu.shift();
+    if (tache.generation !== doc.pdf.generation) { tache.resoudre(); continue; }
+    doc.pdf.rendusActifs++;
+    rendrePagePdf(tache).catch(() => {}).finally(() => {
+      if (doc?.pdf) doc.pdf.rendusActifs--;
+      tache.resoudre();
+      pomperFileRenduPdf();
+    });
+  }
+}
+async function rendrePagePdf({ conteneur, numero, generation, cle }) {
+  const pageJs = await pageJsPdf(numero);
+  if (generation !== doc.pdf.generation) return;
+  const dims = dimensionsPagePdf(pageJs, doc.pdf.zoom);
+  doc.pdf.ratioPage = dims.viewport.height / dims.viewport.width;
+  const nouveau = document.createElement("canvas");
+  nouveau.width = Math.round(dims.viewportRendu.width);
+  nouveau.height = Math.round(dims.viewportRendu.height);
+  const contexte = nouveau.getContext?.("2d");
+  if (contexte) {
+    const tacheRendu = pageJs.render(
+      { canvasContext: contexte, viewport: dims.viewportRendu });
+    conteneur._tacheRendu = tacheRendu;
+    try {
+      await tacheRendu.promise;
+    } catch (erreur) {
+      if (erreur?.name === "RenderingCancelledException") return;
+      throw erreur;
+    } finally {
+      if (conteneur._tacheRendu === tacheRendu) conteneur._tacheRendu = null;
+    }
+  }
+  if (generation !== doc.pdf.generation) return; // dépassé : on ne touche pas
+  conteneur.dataset.cleRenduAncien = conteneur.dataset.renduNet ?? "";
+  echangerCanvasPdf(conteneur, nouveau);
+  poserDimensionsPdf(conteneur, nouveau, dims);
+  conteneur.dataset.renduNet = cle;
+  conteneur.dataset.rendu = "1";
+  // Couche texte après le canvas, sans bloquer l'affichage de la page.
+  void rendreTextePdf(conteneur, numero, pageJs, dims, generation);
+}
+async function rendreTextePdf(conteneur, numero, pageJs, dims, generation) {
+  try {
+    const couche = conteneur.children.find((e) =>
+      e.classList?.contains("couche-texte"));
+    const coucheRecherche = conteneur.children.find((e) =>
+      e.classList?.contains("couche-recherche"));
+    if (!couche) return;
+    // Déjà rendue pour cette page : les positions sont en % de la page,
+    // seul le facteur d'échelle change au zoom (voir zoomerPdf). On ne
+    // reconstruit que pour la recherche ou la première fois.
+    const deja = conteneur.dataset.texteRendu === String(numero);
+    if (deja && !doc.pdf.recherche) {
+      couche.style.setProperty("--total-scale-factor", String(dims.echelle));
+      return;
+    }
+    const contenu = await pageJs.getTextContent();
+    if (generation !== doc.pdf.generation) return;
+    couche.replaceChildren();
+    couche.style.setProperty("--total-scale-factor", String(dims.echelle));
+    couche.style.setProperty("--scale-round-x", "1px");
+    couche.style.setProperty("--scale-round-y", "1px");
+    const coucheTexte = new doc.pdf.pdfjs.TextLayer({
+      textContentSource: contenu, container: couche, viewport: dims.viewport,
+    });
+    await coucheTexte.render();
+    if (generation !== doc.pdf.generation) return;
+    const finContenu = document.createElement("div");
+    finContenu.className = "endOfContent";
+    couche.append(finContenu);
+    conteneur.dataset.texteRendu = String(numero);
+    if (!conteneur.dataset.texteBranche) {
+      conteneur.dataset.texteBranche = "1";
+      couche.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "mouse" || e.pointerType === "pen") {
+          couche.classList.add("selecting");
+        }
+      });
+    }
+    if (coucheRecherche) {
+      coucheRecherche.replaceChildren();
+      coucheRecherche.style.transform = "";
+      if (doc.pdf.recherche) {
+        const rectPage = conteneur.getBoundingClientRect?.();
+        coucheTexte.textDivs.forEach((span, index) => {
+          const texte = coucheTexte.textContentItemsStr[index] ?? "";
+          const debut = texte.toLocaleLowerCase("fr")
+            .indexOf(doc.pdf.recherche);
+          if (debut < 0) return;
+          const poser = (gauche, haut, largeur, hauteur) => {
+            const marque = document.createElement("div");
+            marque.className = "surlignage-recherche";
+            marque.style.left = `${gauche}px`;
+            marque.style.top = `${haut}px`;
+            marque.style.width = `${Math.max(4, largeur)}px`;
+            marque.style.height = `${hauteur}px`;
+            coucheRecherche.append(marque);
+          };
+          const noeud = span.firstChild;
+          if (noeud && rectPage && typeof document.createRange === "function") {
+            const plage = document.createRange();
+            plage.setStart(noeud, debut);
+            plage.setEnd(noeud, debut + doc.pdf.recherche.length);
+            for (const rect of plage.getClientRects()) {
+              poser(rect.left - rectPage.left, rect.top - rectPage.top,
+                rect.width, rect.height);
+            }
+          } else {
+            const item = contenu.items.filter((i) => i.str !== undefined)[index];
+            if (!item?.str) return;
+            const [x, y] = dims.viewport.convertToViewportPoint(
+              item.transform[4], item.transform[5]);
+            const taille = Math.hypot(item.transform[2], item.transform[3])
+              * dims.echelle;
+            poser(x, y - taille * 0.85,
+              Math.max(10, item.width * dims.echelle), taille);
+          }
+        });
+      }
+    }
+  } catch { /* couche texte en échec : la page reste lisible */ }
+}
+function observerPagesPdf() {
+  if (typeof IntersectionObserver === "undefined") return;
+  doc.pdf.observateur?.disconnect();
+  const zone = $("pdf-pages-zone");
+  doc.pdf.observateur = new IntersectionObserver((entrees) => {
+    for (const entree of entrees) {
+      if (!entree.isIntersecting) continue;
+      const conteneur = entree.target;
+      const numero = Number(conteneur.dataset.page);
+      const cle = `${numero}@${doc.pdf.zoom.toFixed(2)}`;
+      if (conteneur.dataset.renduNet !== cle) {
+        demanderRenduPdf(conteneur, numero).catch(signaler);
+      }
+    }
+  }, { root: zone, rootMargin: "800px" });
+  for (const conteneur of zone.children) doc.pdf.observateur.observe(conteneur);
+}
 async function afficherPdf() {
   const zone = $("pdf-pages-zone");
-  zone.replaceChildren();
   const { docJs, page, mode, zoom } = doc.pdf;
-  $("pdf-compteur").textContent = `${page} / ${docJs.numPages}`;
+  doc.pdf.generation++;
+  doc.pdf.fileRendu = [];
+  for (const conteneur of zone.children) conteneur._tacheRendu?.cancel?.();
+  zone.replaceChildren();
+  $ ("pdf-compteur").textContent = `${page} / ${docJs.numPages}`;
   const pages = mode === "continu"
     ? Array.from({ length: docJs.numPages }, (_, i) => i + 1)
     : [page];
+  // Emplacements à la bonne taille dès le départ (ratio connu ou A4) :
+  // pas de saut de mise en page, défilement stable pendant les rendus.
+  const largeurCss = Math.min(zone.clientWidth || 390, 900) * zoom;
+  const ratio = doc.pdf.ratioPage ?? Math.SQRT2;
+  let conteneurCourant = null;
   for (const numero of pages) {
     const conteneur = document.createElement("div");
     conteneur.className = "pdf-page";
     conteneur.dataset.page = String(numero);
+    conteneur.style.width = `${Math.round(largeurCss)}px`;
+    conteneur.style.height = `${Math.round(largeurCss * ratio)}px`;
+    conteneur.dataset.largeurCss = String(Math.round(largeurCss));
     const canvas = document.createElement("canvas");
-    // Surlignages de recherche sous la couche texte, au-dessus du canvas :
-    // séparés pour ne pas perturber la sélection ni la copie.
+    canvas.style.width = `${Math.round(largeurCss)}px`;
+    canvas.style.height = `${Math.round(largeurCss * ratio)}px`;
     const coucheRecherche = document.createElement("div");
     coucheRecherche.className = "couche-recherche";
     coucheRecherche.setAttribute("aria-hidden", "true");
@@ -1237,123 +1494,18 @@ async function afficherPdf() {
     couche.className = "couche-texte";
     conteneur.append(canvas, coucheRecherche, couche);
     zone.append(conteneur);
-    // Rendu paresseux en continu : visible d'abord, sinon à l'approche.
-    const rendre = async () => {
-      if (conteneur.dataset.rendu) return;
-      conteneur.dataset.rendu = "1";
-      try {
-        const pageJs = await docJs.getPage(numero);
-        // Rendu net : la page est dessinée à la résolution réelle de
-        // l'écran (devicePixelRatio), pas étirée depuis un canvas 1x.
-        // Cause du retour « document pixelisé » : l'ancien rendu ignorait
-        // le ratio, un téléphone à 2,75 rendait donc ~2,75 fois trop petit.
-        const largeurCss = Math.min(zone.clientWidth || 390, 900) * zoom;
-        const base = pageJs.getViewport({ scale: 1 });
-        const echelle = Math.max(0.2, largeurCss / base.width);
-        const viewport = pageJs.getViewport({ scale: echelle });
-        const ratioEcran = Math.min(globalThis.devicePixelRatio || 1, 3);
-        // Plafond mémoire : ~12 Mpx par page, le zoom fort reste net sans
-        // allouer un canvas de 100 Mo sur le téléphone.
-        const plafond = Math.sqrt(12_000_000
-          / Math.max(1, viewport.width * viewport.height));
-        const facteur = Math.max(1, Math.min(ratioEcran, plafond));
-        const viewportRendu = pageJs.getViewport({ scale: echelle * facteur });
-        canvas.width = Math.round(viewportRendu.width);
-        canvas.height = Math.round(viewportRendu.height);
-        canvas.style.width = `${Math.round(viewport.width)}px`;
-        canvas.style.height = `${Math.round(viewport.height)}px`;
-        conteneur.style.width = `${Math.round(viewport.width)}px`;
-        conteneur.style.height = `${Math.round(viewport.height)}px`;
-        conteneur.dataset.echelleRendu = String(echelle * facteur);
-        conteneur.dataset.largeurCss = String(Math.round(viewport.width));
-        const contexte = canvas.getContext?.("2d");
-        if (contexte) {
-          await pageJs.render({ canvasContext: contexte, viewport: viewportRendu }).promise;
-        }
-        // Couche texte sélectionnable et copiable : la vraie TextLayer de
-        // PDF.js, pas une couche maison. Cause du bug « sélection dans un
-        // PDF problématique » (2026-12-31) : l'ancienne couche posait
-        // chaque item à top = baseline - taille, sans ajuster la largeur
-        // du span à celle du texte PDF ni tenir compte de la police, de
-        // l'ascent ou de la rotation ; la surbrillance et les poignées
-        // tombaient donc à côté du texte rendu. TextLayer calcule left/top
-        // en % de la page, --font-height, --scale-x (largeur exacte de
-        // l'item) et --rotate, et insère les retours de ligne (hasEOL) :
-        // le CSS .couche-texte de styles.css applique ces variables avec
-        // --total-scale-factor = échelle d'affichage de la page.
-        const contenu = await pageJs.getTextContent();
-        couche.style.setProperty("--total-scale-factor", String(echelle));
-        couche.style.setProperty("--scale-round-x", "1px");
-        couche.style.setProperty("--scale-round-y", "1px");
-        const coucheTexte = new doc.pdf.pdfjs.TextLayer({
-          textContentSource: contenu, container: couche, viewport,
-        });
-        await coucheTexte.render();
-        // Fin de contenu (comme le lecteur PDF.js) : permet d'étendre la
-        // sélection à la souris jusqu'au bas de la page sans la perdre.
-        const finContenu = document.createElement("div");
-        finContenu.className = "endOfContent";
-        couche.append(finContenu);
-        couche.addEventListener("pointerdown", (e) => {
-          if (e.pointerType === "mouse" || e.pointerType === "pen") {
-            couche.classList.add("selecting");
-          }
-        });
-        // Surlignage de recherche sur les rectangles réels du texte
-        // sélectionnable : exactement sur les caractères trouvés, même
-        // au milieu d'une longue ligne ou après un zoom.
-        if (doc.pdf.recherche) {
-          const rectPage = conteneur.getBoundingClientRect?.();
-          coucheTexte.textDivs.forEach((span, index) => {
-            const texte = coucheTexte.textContentItemsStr[index] ?? "";
-            const debut = texte.toLocaleLowerCase("fr")
-              .indexOf(doc.pdf.recherche);
-            if (debut < 0) return;
-            const poser = (gauche, haut, largeur, hauteur) => {
-              const marque = document.createElement("div");
-              marque.className = "surlignage-recherche";
-              marque.style.left = `${gauche}px`;
-              marque.style.top = `${haut}px`;
-              marque.style.width = `${Math.max(4, largeur)}px`;
-              marque.style.height = `${hauteur}px`;
-              coucheRecherche.append(marque);
-            };
-            const noeud = span.firstChild;
-            if (noeud && rectPage && typeof document.createRange === "function") {
-              const plage = document.createRange();
-              plage.setStart(noeud, debut);
-              plage.setEnd(noeud, debut + doc.pdf.recherche.length);
-              for (const rect of plage.getClientRects()) {
-                poser(rect.left - rectPage.left, rect.top - rectPage.top,
-                  rect.width, rect.height);
-              }
-            } else {
-              // Repli géométrique (DOM sans Range) : boîte de l'item.
-              const item = contenu.items.filter((i) => i.str !== undefined)[index];
-              if (!item?.str) return;
-              const [x, y] = viewport.convertToViewportPoint(
-                item.transform[4], item.transform[5]);
-              const taille = Math.hypot(item.transform[2], item.transform[3])
-                * echelle;
-              poser(x, y - taille * 0.85,
-                Math.max(10, item.width * echelle), taille);
-            }
-          });
-        }
-      } catch (erreur) {
-        conteneur.textContent = `Page ${numero} illisible : ${normaliserErreur(erreur).message}`;
-      }
-    };
-    if (mode !== "continu" || numero === page || typeof IntersectionObserver === "undefined") {
-      await rendre();
-    } else {
-      const observateur = new IntersectionObserver((entrees) => {
-        if (entrees.some((e) => e.isIntersecting)) {
-          observateur.disconnect();
-          rendre();
-        }
-      }, { rootMargin: "600px" });
-      observateur.observe(conteneur);
+    if (numero === page) conteneurCourant = conteneur;
+  }
+  observerPagesPdf();
+  // Première page d'abord, prioritaire ; les suivantes paresseuses à
+  // l'approche. On n'attend que le canvas de la page courante.
+  if (conteneurCourant) {
+    await demanderRenduPdf(conteneurCourant, page, { prioritaire: true });
+  }
+  if (mode !== "continu" || typeof IntersectionObserver === "undefined") {
+    for (const conteneur of zone.children) {
+      const numero = Number(conteneur.dataset.page);
+      if (numero !== page) demanderRenduPdf(conteneur, numero).catch(signaler);
     }
   }
   sauverPositionPdf();
@@ -1394,17 +1546,73 @@ async function zoomerPdf(nouveauZoom, centreX = null, centreY = null) {
   if (!doc?.pdf) return;
   const zone = $("pdf-pages-zone");
   const ancien = doc.pdf.zoom;
-  doc.pdf.zoom = Math.min(4, Math.max(0.4, nouveauZoom));
+  doc.pdf.zoom = bornerZoomPdf(nouveauZoom);
   if (doc.pdf.zoom === ancien) return;
-  const rect = zone.getBoundingClientRect?.() ?? { left: 0, top: 0 };
-  const x = centreX === null ? zone.clientWidth / 2 : centreX - rect.left;
-  const y = centreY === null ? 200 : centreY - rect.top;
   const rapport = doc.pdf.zoom / ancien;
+  const rect = zone.getBoundingClientRect?.() ?? { left: 0, top: 0 };
+  const x = centreX === null ? (zone.clientWidth || 390) / 2 : centreX - rect.left;
+  const y = centreY === null ? 200 : centreY - rect.top;
   const cibleX = (zone.scrollLeft + x) * rapport - x;
   const cibleY = (zone.scrollTop + y) * rapport - y;
-  await afficherPdf();
+  // Jamais de page blanche : l'ancien rendu reste affiché, étiré
+  // proprement à la nouvelle taille, pendant que le rendu net se fait
+  // en arrière-plan et échange le canvas quand il est prêt. Les rendus
+  // de l'ancien zoom sont annulés.
+  doc.pdf.generation++;
+  doc.pdf.fileRendu = [];
+  for (const conteneur of zone.children) {
+    conteneur._tacheRendu?.cancel?.();
+    const largeur = Number(conteneur.dataset.largeurCss || 0) * rapport;
+    const hauteur = Number(conteneur.dataset.hauteurCss
+      || (Number(conteneur.dataset.largeurCss || 0)
+        * (doc.pdf.ratioPage ?? Math.SQRT2))) * rapport;
+    if (largeur > 0) {
+      conteneur.style.width = `${Math.round(largeur)}px`;
+      conteneur.style.height = `${Math.round(hauteur)}px`;
+      conteneur.dataset.largeurCss = String(Math.round(largeur));
+      conteneur.dataset.hauteurCss = String(Math.round(hauteur));
+      const canvas = conteneur.children.find((e) => e.balise === "canvas"
+        || e.tagName === "CANVAS");
+      if (canvas) {
+        canvas.style.width = `${Math.round(largeur)}px`;
+        canvas.style.height = `${Math.round(hauteur)}px`;
+      }
+      // Couche texte en % : elle suit l'étirement, seul le facteur change.
+      const couche = conteneur.children.find((e) =>
+        e.classList?.contains("couche-texte"));
+      const facteurTexte = Number(
+        couche?.style.getPropertyValue?.("--total-scale-factor"));
+      if (couche && facteurTexte > 0) {
+        couche.style.setProperty("--total-scale-factor",
+          String(facteurTexte * rapport));
+      }
+      const coucheRecherche = conteneur.children.find((e) =>
+        e.classList?.contains("couche-recherche"));
+      if (coucheRecherche?.children.length) {
+        coucheRecherche.style.transformOrigin = "0 0";
+        coucheRecherche.style.transform = `scale(${rapport})`;
+      }
+    }
+  }
   zone.scrollLeft = Math.max(0, cibleX);
   zone.scrollTop = Math.max(0, cibleY);
+  sauverPositionPdf();
+  // Re-rendu net : page courante d'abord, voisines ensuite, le reste
+  // paresseux à l'approche via l'observateur.
+  observerPagesPdf();
+  const conteneurs = [...zone.children];
+  const courant = conteneurs.find((c) =>
+    Number(c.dataset.page) === doc.pdf.page) ?? conteneurs[0];
+  const voisines = conteneurs.filter((c) => c !== courant
+    && Math.abs(Number(c.dataset.page) - doc.pdf.page) <= 1);
+  for (const conteneur of voisines) {
+    demanderRenduPdf(conteneur, Number(conteneur.dataset.page))
+      .catch(signaler);
+  }
+  if (courant) {
+    await demanderRenduPdf(courant, Number(courant.dataset.page),
+      { prioritaire: true });
+  }
 }
 {
   const pointeurs = new Map();
@@ -1429,7 +1637,7 @@ async function zoomerPdf(nouveauZoom, centreX = null, centreY = null) {
     if (pointeurs.size === 2 && distanceDepart > 0) {
       const [a, b] = [...pointeurs.values()];
       const distance = Math.hypot(a[0] - b[0], a[1] - b[1]);
-      const apercu = Math.min(4, Math.max(0.4, zoomDepart * distance / distanceDepart));
+      const apercu = bornerZoomPdf(zoomDepart * distance / distanceDepart);
       // Aperçu fluide pendant le pincé, re-rendu net au relâchement.
       zone.style.transformOrigin = centreDepart
         ? `${centreDepart[0]}px ${centreDepart[1]}px` : "50% 0";
@@ -2153,7 +2361,7 @@ async function ouvrirEpub() {
     livre,
     chapitre: Math.min(Math.max(0, position.chapitre ?? 0),
       Math.max(0, livre.chapitres.length - 1)),
-    zoom: position.zoom ?? 1,
+    zoom: bornerZoomPdf(position.zoom ?? 1),
     theme: position.theme ?? "clair",
   };
   afficherChapitre();
