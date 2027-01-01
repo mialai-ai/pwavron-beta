@@ -7,9 +7,9 @@
 importScripts("../../packages/integrations/partage-sw.js");
 self.PwavronPartageSW.brancherPartageSysteme("editeur-media", ["png", "jpg", "jpeg", "gif", "webp", "avif", "svg", "bmp", "ico", "heic", "heif", "tiff", "tif", "apng", "mp4", "m4v", "webm", "mkv", "mov", "pdf"]);
 
-const CACHE = "pwavron-beta-editeur-media-v15";
+const CACHE = "pwavron-beta-editeur-media-v16";
 const PREFIXE_CACHE = "pwavron-beta-editeur-media-";
-const CACHE_MODULES = "pwavron-beta-convertisseur-modules-v1";
+const CACHE_MODULES = "pwavron-beta-convertisseur-modules-v2";
 const CACHE_ARCHIVES = "pwavron-beta-archives-zip2.31.0-7z1.2.0";
 // Modules complémentaires de moins de 10 Mo : précachés par défaut
 // avec cette application (règle du 2026-12-31), dans les caches
@@ -25,14 +25,14 @@ const MODULES_DEFAUT = [
 const COQUILLE = [
   ".",
   "index.html",
-  "styles.css?v=0.13.7-beta.1",
-  "app.js?v=0.13.7-beta.1",
+  "styles.css?v=0.13.8-beta.1",
+  "app.js?v=0.13.8-beta.1",
   "manifest.webmanifest",
   "assets/logo-editeur-media.png",
   "assets/icon-192.png",
   "assets/icon-512.png",
   "../../packages/core/index.js",
-  "../../packages/core/design.css?v=0.13.7-beta.1",
+  "../../packages/core/design.css?v=0.13.8-beta.1",
   "../../packages/core/menu.js",
   "../../packages/core/service-worker.js",
   "../../packages/storage/index.js",

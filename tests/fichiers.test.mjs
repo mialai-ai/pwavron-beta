@@ -131,7 +131,7 @@ test("gestionnaire : interface, logo, catalogue, aucun débordement", async () =
     lire("apps/gestionnaire-fichiers/manifest.webmanifest"),
     lire("apps/catalogue.json"),
   ]);
-  assert.match(html, /Gestionnaire de fichiers — Pwavron Bêta/);
+  assert.match(html, /<title>Gestionnaire de fichiers[^<]*Pwavron[^<]*<\/title>/);
   assert.match(html, /logo-gestionnaire-fichiers\.png/);
   assert.match(html, /Attention : Code généré par IA/);
   for (const id of ["choisir-dossier", "espace-interne", "corbeille", "nouveau-dossier",

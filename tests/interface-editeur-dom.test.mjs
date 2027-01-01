@@ -251,7 +251,7 @@ test("éditeur de code : ouverture depuis le Gestionnaire, chaque bouton fonctio
   assert.equal($("retour-fichiers").hidden, false);
   // Refonte épurée : socle partagé lié, menu trois points groupé,
   // actions secondaires déplacées, barre principale icônes + vues.
-  assert.match(html, /packages\/core\/design\.css\?v=0\.13\.7-beta\.1/);
+  assert.match(html, /packages\/core\/design\.css\?v=0\.13\.8-beta\.1/);
   const debutMenu = html.indexOf('id="panneau-actions"');
   const finMenu = html.indexOf("</header>");
   assert.ok(debutMenu > 0 && debutMenu < finMenu);

@@ -367,3 +367,13 @@ footer p { margin: 0; }
   line-height: 1.45;
   color: var(--pw-texte-doux);
 }
+
+/* Bloc descriptif statique (référencement) : lu sans JavaScript, retiré
+   au démarrage par le script qui le suit, expérience inchangée. */
+.seo-descriptif {
+  max-width: 44rem;
+  margin: 1rem auto;
+  padding: 1rem;
+  line-height: 1.55;
+}
+.seo-descriptif ul { padding-left: 1.2rem; }

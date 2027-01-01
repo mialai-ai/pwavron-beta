@@ -10,9 +10,21 @@ Site bêta : https://mialai-ai.github.io/pwavron-beta/
 
 > **Attention : Code généré par IA**
 
+## Applications en ligne
+
+- [Portail Pwavron](https://mialai-ai.github.io/pwavron-beta/)
+- [Calculatrice](https://mialai-ai.github.io/pwavron-beta/apps/calculatrice/) : Calculatrice gratuite en ligne : simple au quotidien, scientifique (sin, cos, log, racines) et calcul formel (simplifier, développer, dériver, résoudre) selon les options.
+- [Accordeur et métronome](https://mialai-ai.github.io/pwavron-beta/apps/compagnon-musique/) : Accordeur chromatique au micro, métronome de 30 à 240 BPM avec tap tempo et subdivisions, et diapason sous forme de piano.
+- [Gestionnaire de fichiers](https://mialai-ai.github.io/pwavron-beta/apps/gestionnaire-fichiers/) : Parcourez un vrai dossier de votre appareil depuis le navigateur sous Chrome, gérez vos fichiers, ouvrez et créez des archives ZIP, 7z, TAR et GZIP avec ou sans mot de passe.
+- [Éditeur de code](https://mialai-ai.github.io/pwavron-beta/apps/editeur/) : Éditeur de texte et de code gratuit dans le navigateur : coloration syntaxique, aperçu Markdown, présentations Marp, LaTeX, site HTML local, exécution JavaScript et Python avec matplotlib en local.
+- [Convertisseur](https://mialai-ai.github.io/pwavron-beta/apps/convertisseur/) : Convertissez images, audio, vidéo, documents, données et archives directement dans le navigateur : WebP vers PNG, Opus vers MP3, DOCX, PDF, ZIP vers 7z avec mots de passe.
+- [Lecteur multimédia](https://mialai-ai.github.io/pwavron-beta/apps/lecteur-multimedia/) : Galerie photo, lecteur de musique avec playlists et paroles, et lecteur vidéo avec sous-titres, pour vos fichiers locaux.
+- [Éditeur photo et vidéo](https://mialai-ai.github.io/pwavron-beta/apps/editeur-media/) : Éditeur d'image et de vidéo légère dans le navigateur : plus de 100 filtres, dessin, recadrage au doigt, collage, filigranes, création de GIF, découpage vidéo.
+- [Documents](https://mialai-ai.github.io/pwavron-beta/apps/documents/) : Lisez, annotez et signez des PDF, remplissez des formulaires, éditez des documents DOCX et ODT, des tableurs XLSX et ODS, des présentations et des EPUB, directement dans le navigateur.
+
 ## État actuel
 
-Version bêta `0.13.7-beta.1` : portail catalogue, socle commun et module fichiers/dossiers partagé, avec huit applications :
+Version bêta `0.13.8-beta.1` : portail catalogue, socle commun et module fichiers/dossiers partagé, avec huit applications :
 
 - **Calculatrice** : simple en apparence, scientifique et formelle selon les options. Elle réutilise math.js et Nerdamer, épinglés et hébergés localement.
 - **Accordeur et métronome** : accordeur au micro sur appui explicite, métronome et diapason sous forme de piano.

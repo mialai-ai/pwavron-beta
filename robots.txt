@@ -1,0 +1,4 @@
+# Canal bêta Pwavron : non référencé. Les robots peuvent lire les pages
+# pour voir le noindex et la canonical vers la production.
+User-agent: *
+Allow: /

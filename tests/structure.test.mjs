@@ -5,10 +5,11 @@ import test from "node:test";
 import { CANAL, VERSION, espaceDeNoms } from "../packages/core/index.js";
 import { listerModules } from "../packages/modules/index.js";
 
-test("le canal est la bêta et les données sont cloisonnées", () => {
-  assert.equal(CANAL, "beta");
-  assert.match(VERSION, /beta/);
-  assert.equal(espaceDeNoms("portail"), "pwavron-beta:portail:");
+test("le canal est cohérent et les données sont cloisonnées", () => {
+  assert.ok(["beta", "production"].includes(CANAL));
+  if (CANAL === "beta") assert.match(VERSION, /beta/);
+  else assert.doesNotMatch(VERSION, /beta/);
+  assert.equal(espaceDeNoms("portail"), `pwavron-${CANAL}:portail:`);
 });
 
 test("le catalogue est valide et sans doublon", async () => {
@@ -26,9 +27,10 @@ test("aucun module tiers n'est enregistré pour le moment", () => {
   assert.deepEqual(listerModules(), []);
 });
 
-test("le manifeste annonce le canal bêta", async () => {
+test("le manifeste annonce le canal", async () => {
   const brut = await readFile(new URL("../manifest.webmanifest", import.meta.url), "utf8");
   const manifeste = JSON.parse(brut);
-  assert.match(manifeste.name, /Bêta/);
+  if (CANAL === "beta") assert.match(manifeste.name, /Bêta/);
+  else assert.doesNotMatch(manifeste.name, /Bêta/);
   assert.ok(manifeste.icons.length >= 2);
 });
