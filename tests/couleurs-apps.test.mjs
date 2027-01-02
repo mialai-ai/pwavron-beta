@@ -13,6 +13,7 @@ const APPS = {
   "lecteur-multimedia": "#f97316",    // orange
   "editeur-media": "#177245",         // vert
   documents: "#315fc4",               // bleu
+  horloge: "#5b6470",                 // gris
 };
 
 function luminance(hex) {

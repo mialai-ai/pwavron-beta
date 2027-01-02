@@ -7,21 +7,21 @@
 importScripts("../../packages/integrations/partage-sw.js");
 self.PwavronPartageSW.brancherPartageSysteme("editeur", ["txt", "text", "log", "ini", "cfg", "conf", "env", "gitignore", "ts", "tsx", "jsx", "java", "kt", "kts", "c", "h", "cpp", "cxx", "hpp", "cs", "rs", "go", "php", "rb", "pl", "lua", "r", "swift", "toml", "sql", "md", "markdown", "mdown", "tex", "latex", "sty", "cls", "bib", "py", "pyw", "js", "mjs", "cjs", "html", "htm", "xhtml", "css", "scss", "less", "json", "jsonc", "xml", "svg", "yml", "yaml", "sh", "bash", "zsh", "csv", "tsv"]);
 
-const CACHE = "pwavron-beta-editeur-v28";
+const CACHE = "pwavron-beta-editeur-v29";
 const PREFIXE_CACHE = "pwavron-beta-editeur-";
 const CACHE_PYTHON = "pwavron-beta-python-314.0.8";
 const COQUILLE = [
   ".",
   "index.html",
-  "styles.css?v=0.13.10-beta.1",
-  "app.js?v=0.13.10-beta.1",
-  "python-worker.js?v=0.13.10-beta.1",
+  "styles.css?v=0.13.11-beta.1",
+  "app.js?v=0.13.11-beta.1",
+  "python-worker.js?v=0.13.11-beta.1",
   "manifest.webmanifest",
   "assets/logo-editeur.png",
   "assets/icon-192.png",
   "assets/icon-512.png",
   "../../packages/core/index.js",
-  "../../packages/core/design.css?v=0.13.10-beta.1",
+  "../../packages/core/design.css?v=0.13.11-beta.1",
   "../../packages/core/menu.js",
   "../../packages/core/service-worker.js",
   "../../packages/storage/index.js",
@@ -30,6 +30,7 @@ const COQUILLE = [
   "../../packages/integrations/ouverture-systeme.js",
   "../../packages/editeur/types.js",
   "../../packages/editeur/apercu.js",
+  "../../packages/editeur/table-matieres.js",
   "../../packages/editeur/execution.js",
   "../../packages/python/index.js",
   "../../packages/site-local/index.js",

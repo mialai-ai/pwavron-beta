@@ -32,6 +32,7 @@ import {
   texteDepuisFragmentsPdf, typeDocument,
 } from "../../packages/documents/index.js";
 import * as Pdf from "../../packages/documents/pdf.js";
+import { extraireTitresMarkdown } from "../../packages/editeur/table-matieres.js";
 
 const $ = (id) => document.getElementById(id);
 const stockage = creerStockage("documents");
@@ -76,6 +77,7 @@ let vue = stockage.lire("vue", "grille");
 let favoris = new Set(stockage.lire("favoris", []));
 let recents = stockage.lire("recents", []);
 let positions = stockage.lire("positions", {});
+let tocMdActive = stockage.lire("toc-md", false);
 let demandeRetour = null;
 // État du service worker, donc du partage système et du hors-ligne :
 // affiché dans l'aide, jamais en barre permanente (bug 405 du
@@ -343,7 +345,7 @@ $("aide-bouton").addEventListener("click", () => {
         "etapes": [
           "Touche le bouton dossier en haut et choisis où sont tes documents, ou importe un fichier.",
           "Touche un document pour l'ouvrir. Pour un PDF : pince pour zoomer, double touche aussi, et les flèches changent de page.",
-          "La loupe cherche un mot dans le document, le sommaire saute directement au bon chapitre."
+          "La loupe cherche un mot dans le document, le sommaire saute directement au bon chapitre. Pour un fichier Markdown, active « Table des matières Markdown » dans le menu trois points : touche un titre pour y aller."
         ]
       },
       {
@@ -793,6 +795,7 @@ function montrerVue(type) {
 async function fermerDocument() {
   if (!await confirmerFermeture()) return;
   doc = null;
+  $("toc-md").hidden = true;
   $("lecteur").hidden = true;
   $("bibliotheque").hidden = false;
   $("barre-bibliotheque").hidden = false;
@@ -2067,12 +2070,69 @@ $("pdf-outils").addEventListener("click", async () => {
 
 // ---------- Texte riche ----------
 
+// ---------- Table des matières Markdown (option) ----------
+function estMarkdown() { return ["md", "markdown", "mdown"].includes(doc?.ext ?? ""); }
+function majTableMatieres() {
+  const panneau = $("toc-md");
+  if (!tocMdActive || !estMarkdown() || doc?.type !== "texte-riche") {
+    panneau.hidden = true; panneau.replaceChildren(); return;
+  }
+  // Titres depuis le texte Markdown source quand on l'a, sinon depuis
+  // les titres rendus dans la zone riche, mis à jour en direct.
+  const zone = $("riche-zone");
+  const rendus = [...zone.querySelectorAll("h1,h2,h3,h4,h5,h6")];
+  // Niveaux et libellés depuis le Markdown source (module partagé),
+  // correspondance par ordre avec les titres rendus cliquables.
+  let titres = [];
+  try { titres = extraireTitresMarkdown(new TextDecoder().decode(doc.octets)); }
+  catch { titres = []; }
+  if (titres.length !== rendus.length) {
+    titres = rendus.map((t) => ({
+      niveau: Number(t.tagName?.slice(1) ?? 1), texte: t.textContent.trim(),
+    }));
+  }
+  panneau.replaceChildren();
+  if (!titres.length) {
+    const vide = document.createElement("p");
+    vide.className = "toc-vide";
+    vide.textContent = "Aucun titre dans ce fichier Markdown.";
+    panneau.append(vide);
+  }
+  titres.forEach((entree, index) => {
+    const titre = rendus[index];
+    if (!titre) return;
+    if (!titre.id) titre.id = `titre-md-${index}`;
+    const bouton = document.createElement("button");
+    bouton.type = "button";
+    bouton.className = `toc-niveau-${entree.niveau}`;
+    bouton.textContent = entree.texte;
+    bouton.dataset.titreMd = titre.id;
+    bouton.addEventListener("click", () => {
+      titre.scrollIntoView?.({ behavior: "smooth", block: "start" });
+      titre.setAttribute?.("tabindex", "-1");
+      titre.focus?.({ preventScroll: true });
+      statut(`Titre : ${titre.textContent.trim()}`);
+    });
+    panneau.append(bouton);
+  });
+  panneau.hidden = false;
+}
+$("toc-md-option").checked = tocMdActive;
+$("toc-md-option").addEventListener("change", () => {
+  tocMdActive = $("toc-md-option").checked;
+  stockage.ecrire("toc-md", tocMdActive);
+  majTableMatieres();
+  statut(tocMdActive ? "Table des matières Markdown affichée."
+    : "Table des matières Markdown masquée.");
+});
+
 async function ouvrirRiche() {
   const libs = await moteurDonnees();
   const blocs = lireTexteRiche(doc.octets, doc.ext, libs.fflate);
   doc.riche = { blocs };
   $("riche-zone").innerHTML = blocsVersHtml(blocs);
   adapterBarreRiche();
+  majTableMatieres();
 }
 // Ne proposer que les outils dont la mise en forme survit à
 // l'enregistrement puis à la réouverture dans ce format (bug du
@@ -2101,7 +2161,7 @@ function commandeRiche(commande, valeur = null) {
   document.execCommand?.(commande, false, valeur);
   marquerModifie();
 }
-$("riche-zone").addEventListener("input", marquerModifie);
+$("riche-zone").addEventListener("input", () => { marquerModifie(); majTableMatieres(); });
 // Dans un .txt, coller en texte brut : la mise en forme collée ne
 // survivrait pas à l'enregistrement, autant ne pas la promettre.
 $("riche-zone").addEventListener("paste", (evenement) => {

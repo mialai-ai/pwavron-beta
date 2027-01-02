@@ -11,10 +11,10 @@
     {
       "categorie": "UtilitiesApplication",
       "chemin": "",
-      "description": "Suite d'applications gratuites et open source qui fonctionnent dans le navigateur, hors connexion, sans compte, sans publicité et sans envoi de vos fichiers : calculatrice, convertisseur, lecteur multimédia, documents PDF et Office, éditeur de code, retouche photo et vidéo, gestionnaire de fichiers, accordeur et métronome.",
+      "description": "Suite d'applications gratuites et open source qui fonctionnent dans le navigateur, hors connexion, sans compte, sans publicité et sans envoi de vos fichiers : calculatrice, convertisseur, lecteur multimédia, documents PDF et Office, éditeur de code, retouche photo et vidéo, gestionnaire de fichiers, accordeur et métronome, horloge mondiale.",
       "fichier": "index.html",
       "fonctions": [
-        "Huit applications installables une par une",
+        "Neuf applications installables une par une",
         "Fonctionne hors connexion après la première visite",
         "Aucun compte, aucune publicité, aucun serveur",
         "Données locales, aucun fichier envoyé",
@@ -153,6 +153,22 @@
       "image": "apps/documents/assets/icon-512.png",
       "nom": "Documents Pwavron",
       "titre": "Lecteur PDF et Office en ligne, annoter et signer — Pwavron"
+    },
+    {
+      "categorie": "UtilitiesApplication",
+      "chemin": "apps/horloge/",
+      "description": "Horloge mondiale avec fuseaux horaires, alarmes locales, chronomètre avec tours, minuteur et compte à rebours. Gratuit, hors connexion, sans compte ni publicité.",
+      "fichier": "apps/horloge/index.html",
+      "fonctions": [
+        "Horloge mondiale et fuseaux horaires",
+        "Alarmes locales avec jours de répétition",
+        "Chronomètre et tours",
+        "Minuteur et compte à rebours",
+        "Formats 12 et 24 heures, plein écran, hors connexion"
+      ],
+      "image": "apps/horloge/assets/icon-512.png",
+      "nom": "Horloge Pwavron",
+      "titre": "Horloge mondiale, alarmes, chronomètre et minuteur gratuits — Pwavron"
     }
   ],
   "production": {

@@ -8,8 +8,8 @@
   <title>Éditeur photo et vidéo — Pwavron Bêta</title>
   <link rel="icon" type="image/png" href="assets/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=0.13.10-beta.1">
-  <link rel="stylesheet" href="../../packages/core/design.css?v=0.13.10-beta.1">
+  <link rel="stylesheet" href="styles.css?v=0.13.11-beta.1">
+  <link rel="stylesheet" href="../../packages/core/design.css?v=0.13.11-beta.1">
   <script>addEventListener("beforeinstallprompt",(e)=>{e.preventDefault();window.__pwavronInviteInstallation=e;});</script>
 <!-- seo:debut, généré par tools/promouvoir.mjs, ne pas éditer à la main -->
   <meta name="robots" content="noindex, follow">
@@ -93,6 +93,10 @@
     <p class="doux" id="outil-description"></p>
     <div id="outil-reglages" class="reglages"></div>
     <div id="outil-resultat" class="resultat" hidden></div>
+    <div id="compresseur-apercu" hidden>
+      <p class="doux" id="compresseur-comparaison" aria-live="polite"></p>
+      <video id="video-apres" controls playsinline preload="metadata" aria-label="Aperçu de la vidéo compressée"></video>
+    </div>
     <div class="dialogue-boutons">
       <button type="button" id="outil-annuler">Annuler</button>
       <button type="button" id="outil-appliquer" class="principal">Appliquer</button>
@@ -149,10 +153,10 @@
 <p>Éditeur d'image et de vidéo légère dans le navigateur : plus de 100 filtres, dessin, recadrage au doigt, collage, filigranes, création de GIF, découpage vidéo. Gratuit, local, hors connexion, sans compte.</p>
 <ul><li>Plus de 100 filtres combinables, réglages en curseurs</li><li>Dessin, texte, stickers, formes, flou de confidentialité</li><li>Recadrage aux poignées, taille en pourcentage</li><li>GIF, WebP animé et APNG</li><li>Vidéo : découper, recadrer, vitesse, audio, sous-titres</li><li>Traitement par lots, tout en local</li></ul>
 <p>Gratuit, open source, sans compte, sans publicité, sans serveur : vos fichiers restent sur votre appareil et l'application fonctionne hors connexion après la première visite.</p>
-<nav aria-label="Autres applications Pwavron"><ul><li><a href="../.././">Pwavron</a></li><li><a href="../../apps/calculatrice/">Calculatrice Pwavron</a></li><li><a href="../../apps/compagnon-musique/">Accordeur et métronome Pwavron</a></li><li><a href="../../apps/gestionnaire-fichiers/">Gestionnaire de fichiers Pwavron</a></li><li><a href="../../apps/editeur/">Éditeur de code Pwavron</a></li><li><a href="../../apps/convertisseur/">Convertisseur Pwavron</a></li><li><a href="../../apps/lecteur-multimedia/">Lecteur multimédia Pwavron</a></li><li><a href="../../apps/documents/">Documents Pwavron</a></li></ul></nav>
+<nav aria-label="Autres applications Pwavron"><ul><li><a href="../.././">Pwavron</a></li><li><a href="../../apps/calculatrice/">Calculatrice Pwavron</a></li><li><a href="../../apps/compagnon-musique/">Accordeur et métronome Pwavron</a></li><li><a href="../../apps/gestionnaire-fichiers/">Gestionnaire de fichiers Pwavron</a></li><li><a href="../../apps/editeur/">Éditeur de code Pwavron</a></li><li><a href="../../apps/convertisseur/">Convertisseur Pwavron</a></li><li><a href="../../apps/lecteur-multimedia/">Lecteur multimédia Pwavron</a></li><li><a href="../../apps/documents/">Documents Pwavron</a></li><li><a href="../../apps/horloge/">Horloge Pwavron</a></li></ul></nav>
 </section>
 <script>document.getElementById("descriptif-statique")?.remove();</script>
 <!-- descriptif:fin -->
-  <script type="module" src="app.js?v=0.13.10-beta.1"></script>
+  <script type="module" src="app.js?v=0.13.11-beta.1"></script>
 </body>
 </html>

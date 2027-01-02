@@ -52,8 +52,10 @@ class ElementSimule {
     this.classList.classes = new Set(String(valeur).split(/\s+/).filter(Boolean));
   }
   get textContent() {
-    return this.children.length
-      ? this.children.map((e) => e.textContent).join(" ") : this._texte;
+    // _texte garde tout le HTML aplati, les enfants (titres, champs)
+    // s'ajoutent : sans cela un EPUB avec titre perdait son corps.
+    return [this._texte, ...this.children.map((e) => e.textContent)]
+      .filter(Boolean).join(" ");
   }
   set textContent(valeur) { this._texte = String(valeur); this.children = []; }
   set innerHTML(valeur) {
@@ -61,12 +63,14 @@ class ElementSimule {
     this._texte = this._html.replace(/<[^>]+>/g, " ");
     this.children = [];
     // Champs de formulaire du dialogue : recréés pour être remplissables.
-    for (const [, balise, attrs] of this._html.matchAll(/<(input|select)([^>]*)>/g)) {
+    for (const [, balise, attrs, contenu] of this._html.matchAll(
+      /<(input|select|h[1-6])([^>]*)>(?:([^<]*)<\/\1>)?/g)) {
       const champ = new ElementSimule(balise);
       champ.dataset.champ = attrs.match(/data-champ="(\d+)"/)?.[1] ?? "";
       champ.type = attrs.match(/type="([^"]+)"/)?.[1] ?? "text";
       champ.value = attrs.match(/value="([^"]*)"/)?.[1] ?? "";
       champ.checked = /\bchecked\b/.test(attrs);
+      if (contenu) champ._texte = contenu;
       champ.parent = this;
       this.children.push(champ);
     }
@@ -364,7 +368,7 @@ test("documents : chaque bouton principal fonctionne, vrais fichiers", async () 
 
   await import(new URL("../apps/documents/app.js?dom-simule=1", import.meta.url));
   await attendre();
-  assert.match($("version").textContent, /0\.13\.10-beta\.1/);
+  assert.match($("version").textContent, /0\.13\.11-beta\.1/);
 
   const boutonTexte = (zone, texte) =>
     zone.descendants().find((e) => e.balise === "button" && e.textContent.trim() === texte);
@@ -651,6 +655,21 @@ test("documents : chaque bouton principal fonctionne, vrais fichiers", async () 
   assert.match(mdRelu, /- Point/);
   assert.equal($("riche-gras").hidden, false, "outils revenus en .md");
   assert.equal($("riche-note-format").hidden, true);
+  // Table des matières Markdown : option, titres cliquables, désactivation.
+  assert.equal($("toc-md").hidden, true, "TOC masquée par défaut");
+  $("toc-md-option").checked = true;
+  $("toc-md-option").emettre("change");
+  await attendre(10);
+  assert.equal($("toc-md").hidden, false, "TOC affichée après activation");
+  const boutonTitre = $("toc-md").descendants()
+    .find((e) => e.balise === "button" && e.textContent.includes("Section"));
+  assert.ok(boutonTitre, "titre Section dans la TOC");
+  boutonTitre.click(); await attendre(10);
+  assert.match($("statut").textContent, /Titre : Section/);
+  $("toc-md-option").checked = false;
+  $("toc-md-option").emettre("change");
+  await attendre(10);
+  assert.equal($("toc-md").hidden, true, "TOC masquée après désactivation");
 
 
   // Tableur XLSX : formule recalculée, édition, tri, filtre, feuille.

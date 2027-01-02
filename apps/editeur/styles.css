@@ -180,3 +180,14 @@ input[type="range"],input[type="checkbox"],input[type="radio"]{accent-color:var(
 ::selection{background:var(--accent);color:var(--sur-accent)}
 #executer{background:var(--accent);color:var(--sur-accent);border-color:var(--accent)}
 @media (prefers-color-scheme: light){html:root{--accent-2:#6d28d9;--pw-accent-2:#6d28d9}}
+
+#zone-edition{display:flex;flex-direction:column}
+#zone-edition #editeur,#zone-edition #editeur-texte{flex:1 1 auto;min-height:0}
+.toc-md{flex:0 1 auto;max-height:32dvh;overflow:auto;border:1px solid rgba(127,127,160,.45);border-radius:12px;padding:6px;margin:0 0 8px}
+.toc-md button{display:block;width:100%;text-align:left;background:none;border:0;padding:6px 8px;border-radius:8px;color:inherit;font:inherit;cursor:pointer}
+.toc-md button:hover,.toc-md button:focus-visible{background:rgba(127,127,160,.2)}
+.toc-md .toc-niveau-1{font-weight:700}
+.toc-md .toc-niveau-2{padding-left:20px}
+.toc-md .toc-niveau-3{padding-left:34px}
+.toc-md .toc-niveau-4,.toc-md .toc-niveau-5,.toc-md .toc-niveau-6{padding-left:46px;font-size:.92em}
+.toc-md .toc-vide{padding:6px 8px;opacity:.75}

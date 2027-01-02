@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#5b6470">
+  <meta name="description" content="Horloge Pwavron bêta : horloge mondiale, alarmes, chronomètre, minuteur et compte à rebours, hors connexion, sans compte.">
+  <title>Horloge — Pwavron Bêta</title>
+  <link rel="icon" type="image/png" href="assets/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css?v=0.13.11-beta.1">
+  <link rel="stylesheet" href="../../packages/core/design.css?v=0.13.11-beta.1">
+  <script>addEventListener("beforeinstallprompt",(e)=>{e.preventDefault();window.__pwavronInviteInstallation=e;});</script>
+<!-- seo:debut, généré par tools/promouvoir.mjs, ne pas éditer à la main -->
+  <meta name="robots" content="noindex, follow">
+  <link rel="canonical" href="https://mialai-ai.github.io/pwavron/apps/horloge/">
+  <!-- seo:fin -->
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="ligne-titre">
+        <a class="retour" href="../../index.html" aria-label="Retour au portail" title="Retour au portail">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m0 0 6-6m-6 6 6 6"/></svg>
+        </a>
+        <img class="logo-app" src="assets/logo-horloge.png" alt="Logo Horloge, poivron gris reconnaissable, cadran blanc à aiguilles, tige verte et orbite cyan-violet">
+        <div class="titre">
+          <h1>Horloge <span class="badge">Bêta</span></h1>
+          <p class="version" id="version"></p>
+        </div>
+        <button type="button" class="bouton-icone" id="plein-ecran" aria-label="Plein écran" title="Plein écran" data-description="Affiche l'horloge en plein écran, touche à nouveau pour sortir.">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg>
+        </button>
+        <button type="button" class="menu-plus-bouton" id="menu-plus-bouton" data-menu-plus="menu-plus-horloge" aria-haspopup="menu" aria-expanded="false" aria-label="Plus d'options" title="Plus d'options">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.7" fill="currentColor" stroke="none"/></svg>
+        </button>
+      </div>
+      <nav class="onglets" role="tablist" aria-label="Horloge, alarmes, chronomètre, minuteur et compte à rebours">
+        <button type="button" role="tab" id="onglet-horloge" aria-selected="true" aria-controls="panneau-horloge">Horloge</button>
+        <button type="button" role="tab" id="onglet-alarmes" aria-selected="false" aria-controls="panneau-alarmes">Alarmes</button>
+        <button type="button" role="tab" id="onglet-chrono" aria-selected="false" aria-controls="panneau-chrono">Chrono</button>
+        <button type="button" role="tab" id="onglet-minuteur" aria-selected="false" aria-controls="panneau-minuteur">Minuteur</button>
+        <button type="button" role="tab" id="onglet-rebours" aria-selected="false" aria-controls="panneau-rebours">Rebours</button>
+      </nav>
+      <p class="statut" id="statut" role="status"></p>
+    </header>
+
+    <div class="menu-plus" id="menu-plus-horloge" role="menu" aria-label="Plus d'options" hidden>
+      <p class="menu-groupe">Affichage</p>
+      <label><span>Format</span><select id="reglage-format" aria-label="Format 12 ou 24 heures">
+        <option value="24">24 h</option><option value="12">12 h</option>
+      </select></label>
+      <label><span>Secondes</span><input type="checkbox" id="reglage-secondes" aria-label="Afficher les secondes"></label>
+      <label><span>Thème</span><select id="reglage-theme" aria-label="Thème clair, sombre ou système">
+        <option value="systeme">Système</option><option value="clair">Clair</option><option value="sombre">Sombre</option>
+      </select></label>
+      <p class="menu-groupe">Application</p>
+      <button type="button" id="aide-bouton"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5A2.5 2.5 0 1 1 12 12v1M12 17h.01"/></svg><span>Aide</span></button>
+      <button type="button" id="credits-bouton"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>Crédits et licences</span></button>
+    </div>
+
+    <main>
+      <section id="panneau-horloge" role="tabpanel" aria-labelledby="onglet-horloge">
+        <div class="cadran-zone">
+          <svg id="cadran" viewBox="0 0 200 200" role="img" aria-label="Horloge analogique">
+            <circle cx="100" cy="100" r="94" class="cadran-fond"/>
+            <g id="graduations"></g>
+            <line id="aiguille-heures" x1="100" y1="100" x2="100" y2="55" class="aiguille heures"/>
+            <line id="aiguille-minutes" x1="100" y1="100" x2="100" y2="32" class="aiguille minutes"/>
+            <line id="aiguille-secondes" x1="100" y1="112" x2="100" y2="26" class="aiguille secondes"/>
+            <circle cx="100" cy="100" r="5" class="centre"/>
+          </svg>
+          <p class="heure-digitale" id="heure-locale">--:--:--</p>
+          <p class="date-locale" id="date-locale"></p>
+        </div>
+        <div class="ajout-fuseau">
+          <label class="sr" for="fuseau-select">Ajouter un fuseau horaire</label>
+          <select id="fuseau-select"></select>
+          <button type="button" id="fuseau-ajouter" title="Ajouter ce fuseau" aria-label="Ajouter ce fuseau" data-description="Ajoute la ville choisie à l'horloge mondiale.">Ajouter</button>
+        </div>
+        <ul class="liste" id="liste-mondiale" aria-label="Horloge mondiale"></ul>
+      </section>
+
+      <section id="panneau-alarmes" role="tabpanel" aria-labelledby="onglet-alarmes" hidden>
+        <form class="formulaire" id="alarme-form">
+          <label>Heure <input type="time" id="alarme-heure" value="07:30" required></label>
+          <label>Nom <input type="text" id="alarme-nom" placeholder="Réveil" maxlength="40"></label>
+          <fieldset class="jours"><legend>Jours (aucun = une fois)</legend>
+            <label><input type="checkbox" data-jour="1">L</label>
+            <label><input type="checkbox" data-jour="2">M</label>
+            <label><input type="checkbox" data-jour="3">M</label>
+            <label><input type="checkbox" data-jour="4">J</label>
+            <label><input type="checkbox" data-jour="5">V</label>
+            <label><input type="checkbox" data-jour="6">S</label>
+            <label><input type="checkbox" data-jour="0">D</label>
+          </fieldset>
+          <button type="submit" class="principal" id="alarme-ajouter">Ajouter l'alarme</button>
+        </form>
+        <button type="button" id="notifications-bouton">Autoriser les notifications</button>
+        <p class="note">Limite honnête : une alarme sonne si l'application est ouverte ou en arrière-plan récent. Application fermée, le navigateur ne garantit pas le réveil : garde l'alarme du téléphone pour l'important.</p>
+        <ul class="liste" id="liste-alarmes" aria-label="Alarmes"></ul>
+      </section>
+
+      <section id="panneau-chrono" role="tabpanel" aria-labelledby="onglet-chrono" hidden>
+        <p class="grand-affichage" id="chrono-affichage">00:00.00</p>
+        <div class="rangee-boutons">
+          <button type="button" class="principal" id="chrono-demarrer">Démarrer</button>
+          <button type="button" id="chrono-tour">Tour</button>
+          <button type="button" id="chrono-reinitialiser">Réinitialiser</button>
+        </div>
+        <ol class="liste" id="liste-tours" aria-label="Tours du chronomètre"></ol>
+      </section>
+
+      <section id="panneau-minuteur" role="tabpanel" aria-labelledby="onglet-minuteur" hidden>
+        <p class="grand-affichage" id="minuteur-affichage">05:00</p>
+        <div class="pastilles" aria-label="Durées rapides">
+          <button type="button" data-minuteur="60">1 min</button>
+          <button type="button" data-minuteur="300">5 min</button>
+          <button type="button" data-minuteur="600">10 min</button>
+          <button type="button" data-minuteur="1800">30 min</button>
+          <button type="button" data-minuteur="3600">1 h</button>
+        </div>
+        <div class="formulaire ligne">
+          <label>h <input type="number" id="minuteur-h" min="0" max="99" value="0"></label>
+          <label>min <input type="number" id="minuteur-m" min="0" max="59" value="5"></label>
+          <label>s <input type="number" id="minuteur-s" min="0" max="59" value="0"></label>
+        </div>
+        <div class="rangee-boutons">
+          <button type="button" class="principal" id="minuteur-demarrer">Démarrer</button>
+          <button type="button" id="minuteur-reinitialiser">Réinitialiser</button>
+        </div>
+      </section>
+
+      <section id="panneau-rebours" role="tabpanel" aria-labelledby="onglet-rebours" hidden>
+        <p class="grand-affichage" id="rebours-affichage">--:--:--</p>
+        <p class="date-locale" id="rebours-cible"></p>
+        <form class="formulaire" id="rebours-form">
+          <label>Nom <input type="text" id="rebours-nom" placeholder="Événement" maxlength="40"></label>
+          <label>Date et heure <input type="datetime-local" id="rebours-date" required></label>
+          <button type="submit" class="principal" id="rebours-definir">Lancer le compte à rebours</button>
+        </form>
+        <button type="button" id="rebours-effacer">Effacer</button>
+      </section>
+    </main>
+
+    <section class="panneau" id="panneau-credits" hidden aria-label="Crédits et licences">
+      <h2>Crédits et licences</h2>
+      <p id="credits-texte"></p>
+      <button type="button" id="credits-fermer">Fermer</button>
+    </section>
+
+    <footer><p>Attention : Code généré par IA · sans pub, sans compte, sans serveur</p></footer>
+  </div>
+  <!-- descriptif:debut, généré par tools/promouvoir.mjs -->
+<section class="seo-descriptif" id="descriptif-statique" aria-label="Présentation">
+<h2>Horloge Pwavron</h2>
+<p>Horloge mondiale avec fuseaux horaires, alarmes locales, chronomètre avec tours, minuteur et compte à rebours. Gratuit, hors connexion, sans compte ni publicité.</p>
+<ul><li>Horloge mondiale et fuseaux horaires</li><li>Alarmes locales avec jours de répétition</li><li>Chronomètre et tours</li><li>Minuteur et compte à rebours</li><li>Formats 12 et 24 heures, plein écran, hors connexion</li></ul>
+<p>Gratuit, open source, sans compte, sans publicité, sans serveur : vos fichiers restent sur votre appareil et l'application fonctionne hors connexion après la première visite.</p>
+<nav aria-label="Autres applications Pwavron"><ul><li><a href="../.././">Pwavron</a></li><li><a href="../../apps/calculatrice/">Calculatrice Pwavron</a></li><li><a href="../../apps/compagnon-musique/">Accordeur et métronome Pwavron</a></li><li><a href="../../apps/gestionnaire-fichiers/">Gestionnaire de fichiers Pwavron</a></li><li><a href="../../apps/editeur/">Éditeur de code Pwavron</a></li><li><a href="../../apps/convertisseur/">Convertisseur Pwavron</a></li><li><a href="../../apps/lecteur-multimedia/">Lecteur multimédia Pwavron</a></li><li><a href="../../apps/editeur-media/">Éditeur photo et vidéo Pwavron</a></li><li><a href="../../apps/documents/">Documents Pwavron</a></li></ul></nav>
+</section>
+<script>document.getElementById("descriptif-statique")?.remove();</script>
+<!-- descriptif:fin -->
+  <script type="module" src="app.js?v=0.13.11-beta.1"></script>
+</body>
+</html>

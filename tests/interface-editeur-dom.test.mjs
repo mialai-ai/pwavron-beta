@@ -251,7 +251,7 @@ test("éditeur de code : ouverture depuis le Gestionnaire, chaque bouton fonctio
   assert.equal($("retour-fichiers").hidden, false);
   // Refonte épurée : socle partagé lié, menu trois points groupé,
   // actions secondaires déplacées, barre principale icônes + vues.
-  assert.match(html, /packages\/core\/design\.css\?v=0\.13\.10-beta\.1/);
+  assert.match(html, /packages\/core\/design\.css\?v=0\.13\.11-beta\.1/);
   const debutMenu = html.indexOf('id="panneau-actions"');
   const finMenu = html.indexOf("</header>");
   assert.ok(debutMenu > 0 && debutMenu < finMenu);
@@ -333,6 +333,28 @@ test("éditeur de code : ouverture depuis le Gestionnaire, chaque bouton fonctio
   assert.equal($("presenter").hidden, true);
   $("vue-edition").click();
   await attendre();
+
+  // Table des matières Markdown : option, clic vers le titre, direct.
+  assert.equal($("toc-md").hidden, true, "TOC masquée par défaut");
+  $("editeur-texte").value = "# Note modifiée\n\n## Section\n\nTexte\n";
+  $("editeur-texte").input(); await attendre();
+  $("reglage-toc-md").checked = true;
+  $("reglage-toc-md").emettre?.("change") ?? $("reglage-toc-md").change?.();
+  await attendre();
+  assert.equal($("toc-md").hidden, false, "TOC affichée après activation");
+  const boutonSection = $("toc-md").descendants()
+    .find((e) => e.balise === "button" && e.textContent.includes("Section"));
+  assert.ok(boutonSection, "titre Section dans la TOC");
+  boutonSection.click(); await attendre();
+  assert.match($("statut").textContent, /Titre ligne 3/);
+  $("editeur-texte").value += "\n## Ajout direct\n";
+  $("editeur-texte").input(); await attendre();
+  assert.ok($("toc-md").descendants()
+    .some((e) => e.textContent.includes("Ajout direct")), "TOC mise à jour en direct");
+  $("reglage-toc-md").checked = false;
+  $("reglage-toc-md").emettre?.("change") ?? $("reglage-toc-md").change?.();
+  await attendre();
+  assert.equal($("toc-md").hidden, true, "TOC masquée après désactivation");
 
   // Rechercher dans le repli texte, via le menu trois points.
   $("menu-actions").click();

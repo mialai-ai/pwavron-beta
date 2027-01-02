@@ -2,83 +2,83 @@
   "applications": [
     {
       "compatibilite": "universelle",
+      "couleur": "#8a5a2b",
       "description": "Simple en apparence, scientifique et formelle selon les options.",
-      "id": "calculatrice",
-      "nom": "Calculatrice",
-      "statut": "disponible",
-      "lien": "apps/calculatrice/",
       "icone": "apps/calculatrice/assets/logo-calculatrice.png",
-      "couleur": "#8a5a2b"
+      "id": "calculatrice",
+      "lien": "apps/calculatrice/",
+      "nom": "Calculatrice",
+      "statut": "disponible"
     },
     {
       "compatibilite": "universelle",
+      "couleur": "#17171c",
       "description": "Accordeur, métronome et diapason piano.",
-      "id": "compagnon-musique",
-      "nom": "Accordeur et métronome",
-      "statut": "disponible",
-      "lien": "apps/compagnon-musique/",
       "icone": "apps/compagnon-musique/assets/logo-compagnon-musique.png",
-      "couleur": "#17171c"
+      "id": "compagnon-musique",
+      "lien": "apps/compagnon-musique/",
+      "nom": "Accordeur et métronome",
+      "statut": "disponible"
     },
     {
       "compatibilite": "chrome-renforce",
+      "couleur": "#f2c200",
       "description": "Vrais dossiers sous Chrome, espace interne ailleurs, archives et intégrations entre applications.",
-      "id": "gestionnaire-fichiers",
-      "nom": "Gestionnaire de fichiers",
-      "statut": "disponible",
-      "lien": "apps/gestionnaire-fichiers/",
       "icone": "apps/gestionnaire-fichiers/assets/logo-gestionnaire-fichiers.png",
-      "couleur": "#f2c200"
+      "id": "gestionnaire-fichiers",
+      "lien": "apps/gestionnaire-fichiers/",
+      "nom": "Gestionnaire de fichiers",
+      "statut": "disponible"
     },
     {
       "compatibilite": "chrome-renforce",
+      "couleur": "#7c3aed",
       "description": "Texte, code, Markdown, Marp et LaTeX, aperçu et exécution Python et JavaScript en local.",
-      "id": "editeur",
-      "nom": "Éditeur de code",
-      "statut": "disponible",
-      "lien": "apps/editeur/",
       "icone": "apps/editeur/assets/logo-editeur.png",
-      "couleur": "#7c3aed"
+      "id": "editeur",
+      "lien": "apps/editeur/",
+      "nom": "Éditeur de code",
+      "statut": "disponible"
     },
     {
       "compatibilite": "universelle",
+      "couleur": "#d92b2b",
       "description": "Images, audio, vidéo, documents, données et archives avec mots de passe, en local, relié au Gestionnaire de fichiers.",
-      "id": "convertisseur",
-      "nom": "Convertisseur",
-      "statut": "disponible",
-      "lien": "apps/convertisseur/",
       "icone": "apps/convertisseur/assets/logo-convertisseur.png",
-      "couleur": "#d92b2b"
+      "id": "convertisseur",
+      "lien": "apps/convertisseur/",
+      "nom": "Convertisseur",
+      "statut": "disponible"
     },
     {
       "compatibilite": "chrome-renforce",
+      "couleur": "#f97316",
       "description": "Photos, audio et vidéo locaux, playlists, paroles, sous-titres et archives.",
-      "id": "lecteur-multimedia",
-      "nom": "Lecteur multimédia",
-      "statut": "disponible",
-      "lien": "apps/lecteur-multimedia/",
       "icone": "apps/lecteur-multimedia/assets/logo-lecteur-multimedia.png",
-      "couleur": "#f97316"
+      "id": "lecteur-multimedia",
+      "lien": "apps/lecteur-multimedia/",
+      "nom": "Lecteur multimédia",
+      "statut": "disponible"
     },
     {
       "compatibilite": "chrome-renforce",
+      "couleur": "#177245",
       "description": "Image, vidéo légère, GIF et animation : filtres, dessin, assemblage, filigranes, EXIF, codes et outils par lots.",
-      "id": "editeur-media",
-      "nom": "Éditeur photo et vidéo",
-      "statut": "disponible",
-      "lien": "apps/editeur-media/",
       "icone": "apps/editeur-media/assets/logo-editeur-media.png",
-      "couleur": "#177245"
+      "id": "editeur-media",
+      "lien": "apps/editeur-media/",
+      "nom": "Éditeur photo et vidéo",
+      "statut": "disponible"
     },
     {
       "compatibilite": "chrome-renforce",
+      "couleur": "#315fc4",
       "description": "PDF, Office et EPUB locaux : lecture, annotations, formulaires, édition texte, tableur et présentation.",
-      "id": "documents",
-      "nom": "Documents",
-      "statut": "disponible",
-      "lien": "apps/documents/",
       "icone": "apps/documents/assets/logo-documents.png",
-      "couleur": "#315fc4"
+      "id": "documents",
+      "lien": "apps/documents/",
+      "nom": "Documents",
+      "statut": "disponible"
     },
     {
       "compatibilite": "universelle",
@@ -86,6 +86,16 @@
       "id": "taches-agenda",
       "nom": "Tâches et agenda",
       "statut": "prevue"
+    },
+    {
+      "compatibilite": "universelle",
+      "couleur": "#5b6470",
+      "description": "Horloge mondiale, alarmes locales, chronomètre, minuteur et compte à rebours, hors connexion.",
+      "icone": "apps/horloge/assets/logo-horloge.png",
+      "id": "horloge",
+      "lien": "apps/horloge/",
+      "nom": "Horloge",
+      "statut": "disponible"
     }
   ]
 }

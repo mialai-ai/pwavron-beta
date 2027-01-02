@@ -19,6 +19,10 @@ import { MODULES, MIME, moduleParDefaut } from "../../packages/convertisseur/cat
 import { ecrireZipStocke, encoderGif } from "../../packages/convertisseur/conversions.js";
 import { analyserExif, decrireExif } from "../../packages/media/index.js";
 import * as M from "../../packages/editeur-media/index.js";
+import {
+  PREREGLAGES_COMPRESSION, debitPourPoidsCible, dimensionsCompression,
+  estimerTailleVideo,
+} from "../../packages/editeur-media/compression-video.js";
 
 const $ = (id) => document.getElementById(id);
 const stockage = creerStockage("editeur-media");
@@ -30,7 +34,7 @@ const EXT_VIDEO = ["mp4","m4v","webm","mkv","mov"];
 let items = [], actifId = null, familleActive = "Tout", outilActif = null;
 let historique = [], indexHistorique = -1, demandeRetour = null, contexteSource = null;
 let annulation = false, conversionEnCours = null, dessin = null, avantCanvas = null;
-let apercuBase = null, apercuActif = false, pipetteArmee = false, resultatTailleEl = null;
+let apercuBase = null, apercuActif = false, pipetteArmee = false, resultatTailleEl = null, estimationCompresseurEl = null;
 let cadreRecadrage = { x: .08, y: .08, w: .84, h: .84 };
 let elementTexte = { x: .5, y: .5, taille: 64, rotation: 0 };
 let couleurActuelle = stockage.lire("couleur", "#ff2d78");
@@ -183,7 +187,8 @@ $("aide-bouton").addEventListener("click", () => {
         "etapes": [
           "« Taille » en bas : choisis 50 % pour une photo deux fois plus légère, sans taper de pixels.",
           "« Outils » en bas : tout le reste est là, collage, filigrane, flou sur un visage, GIF à partir de plusieurs images, et la recherche pour trouver un outil par son nom.",
-          "Pour une vidéo, ouvre-la puis passe par « Outils » : découper avec les curseurs de début et de fin, vitesse, son, GIF."
+          "Pour une vidéo, ouvre-la puis passe par « Outils » : découper avec les curseurs de début et de fin, vitesse, son, GIF.",
+          "Pour alléger une vidéo, « Outils » puis « Compresseur vidéo » : choisis un préréglage ou un poids cible au curseur, regarde l'estimation, puis « Appliquer ». L'original n'est jamais écrasé."
         ]
       },
       {
@@ -584,6 +589,13 @@ const OUTILS = [
   O("PDF","images-pdf","Images vers PDF","Une page par image sélectionnée, module PDF partagé.",[]),
   O("PDF","pdf-images","PDF vers images","Pages rendues en PNG ou JPEG, ZIP si plusieurs.",[P.format]),
   O("IA","ia","IA fond, upscale, débruitage, colorisation","Reporté honnêtement : aucun modèle libre audité, poids et licence à afficher avant tout ajout.",[],"reporte"),
+  O("Vidéo","video-compresseur","Compresseur vidéo","Alléger une vidéo : préréglage ou poids cible au curseur, résolution et débit réglables, estimation avant, aperçu avant/après, original jamais écrasé.",[
+    {id:"prereglage",libelle:"Préréglage",type:"select",valeur:"equilibre",options:["personnalise","leger","equilibre","qualite","cible-8","cible-25"]},
+    {id:"poids-cible",libelle:"Poids cible",type:"range",min:1,max:200,step:1,valeur:25,unite:" Mo"},
+    {id:"resolution",libelle:"Résolution max",type:"select",valeur:"720",options:["originale","2160","1440","1080","720","480","360"]},
+    {id:"debit",libelle:"Débit vidéo",type:"range",min:100,max:20000,step:100,valeur:2500,unite:" kb/s"},
+    {id:"debit-audio",libelle:"Débit audio",type:"select",valeur:"96",options:["0","64","96","128","192"]},
+    {id:"format",libelle:"Format",type:"select",valeur:"mp4",options:["mp4","webm"]}]),
   O("Vidéo","video-decouper","Découper, diviser, vitesse","Trim début/fin, division en deux, vitesse, inversion et boucle.",[P.debut,P.fin,P.vitesse,
     {id:"mode",libelle:"Mode",type:"select",valeur:"decouper",options:["decouper","diviser","vitesse","inverser","boucler","figee"]},
     {id:"format",libelle:"Format",type:"select",valeur:"mp4",options:["mp4","webm","mkv","mov"]}]),
@@ -910,8 +922,16 @@ function ouvrirOutil(outil) {
     const resultat = document.createElement("p"); resultat.className = "resultat-taille";
     resultat.id = "resultat-taille"; resultatTailleEl = resultat; zone.append(ligne, resultat);
   }
+  if (outil.id === "video-compresseur") {
+    const estimation = document.createElement("p");
+    estimation.className = "resultat-taille"; estimation.id = "estimation-compression";
+    estimation.setAttribute("aria-live", "polite");
+    estimationCompresseurEl = estimation;
+    zone.append(estimation);
+  }
   preparerOutil();
   majSorties();
+  if (outil.id === "video-compresseur") majEstimationCompression();
   for (const b of $("barre-basse").querySelectorAll("[data-rapide]"))
     b.setAttribute("aria-pressed", String(b.dataset.rapide === outil.id));
   if (["dessin","formes","lasso","fond-manuel","visages"].includes(outil.id))
@@ -922,6 +942,7 @@ function ouvrirOutil(outil) {
 }
 function preparerOutil() {
   const item = actif();
+  if (outilActif?.id !== "video-compresseur") $("compresseur-apercu").hidden = true;
   $("surcouche-recadrage").hidden = outilActif?.id !== "recadrage";
   $("surcouche-texte").hidden = outilActif?.id !== "texte-sticker";
   if (outilActif?.id === "recadrage") { cadreRecadrage = { x:.08, y:.08, w:.84, h:.84 }; }
@@ -991,11 +1012,97 @@ function surChangementParam(id) {
     placerElementTexte();
   }
   if (outilActif.id === "dessin") majApercuPinceau();
+  if (outilActif.id === "video-compresseur") surChangementCompresseur(id);
   if (outilActif.id?.startsWith("video-") && (id === "debut" || id === "fin")) {
     const v = Number(champParam(id)?.value ?? 0);
     if ($("video").duration) $("video").currentTime = Math.min(v, $("video").duration);
     statut(`${id === "debut" ? "Début" : "Fin"} : ${v.toFixed(1)} s`);
   }
+}
+// ---------- Compresseur vidéo ----------
+function reglagesCompresseur() {
+  const p = lireParams();
+  const duree = $("video").duration || 0;
+  const { w, h } = dimensionsSource();
+  const hauteurMax = p.resolution === "originale" ? 0 : Number(p.resolution);
+  const dims = dimensionsCompression({ largeur: w, hauteur: h, hauteurMax });
+  return { ...p, duree, dims,
+    estimation: estimerTailleVideo({ dureeSecondes: duree,
+      debitVideo: p.debit, debitAudio: Number(p["debit-audio"]) }) };
+}
+function majEstimationCompression() {
+  const zone = estimationCompresseurEl;
+  if (!zone) return;
+  const item = actif();
+  const r = reglagesCompresseur();
+  if (!item || item.kind !== "video") {
+    zone.textContent = "Ouvre d'abord une vidéo pour estimer la taille compressée.";
+    return;
+  }
+  zone.textContent = r.duree
+    ? `Avant : ${formaterTaille(item.fichier.size)} · estimation après : ≈ ${formaterTaille(r.estimation)}`
+      + ` · ${r.dims.largeur}×${r.dims.hauteur} · ${r.debit} kb/s vidéo`
+    : `Avant : ${formaterTaille(item.fichier.size)} · lance la lecture une seconde pour connaître la durée et estimer.`;
+}
+function appliquerPrereglageCompresseur(nom) {
+  const duree = $("video").duration || 0;
+  const poser = (id, valeur) => { const c = champParam(id); if (c) c.value = valeur; };
+  const preset = PREREGLAGES_COMPRESSION[nom];
+  if (preset) {
+    poser("resolution", String(preset.hauteurMax));
+    poser("debit", preset.debitVideo);
+    poser("debit-audio", String(preset.debitAudio));
+  } else if (nom === "cible-8" || nom === "cible-25") {
+    const cible = nom === "cible-8" ? 8 : 25;
+    poser("poids-cible", cible);
+    const debit = debitPourPoidsCible({ dureeSecondes: duree, poidsCibleMo: cible,
+      debitAudio: Number(champParam("debit-audio")?.value ?? 96) });
+    if (debit) poser("debit", Math.min(20000, debit));
+  }
+  majSorties(); majEstimationCompression();
+}
+function surChangementCompresseur(id) {
+  if (id === "prereglage") {
+    appliquerPrereglageCompresseur(champParam("prereglage")?.value);
+    return;
+  }
+  if (id === "poids-cible") {
+    const duree = $("video").duration || 0;
+    const debit = debitPourPoidsCible({ dureeSecondes: duree,
+      poidsCibleMo: Number(champParam("poids-cible")?.value ?? 0),
+      debitAudio: Number(champParam("debit-audio")?.value ?? 96) });
+    if (debit) { const c = champParam("debit"); if (c) c.value = Math.min(20000, debit); }
+    const pre = champParam("prereglage"); if (pre) pre.value = "personnalise";
+    majSorties();
+  }
+  majEstimationCompression();
+}
+async function compresserVideo(p) {
+  const item = exigerVideo();
+  const duree = $("video").duration || 0;
+  const { w, h } = dimensionsSource();
+  const hauteurMax = p.resolution === "originale" ? 0 : Number(p.resolution);
+  const dims = dimensionsCompression({ largeur: w, hauteur: h, hauteurMax });
+  statut("Compression en cours, annulable…");
+  const blob = await convertirVideo(item, { format: p.format,
+    largeur: dims.largeur, hauteur: dims.hauteur, debit: p.debit,
+    debitAudio: Number(p["debit-audio"]), forcerTranscodage: true });
+  if (annulation) throw new Error("Compression annulée.");
+  const avant = item.fichier.size, apres = blob.size;
+  const gain = avant ? Math.round((1 - apres / avant) * 100) : 0;
+  const resultat = resultatBlob(item, blob, nouveauNom(item.nom, "compressee", p.format),
+    `Avant : ${formaterTaille(avant)} → après : ${formaterTaille(apres)}`
+    + (gain > 0 ? ` (−${gain} %)` : " (pas plus léger : baisse le débit ou la résolution)")
+    + `. Estimation annoncée : ≈ ${formaterTaille(estimerTailleVideo(
+      { dureeSecondes: duree, debitVideo: p.debit, debitAudio: Number(p["debit-audio"]) }))}.`);
+  // Aperçu après, à côté de l'original resté dans la scène.
+  const apercu = $("compresseur-apercu"), videoApres = $("video-apres");
+  videoApres.src = URL.createObjectURL(blob);
+  $("compresseur-comparaison").textContent =
+    `Avant ${formaterTaille(avant)} · après ${formaterTaille(apres)}`
+    + (gain > 0 ? ` · −${gain} %` : "");
+  apercu.hidden = false;
+  return resultat;
 }
 function appliquerRatioRecadrage() {
   const ratio = champParam("ratio")?.value ?? "libre";
@@ -1090,7 +1197,7 @@ async function appliquerOutil(outil,p,lot=false) {
     case "images-pdf": { const cibles=selectionnes().filter(i=>i.canvas); if(!cibles.length)throw new Error("Sélectionne des images.");
       return resultatBlob(cibles[0],await imagesVersPdf(cibles),"images-pwavron.pdf"); }
     case "pdf-images": return pdfImages(p);
-    case "video-decouper": case "video-transformer": case "video-audio":
+    case "video-compresseur": case "video-decouper": case "video-transformer": case "video-audio":
     case "video-texte": case "video-images": case "video-assembler":
       return outilVideo(outil.id,p);
     case "animation-video": return animationVideo(p);
@@ -1647,7 +1754,7 @@ function formatSortieMedia(media,format) {
     wav:()=>new media.WavOutputFormat()}[format]();
 }
 async function convertirVideo(item,{format="mp4",debut=0,fin=0,largeur=0,hauteur=0,angle=0,
-  debit=0,audio="garder",vitesse=1,processVideo=null,sousTitres=null,audioRemplacement=null}={}) {
+  debit=0,debitAudio=192,audio="garder",vitesse=1,processVideo=null,sousTitres=null,audioRemplacement=null,forcerTranscodage=false}={}) {
   const media=await mediaPret();
   const input=new media.Input({source:new media.BlobSource(item.fichier),formats:media.ALL_FORMATS});
   const target=new media.BufferTarget();
@@ -1661,6 +1768,8 @@ async function convertirVideo(item,{format="mp4",debut=0,fin=0,largeur=0,hauteur
     else if(hauteur)video.height=hauteur-(hauteur%2);
     if(angle)video.rotate=((Math.round(angle/90)*90)%360+360)%360;
     if(debit)video.bitrate=debit*1000;
+    if(forcerTranscodage){video.forceTranscode=true;
+      video.codec=format==="webm"?"vp9":"avc";}
     if(processVideo||vitesse!==1){
       video.forceTranscode=true;
       video.process=async(sample)=>{
@@ -1676,8 +1785,8 @@ async function convertirVideo(item,{format="mp4",debut=0,fin=0,largeur=0,hauteur
     }
   }
   const codecs={mp4:"aac",webm:"opus",mkv:"opus",mov:"aac",mp3:"mp3",opus:"opus",wav:"pcm-s16"};
-  const audioOptions=audio==="couper"||audioRemplacement?{discard:true}
-    :{codec:codecs[format],bitrate:192000};
+  const audioOptions=audio==="couper"||audioRemplacement||debitAudio===0?{discard:true}
+    :{codec:codecs[format],bitrate:debitAudio*1000,...(forcerTranscodage?{forceTranscode:true}:{})};
   if(vitesse!==1&&audio!=="couper"&&!audioRemplacement){
     audioOptions.forceTranscode=true;audioOptions.sampleFormat="f32";
     audioOptions.process=(sample)=>{
@@ -1783,6 +1892,7 @@ function analyserSousTitres(texte) {
 function srtVersVttLocal(texte){return texte.trimStart().startsWith("WEBVTT")?texte:
   "WEBVTT\n\n"+texte.replace(/(\d+:\d+:\d+),(\d+)/g,"$1.$2");}
 async function outilVideo(id,p) {
+  if(id==="video-compresseur")return compresserVideo(p);
   const item=exigerVideo();
   if(id==="video-decouper"){
     if(p.mode==="diviser"){

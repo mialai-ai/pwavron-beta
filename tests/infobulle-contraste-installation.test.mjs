@@ -177,7 +177,7 @@ test("infobulle : appui long existant préservé, aucun doublon", async () => {
   assert.match(infos.description, /menu d'actions/);
 });
 
-test("couverture : portail, huit applications et page site branchent l'infobulle", async () => {
+test("couverture : portail, neuf applications et page site branchent l'infobulle", async () => {
   const pages = [
     "app.js",
     "apps/calculatrice/app.js",
@@ -188,6 +188,7 @@ test("couverture : portail, huit applications et page site branchent l'infobulle
     "apps/lecteur-multimedia/app.js",
     "apps/editeur-media/app.js",
     "apps/documents/app.js",
+    "apps/horloge/app.js",
     "apps/gestionnaire-fichiers/site.js",
   ];
   for (const page of pages) {
@@ -204,6 +205,7 @@ test("couverture : portail, huit applications et page site branchent l'infobulle
     "apps/lecteur-multimedia/index.html",
     "apps/editeur-media/index.html",
     "apps/documents/index.html",
+    "apps/horloge/index.html",
   ];
   for (const page of htmlPages) {
     const html = await lire(page);

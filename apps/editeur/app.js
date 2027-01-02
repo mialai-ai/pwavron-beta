@@ -21,6 +21,7 @@ import {
   SANDBOX_SITE_LOCAL, construireSiteLocal, lireRessourceDepuisDossier,
 } from "../../packages/site-local/index.js";
 import { LIMITE_JS_MS, LIMITE_PYTHON_MS, codeWorkerJavascript } from "../../packages/editeur/execution.js";
+import { extraireTitresMarkdown } from "../../packages/editeur/table-matieres.js";
 import {
   TAILLE_PYTHON, modulePythonTelecharge, supprimerModulePython, telechargerModulePython,
 } from "../../packages/python/index.js";
@@ -28,7 +29,7 @@ import {
 const $ = (id) => document.getElementById(id);
 const stockage = creerStockage("editeur");
 const reglages = {
-  police: 15, retour: true, numeros: true, themeSombre: true, apercuAuto: true,
+  police: 15, retour: true, numeros: true, themeSombre: true, apercuAuto: true, tocMd: false,
   modeMarp: "une",
   ...stockage.lire("reglages", {}),
 };
@@ -168,6 +169,52 @@ async function fermerDocument(index) {
   sauverBrouillons();
 }
 
+// ---------- Table des matières Markdown (option) ----------
+function allerAuTitreMarkdown(ligne) {
+  const doc = docActif(); if (!doc) return;
+  if (vue !== "edition") changerVue("edition");
+  if (cm?.view) {
+    const ligneCm = cm.view.state.doc.line(Math.min(ligne + 1, cm.view.state.doc.lines));
+    cm.view.dispatch({ selection: { anchor: ligneCm.from },
+      effects: cm.module.EditorView.scrollIntoView(ligneCm.from, { y: "start" }) });
+    cm.view.focus();
+  } else {
+    const zone = $("editeur-texte");
+    const avant = doc.contenu.split("\n").slice(0, ligne).join("\n");
+    const position = avant.length + (ligne ? 1 : 0);
+    zone.focus();
+    zone.setSelectionRange?.(position, position);
+    const hauteurLigne = reglages.police * 1.5;
+    zone.scrollTop = Math.max(0, ligne * hauteurLigne - 40);
+  }
+  statut(`Titre ligne ${ligne + 1}.`);
+}
+function majTableMatieres() {
+  const panneau = $("toc-md");
+  const doc = docActif();
+  if (!reglages.tocMd || doc?.type !== "markdown") {
+    panneau.hidden = true; panneau.replaceChildren(); return;
+  }
+  const titres = extraireTitresMarkdown(doc.contenu);
+  panneau.replaceChildren();
+  if (!titres.length) {
+    const vide = document.createElement("p");
+    vide.className = "toc-vide";
+    vide.textContent = "Aucun titre dans ce fichier Markdown.";
+    panneau.append(vide);
+  }
+  for (const titre of titres) {
+    const bouton = document.createElement("button");
+    bouton.type = "button";
+    bouton.className = `toc-niveau-${titre.niveau}`;
+    bouton.textContent = titre.texte;
+    bouton.dataset.ligneMd = String(titre.ligne);
+    bouton.addEventListener("click", () => allerAuTitreMarkdown(titre.ligne));
+    panneau.append(bouton);
+  }
+  panneau.hidden = false;
+}
+
 function majBarres() {
   const doc = docActif();
   const type = doc ? TYPES[doc.type] : null;
@@ -202,6 +249,7 @@ function majBarres() {
   if (marp && toutes && diapoTotal) {
     $("diapo-info").textContent = `${diapoTotal} diapositives`;
   }
+  majTableMatieres();
   if (doc) {
     statut(`${doc.nom} · ${type.libelle}${doc.modifie ? " · modifications non enregistrées" : " · enregistré"}`);
   }
@@ -226,6 +274,7 @@ function surChangement() {
   doc.type = typeDeFichier(doc.nom, doc.contenu) ?? doc.type;
   afficherOnglets();
   majBarres();
+  majTableMatieres();
   clearTimeout(minuteurBrouillon);
   minuteurBrouillon = setTimeout(sauverBrouillons, 600);
   if (vue === "apercu" && reglages.apercuAuto) {
@@ -754,6 +803,7 @@ function brancherReglages() {
   $("reglage-numeros").checked = reglages.numeros;
   $("reglage-theme-sombre").checked = reglages.themeSombre;
   $("reglage-apercu-auto").checked = reglages.apercuAuto;
+  $("reglage-toc-md").checked = Boolean(reglages.tocMd);
   $("police-valeur").textContent = `${reglages.police} px`;
   $("reglages-bouton").addEventListener("click", () => {
     fermerMenuActions();
@@ -772,10 +822,11 @@ function brancherReglages() {
     sauverReglages(); appliquerReglagesEditeur();
   });
   for (const [id, cle] of [["reglage-retour", "retour"], ["reglage-numeros", "numeros"],
-    ["reglage-theme-sombre", "themeSombre"], ["reglage-apercu-auto", "apercuAuto"]]) {
+    ["reglage-theme-sombre", "themeSombre"], ["reglage-apercu-auto", "apercuAuto"],
+    ["reglage-toc-md", "tocMd"]]) {
     $(id).addEventListener("change", () => {
       reglages[cle] = $(id).checked;
-      sauverReglages(); appliquerReglagesEditeur();
+      sauverReglages(); appliquerReglagesEditeur(); majTableMatieres();
     });
   }
   $("python-telecharger").addEventListener("click", async () => {
@@ -833,7 +884,7 @@ $("aide-bouton").addEventListener("click", () => {
       {
         "titre": "Voir le résultat",
         "etapes": [
-          "« Aperçu » montre le rendu : Markdown, diapositives Marp, LaTeX, page HTML avec ses fichiers voisins.",
+          "« Aperçu » montre le rendu : Markdown, diapositives Marp, LaTeX, page HTML avec ses fichiers voisins. Pour un fichier Markdown, active « Table des matières » dans les Réglages : touche un titre pour y aller.",
           "« Exécuter » lance le JavaScript ou le Python ici même, résultat dans « Console ». « Arrêter » coupe un programme qui boucle."
         ]
       },

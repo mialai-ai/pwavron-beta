@@ -8,8 +8,8 @@
   <title>Éditeur de code — Pwavron Bêta</title>
   <link rel="icon" type="image/png" href="assets/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=0.13.10-beta.1">
-  <link rel="stylesheet" href="../../packages/core/design.css?v=0.13.10-beta.1">
+  <link rel="stylesheet" href="styles.css?v=0.13.11-beta.1">
+  <link rel="stylesheet" href="../../packages/core/design.css?v=0.13.11-beta.1">
   <script>addEventListener("beforeinstallprompt",(e)=>{e.preventDefault();window.__pwavronInviteInstallation=e;});</script>
 <!-- seo:debut, généré par tools/promouvoir.mjs, ne pas éditer à la main -->
   <meta name="robots" content="noindex, follow">
@@ -110,6 +110,7 @@
 
     <main>
       <section id="zone-edition" aria-label="Édition">
+        <nav id="toc-md" class="toc-md" aria-label="Table des matières" hidden></nav>
         <div id="editeur"></div>
         <textarea id="editeur-texte" hidden aria-label="Texte du fichier" spellcheck="false"></textarea>
       </section>
@@ -137,6 +138,7 @@
       <label class="case"><input type="checkbox" id="reglage-numeros"> Numéros de ligne</label>
       <label class="case"><input type="checkbox" id="reglage-theme-sombre"> Thème sombre de l'éditeur</label>
       <label class="case"><input type="checkbox" id="reglage-apercu-auto"> Aperçu mis à jour automatiquement</label>
+      <label class="case"><input type="checkbox" id="reglage-toc-md"> Table des matières des fichiers Markdown</label>
       <h3>Module Python</h3>
       <p id="python-info"></p>
       <div class="barre-actions">
@@ -174,10 +176,10 @@
 <p>Éditeur de texte et de code gratuit dans le navigateur : coloration syntaxique, aperçu Markdown, présentations Marp, LaTeX, site HTML local, exécution JavaScript et Python avec matplotlib en local. Hors connexion, sans compte.</p>
 <ul><li>Onglets, recherche et remplacement, thèmes</li><li>Aperçu Markdown, Marp et LaTeX</li><li>Exécution JavaScript isolée et Python local</li><li>Ouvre et enregistre dans vos dossiers</li><li>Hors connexion, sans compte</li></ul>
 <p>Gratuit, open source, sans compte, sans publicité, sans serveur : vos fichiers restent sur votre appareil et l'application fonctionne hors connexion après la première visite.</p>
-<nav aria-label="Autres applications Pwavron"><ul><li><a href="../.././">Pwavron</a></li><li><a href="../../apps/calculatrice/">Calculatrice Pwavron</a></li><li><a href="../../apps/compagnon-musique/">Accordeur et métronome Pwavron</a></li><li><a href="../../apps/gestionnaire-fichiers/">Gestionnaire de fichiers Pwavron</a></li><li><a href="../../apps/convertisseur/">Convertisseur Pwavron</a></li><li><a href="../../apps/lecteur-multimedia/">Lecteur multimédia Pwavron</a></li><li><a href="../../apps/editeur-media/">Éditeur photo et vidéo Pwavron</a></li><li><a href="../../apps/documents/">Documents Pwavron</a></li></ul></nav>
+<nav aria-label="Autres applications Pwavron"><ul><li><a href="../.././">Pwavron</a></li><li><a href="../../apps/calculatrice/">Calculatrice Pwavron</a></li><li><a href="../../apps/compagnon-musique/">Accordeur et métronome Pwavron</a></li><li><a href="../../apps/gestionnaire-fichiers/">Gestionnaire de fichiers Pwavron</a></li><li><a href="../../apps/convertisseur/">Convertisseur Pwavron</a></li><li><a href="../../apps/lecteur-multimedia/">Lecteur multimédia Pwavron</a></li><li><a href="../../apps/editeur-media/">Éditeur photo et vidéo Pwavron</a></li><li><a href="../../apps/documents/">Documents Pwavron</a></li><li><a href="../../apps/horloge/">Horloge Pwavron</a></li></ul></nav>
 </section>
 <script>document.getElementById("descriptif-statique")?.remove();</script>
 <!-- descriptif:fin -->
-  <script type="module" src="app.js?v=0.13.10-beta.1"></script>
+  <script type="module" src="app.js?v=0.13.11-beta.1"></script>
 </body>
 </html>

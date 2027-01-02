@@ -8,8 +8,8 @@
   <title>Documents — Pwavron Bêta</title>
   <link rel="icon" type="image/png" href="assets/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=0.13.10-beta.1">
-  <link rel="stylesheet" href="../../packages/core/design.css?v=0.13.10-beta.1">
+  <link rel="stylesheet" href="styles.css?v=0.13.11-beta.1">
+  <link rel="stylesheet" href="../../packages/core/design.css?v=0.13.11-beta.1">
   <script>addEventListener("beforeinstallprompt",(e)=>{e.preventDefault();window.__pwavronInviteInstallation=e;});</script>
 <!-- seo:debut, généré par tools/promouvoir.mjs, ne pas éditer à la main -->
   <meta name="robots" content="noindex, follow">
@@ -68,6 +68,8 @@
       <button type="button" id="doc-convertir"><span>Convertir…</span></button>
       <button type="button" id="doc-imprimer"><span>Imprimer</span></button>
       <button type="button" id="doc-infos"><span>Informations et métadonnées</span></button>
+      <p class="menu-groupe">Lecture</p>
+      <label><span>Table des matières Markdown</span><input type="checkbox" id="toc-md-option" aria-label="Table des matières Markdown"></label>
       <p class="menu-groupe">Application</p>
       <button type="button" id="modules-bouton" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Zm-9 8 9 5 9-5M3 16l9 5 9-5"/></svg><span>Modules</span></button>
       <button type="button" id="aide-bouton"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5A2.5 2.5 0 1 1 12 12v1M12 17h.01"/></svg><span>Aide et limites</span></button>
@@ -119,6 +121,7 @@
           <button type="button" id="riche-code" title="Ouvrir le texte brut dans l’Éditeur de code" aria-label="Ouvrir le texte brut dans l’Éditeur de code">Code</button>
         </div>
         <p id="riche-note-format" class="note-format" hidden></p>
+        <nav id="toc-md" class="toc-md" aria-label="Table des matières" hidden></nav>
         <article id="riche-zone" class="page-riche" contenteditable="true" aria-label="Texte du document"></article>
       </div>
 
@@ -191,10 +194,10 @@
 <p>Lisez, annotez et signez des PDF, remplissez des formulaires, éditez des documents DOCX et ODT, des tableurs XLSX et ODS, des présentations et des EPUB, directement dans le navigateur. Local, hors connexion, sans compte.</p>
 <ul><li>PDF : annotations, signature, formulaires, pages, mot de passe</li><li>Texte riche DOCX, ODT, RTF, Markdown</li><li>Tableur XLSX et ODS avec formules</li><li>Présentations PPTX et ODP, EPUB avec reprise</li><li>Aucun document envoyé sur un serveur</li></ul>
 <p>Gratuit, open source, sans compte, sans publicité, sans serveur : vos fichiers restent sur votre appareil et l'application fonctionne hors connexion après la première visite.</p>
-<nav aria-label="Autres applications Pwavron"><ul><li><a href="../.././">Pwavron</a></li><li><a href="../../apps/calculatrice/">Calculatrice Pwavron</a></li><li><a href="../../apps/compagnon-musique/">Accordeur et métronome Pwavron</a></li><li><a href="../../apps/gestionnaire-fichiers/">Gestionnaire de fichiers Pwavron</a></li><li><a href="../../apps/editeur/">Éditeur de code Pwavron</a></li><li><a href="../../apps/convertisseur/">Convertisseur Pwavron</a></li><li><a href="../../apps/lecteur-multimedia/">Lecteur multimédia Pwavron</a></li><li><a href="../../apps/editeur-media/">Éditeur photo et vidéo Pwavron</a></li></ul></nav>
+<nav aria-label="Autres applications Pwavron"><ul><li><a href="../.././">Pwavron</a></li><li><a href="../../apps/calculatrice/">Calculatrice Pwavron</a></li><li><a href="../../apps/compagnon-musique/">Accordeur et métronome Pwavron</a></li><li><a href="../../apps/gestionnaire-fichiers/">Gestionnaire de fichiers Pwavron</a></li><li><a href="../../apps/editeur/">Éditeur de code Pwavron</a></li><li><a href="../../apps/convertisseur/">Convertisseur Pwavron</a></li><li><a href="../../apps/lecteur-multimedia/">Lecteur multimédia Pwavron</a></li><li><a href="../../apps/editeur-media/">Éditeur photo et vidéo Pwavron</a></li><li><a href="../../apps/horloge/">Horloge Pwavron</a></li></ul></nav>
 </section>
 <script>document.getElementById("descriptif-statique")?.remove();</script>
 <!-- descriptif:fin -->
-  <script type="module" src="app.js?v=0.13.10-beta.1"></script>
+  <script type="module" src="app.js?v=0.13.11-beta.1"></script>
 </body>
 </html>

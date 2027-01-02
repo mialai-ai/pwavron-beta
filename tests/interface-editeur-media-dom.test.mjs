@@ -111,7 +111,7 @@ test("éditeur photo et vidéo : catalogue, chaque outil cliqué, image GIF vid�
   assert.match(css, /\.app\{[^}]*grid-template-columns:minmax\(0,1fr\)/s);
   assert.doesNotMatch(css, /100vw/);
   const cssDesign = await readFile(new URL("../packages/core/design.css", import.meta.url), "utf8");
-  assert.ok(html.indexOf("styles.css?v=") < html.indexOf("design.css?v=0.13.10-beta.1"),
+  assert.ok(html.indexOf("styles.css?v=") < html.indexOf("design.css?v=0.13.11-beta.1"),
     "design.css chargé après styles.css");
   assert.match(html, /id="menu-plus-bouton" data-menu-plus="menu-plus-editeur"[^>]*aria-label="Plus d’options"/);
   const panneauMenu = html.slice(html.indexOf('id="menu-plus-editeur"'),
@@ -204,7 +204,7 @@ test("éditeur photo et vidéo : catalogue, chaque outil cliqué, image GIF vid�
 
   await import(new URL("../apps/editeur-media/app.js?dom-simule=1", import.meta.url));
   await attendre();
-  assert.match($("version").textContent, /0\.13\.10-beta\.1/);
+  assert.match($("version").textContent, /0\.13\.11-beta\.1/);
   // Icônes Ouvrir/Enregistrer/Convertir : effet visible même sans fichier.
   $("convertir").click(); await attendre(5);
   assert.match($("statut").textContent, /Ouvre d'abord/);
@@ -369,6 +369,25 @@ test("éditeur photo et vidéo : catalogue, chaque outil cliqué, image GIF vid�
   assert.equal($("panneau-modules").hidden, false, "crédits depuis le menu");
   assert.equal($("credits-details").open, true);
   $("modules-fermer").click();
+
+  // Compresseur vidéo : préréglage, poids cible et estimation visibles.
+  outils().find(e => e.dataset.outil === "video-compresseur").click();
+  await attendre(5);
+  assert.equal($("outil-titre").textContent, "Compresseur vidéo");
+  const estimation = () => $("outil-reglages").descendants()
+    .find(e => e.id === "estimation-compression");
+  assert.ok(estimation(), "estimation affichée");
+  $("video").duration = 60;
+  const pastilleLeger = $("outil-reglages").descendants()
+    .find(e => e.dataset.valeur === "leger");
+  pastilleLeger.click(); await attendre(5);
+  assert.equal(Number(param("debit").value), 800, "préréglage léger règle le débit");
+  assert.equal(param("resolution").value, "480", "préréglage léger règle la résolution");
+  param("poids-cible").value = "8"; param("poids-cible").emettre("input");
+  await attendre(5);
+  assert.ok(Number(param("debit").value) > 800, "poids cible recalcule le débit");
+  assert.match(estimation().textContent, /estimation après|Ouvre d'abord/);
+  $("outil-fermer").click();
 
   // Chaque outil du catalogue : ouvrir, appliquer, effet ou erreur lisible.
   const ids = outils().map(e => e.dataset.outil);
