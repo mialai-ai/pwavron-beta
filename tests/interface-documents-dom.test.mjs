@@ -368,7 +368,7 @@ test("documents : chaque bouton principal fonctionne, vrais fichiers", async () 
 
   await import(new URL("../apps/documents/app.js?dom-simule=1", import.meta.url));
   await attendre();
-  assert.match($("version").textContent, /0\.13\.11-beta\.1/);
+  assert.match($("version").textContent, /0\.13\.12-beta\.1/);
 
   const boutonTexte = (zone, texte) =>
     zone.descendants().find((e) => e.balise === "button" && e.textContent.trim() === texte);
@@ -407,6 +407,7 @@ test("documents : chaque bouton principal fonctionne, vrais fichiers", async () 
   assert.ok(voileAide, "aide pas à pas affichée");
   assert.match(voileAide.textContent, /Lire un document/);
   assert.match(voileAide.textContent, /Annoter et signer un PDF/);
+  assert.match(voileAide.textContent, /Tout copier/);
   assert.match(voileAide.textContent, /Partage système et hors-ligne/);
   voileAide.descendants().find((e) => e.textContent.trim() === "Fermer").click();
   assert.equal(voileAide.supprime, true, "aide refermée");
@@ -524,6 +525,18 @@ test("documents : chaque bouton principal fonctionne, vrais fichiers", async () 
   $("dialogue-champ").value = "1";
   dialogueBouton("Valider").click();
   await attendre(120);
+
+  // « Tout copier » PDF (bug du 2027-01-02) : extraction de toutes les
+  // pages sans les rendre, copie vérifiée dans le presse-papiers simulé.
+  let copiePdf = null;
+  globalThis.navigator.clipboard = {
+    writeText: async (texte) => { copiePdf = texte; },
+  };
+  $("pdf-copier-tout").click();
+  await attendre(160);
+  assert.match(copiePdf ?? "", /Bonjour documents/);
+  assert.match($("statut").textContent, /Tout le texte copié/);
+  assert.match($("statut").textContent, /1 page/);
 
   // Annotation note, relue dans les octets via le module pur.
   $("pdf-annoter").click();

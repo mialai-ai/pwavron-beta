@@ -2,7 +2,9 @@ import {
   declarerTravailNonEnregistre, enregistrerServiceWorker,
 } from "../../packages/core/service-worker.js";
 import { afficherAide, initialiserInfobullesBoutons, initialiserInstallationPwa, initialiserMenusPlus } from "../../packages/core/menu.js";
-import { VERSION, libelleCanal } from "../../packages/core/index.js";
+import {
+  VERSION, compterLignes, copierTextePressePapiers, libelleCanal,
+} from "../../packages/core/index.js";
 import { creerStockage } from "../../packages/storage/index.js";
 import {
   NOM_CORBEILLE, capacitesFichiers, categorieFichier, choisirDossier,
@@ -49,6 +51,7 @@ $("aide-bouton").addEventListener("click", () => {
           "Touche le bouton dossier en haut et choisis un dossier de ton appareil. Pwavron ne voit que celui-là.",
           "Touche un dossier pour entrer dedans, le chemin en haut pour revenir en arrière.",
           "Touche une photo, une musique ou une vidéo : elle s'affiche tout de suite, sans changer d'application. Balaye pour passer à la suivante.",
+          "Un fichier texte s'affiche en aperçu : le bouton copier en haut de l'aperçu copie tout le fichier, même les lignes jamais affichées. L'aperçu seul est tronqué sur les très gros fichiers, c'est écrit en bas de l'aperçu.",
           "Pas de vrai dossier dans ton navigateur ? Utilise « Espace interne » ou « Importer » : tes fichiers vivent alors dans Pwavron."
         ]
       },
@@ -433,6 +436,7 @@ async function afficherApercu() {
   $("apercu-compteur").textContent = `${apercuIndex + 1} / ${apercuListe.length}`;
   $("apercu-ouvrir-app").textContent = type === "texte" ? "Éditer" : "Ouvrir dans le Lecteur";
   $("apercu-zoom").hidden = type !== "image";
+  $("apercu-copier-tout").hidden = type !== "texte";
   for (const id of ["apercu-image", "apercu-video", "apercu-audio", "apercu-texte", "apercu-erreur"]) {
     $(id).hidden = true;
   }
@@ -485,6 +489,28 @@ $("apercu-suivant").addEventListener("click", () => apercuVoisin(1));
 $("apercu-zoom").addEventListener("click", () => {
   apercuZoom = apercuZoom > 1 ? 1 : 2.5;
   $("apercu-image").style.transform = `scale(${apercuZoom})`;
+});
+// « Copier tout » de l'aperçu texte (retour du 2027-01-02) : l'aperçu
+// est tronqué à 512 Ko et le « tout sélectionner » système ne prend que
+// l'affiché ; ce bouton copie le fichier entier, lignes jamais montrées
+// comprises.
+$("apercu-copier-tout").addEventListener("click", async () => {
+  const entree = apercuListe[apercuIndex];
+  if (!entree) return;
+  try {
+    const fichier = await (await dossierCourant()).lireFichier(entree);
+    const texte = await fichier.text();
+    const ok = await copierTextePressePapiers(texte);
+    const lignes = compterLignes(texte);
+    // Retour visible dans l'aperçu même, le message de la liste est
+    // derrière l'aperçu plein écran.
+    $("apercu-compteur").textContent = ok
+      ? `${lignes} ligne(s) copiées` : "Copie refusée";
+    message(ok
+      ? `Tout le fichier copié : ${lignes} ligne(s), de la première à la dernière.`
+      : "Copie refusée par le navigateur : ouvre le fichier dans l'Éditeur de code puis « Copier tout ».",
+    !ok);
+  } catch (erreur) { message(normaliserErreur(erreur).message, true); }
 });
 $("apercu-ouvrir-app").addEventListener("click", () => {
   const entree = apercuListe[apercuIndex];

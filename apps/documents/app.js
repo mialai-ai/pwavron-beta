@@ -5,7 +5,9 @@
 // ZetaOffice audités le 2026-12-31 puis écartés comme dépendances :
 // voir les crédits dans l'application et docs/CREDITS.md.
 
-import { VERSION, libelleCanal } from "../../packages/core/index.js";
+import {
+  VERSION, compterLignes, copierTextePressePapiers, libelleCanal,
+} from "../../packages/core/index.js";
 import {
   attacherMenuContextuel, initialiserInfobullesBoutons,
   afficherAide, initialiserInstallationPwa, initialiserMenusPlus,
@@ -29,7 +31,7 @@ import {
   EXTENSIONS_DOCUMENTS, blocsVersHtml, ecrirePresentation, ecrireTableur,
   ecrireTexteRiche, htmlVersBlocs, lireEpub, lirePresentation, lireTableur,
   lireTexteRiche, outilsTexteRiche, pertesMiseEnForme, recalculer,
-  texteDepuisFragmentsPdf, typeDocument,
+  texteBlocs, texteDepuisFragmentsPdf, texteDepuisItemsPdf, typeDocument,
 } from "../../packages/documents/index.js";
 import * as Pdf from "../../packages/documents/pdf.js";
 import { extraireTitresMarkdown } from "../../packages/editeur/table-matieres.js";
@@ -347,6 +349,16 @@ $("aide-bouton").addEventListener("click", () => {
           "Touche un document pour l'ouvrir. Pour un PDF : pince pour zoomer, double touche aussi, et les flèches changent de page.",
           "La loupe cherche un mot dans le document, le sommaire saute directement au bon chapitre. Pour un fichier Markdown, active « Table des matières Markdown » dans le menu trois points : touche un titre pour y aller."
         ]
+      },
+      {
+        "titre": "Copier tout le texte d'un long document",
+        "etapes": [
+          "PDF : touche « Tout copier » dans la barre PDF. Le texte de toutes les pages part dans le presse-papiers, de la première à la dernière, même les pages jamais affichées. Sur un gros PDF, la progression s'affiche et un second appui annule.",
+          "Texte : « Tout sélectionner » ou « Copier tout » dans la barre de mise en forme prennent tout le document.",
+          "Livre EPUB : « Copier tout » dans la barre de lecture prend tous les chapitres, pas seulement celui affiché.",
+          "Présentation et tableur : menu trois points, « Copier tout le texte »."
+        ],
+        "note": "Le « Tout sélectionner » du menu système ne prend que ce qui est affiché à l'écran : sur un long PDF, il ne voit que les pages déjà montrées. C'est pour ça que ces boutons existent."
       },
       {
         "titre": "Annoter et signer un PDF",
@@ -1738,6 +1750,137 @@ async function zoomerPdf(nouveauZoom, centreX = null, centreY = null) {
     } catch { /* copie native inchangée */ }
   });
 }
+// « Copier tout le texte » (retour de Miai du 2027-01-02 : le
+// « tout sélectionner » système ne prenait que la partie visible).
+// Le PDF ne rend que les pages affichées et l'EPUB qu'un chapitre à la
+// fois : la sélection système ne peut pas dépasser ce qui est dans le
+// DOM. L'extraction ci-dessous lit le texte de toutes les pages ou
+// chapitres, dans l'ordre, sans rendre les pages en canvas. Un second
+// appui pendant l'extraction PDF l'annule.
+let extractionPdfEnCours = null;
+async function texteToutPdf() {
+  const total = doc.pdf.docJs.numPages;
+  const extraction = { annulee: false };
+  extractionPdfEnCours = extraction;
+  const pages = [];
+  try {
+    for (let numero = 1; numero <= total; numero++) {
+      if (extraction.annulee) return null;
+      const pageJs = await doc.pdf.docJs.getPage(numero);
+      const contenu = await pageJs.getTextContent();
+      pages.push(texteDepuisItemsPdf(contenu.items));
+      if (numero === total || numero % 10 === 0) {
+        statut(`Extraction du texte : page ${numero} / ${total}… `
+          + "Touche encore « Tout copier » pour annuler.");
+      }
+      // Respiration régulière : l'interface reste vivante sur un gros PDF.
+      if (numero % 20 === 0) {
+        await new Promise((resoudre) => setTimeout(resoudre, 0));
+      }
+    }
+  } finally {
+    if (extractionPdfEnCours === extraction) extractionPdfEnCours = null;
+  }
+  return pages.filter((page) => page).join("\n\n");
+}
+function texteToutDocument() {
+  if (!doc) return "";
+  if (doc.type === "texte-riche") {
+    return texteBlocs(htmlVersBlocs($("riche-zone").innerHTML));
+  }
+  if (doc.type === "epub") {
+    return doc.epub.livre.chapitres
+      .map((chapitre) => (chapitre.texte ?? "").trim())
+      .filter(Boolean).join("\n\n");
+  }
+  if (doc.type === "presentation") {
+    return doc.presentation.diapos.map((diapo) => [
+      diapo.titre, ...(diapo.paragraphes ?? []),
+      diapo.notes ? `Notes : ${diapo.notes}` : "",
+    ].filter(Boolean).join("\n")).filter(Boolean).join("\n\n");
+  }
+  if (doc.type === "tableur") {
+    return doc.tableur.modele.feuilles.map((feuille) => {
+      const refs = Object.keys(feuille.cellules ?? {});
+      let maxLigne = 0; let maxColonne = 0;
+      const colonneDe = (lettres) => [...lettres]
+        .reduce((n, lettre) => n * 26 + (lettre.charCodeAt(0) - 64), 0);
+      const nomColonne = (n) => {
+        let nom = "";
+        while (n > 0) {
+          n -= 1;
+          nom = String.fromCharCode(65 + (n % 26)) + nom;
+          n = Math.floor(n / 26);
+        }
+        return nom;
+      };
+      for (const ref of refs) {
+        const m = ref.match(/^([A-Z]+)(\d+)$/);
+        if (!m) continue;
+        maxLigne = Math.max(maxLigne, Number(m[2]));
+        maxColonne = Math.max(maxColonne, colonneDe(m[1]));
+      }
+      const lignes = [];
+      for (let ligne = 1; ligne <= maxLigne; ligne++) {
+        const valeurs = [];
+        for (let c = 1; c <= maxColonne; c++) {
+          valeurs.push(String(
+            feuille.cellules[`${nomColonne(c)}${ligne}`]?.valeur ?? ""));
+        }
+        lignes.push(valeurs.join("\t").replace(/\t+$/, ""));
+      }
+      return [feuille.nom, ...lignes].join("\n");
+    }).join("\n\n");
+  }
+  return "";
+}
+async function copierToutDocument() {
+  if (!doc) { statut("Aucun document ouvert."); return; }
+  if (doc.type === "pdf" && extractionPdfEnCours) {
+    extractionPdfEnCours.annulee = true;
+    statut("Extraction du texte annulée, rien n'a été copié.");
+    return;
+  }
+  try {
+    const texte = doc.type === "pdf"
+      ? await texteToutPdf() : texteToutDocument();
+    if (texte === null) return; // annulée, déjà dit
+    if (!texte.trim()) {
+      statut(doc.type === "pdf"
+        ? "Aucun texte extractible dans ce PDF (pages scannées ?). "
+          + "La reconnaissance de texte n'est pas encore là."
+        : "Aucun texte à copier dans ce document.");
+      return;
+    }
+    const ok = await copierTextePressePapiers(texte);
+    const lignes = compterLignes(texte);
+    statut(ok
+      ? `Tout le texte copié : ${lignes} ligne(s)`
+        + (doc.type === "pdf"
+          ? `, ${doc.pdf.docJs.numPages} page(s), de la première à la dernière.`
+          : doc.type === "epub"
+            ? `, ${doc.epub.livre.chapitres.length} chapitre(s).`
+            : ".")
+      : "Copie refusée par le navigateur : sélectionne le texte à la main puis Copier.");
+  } catch (erreur) { signaler(erreur); }
+}
+$("pdf-copier-tout").addEventListener("click", copierToutDocument);
+$("doc-copier-tout").addEventListener("click", copierToutDocument);
+$("riche-copier-tout").addEventListener("click", copierToutDocument);
+$("epub-copier-tout").addEventListener("click", copierToutDocument);
+$("riche-tout-selectionner").addEventListener("click", () => {
+  const zone = $("riche-zone");
+  zone.focus?.();
+  const selection = globalThis.getSelection?.();
+  if (selection && typeof document.createRange === "function") {
+    const plage = document.createRange();
+    plage.selectNodeContents(zone);
+    selection.removeAllRanges();
+    selection.addRange(plage);
+  }
+  const lignes = compterLignes(texteToutDocument());
+  statut(`Tout le document sélectionné : ${lignes} ligne(s).`);
+});
 // Pincé texte pour EPUB, présentation, tableur et texte riche : même
 // principe, la taille de texte suit les doigts, bornée et lisible.
 function attacherPinceTexte(idZone, lire, ecrire, min, max) {

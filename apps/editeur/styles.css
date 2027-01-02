@@ -56,6 +56,28 @@ button[aria-pressed="true"] { background: var(--accent); color: #fff; border-col
 }
 .bouton-icone svg circle { fill: currentColor; stroke: none; }
 #menu-actions svg circle { fill: currentColor; }
+/* Seconde barre d'outils demandée le 2027-01-02 : loupe Rechercher
+   visible, tout sélectionner, copier tout. Même hauteur 40 px que la
+   première, aucun défilement : 3 icônes tiennent dès 320 px. */
+.barre-edition { margin-top: 4px; overflow: visible; }
+#rechercher-barre svg circle { fill: none; }
+/* Barre de recherche et remplacement, visible seulement ouverte :
+   deux rangées de 40 px, champs extensibles, boutons au doigt. */
+.barre-recherche { margin-top: 4px; display: grid; gap: 4px; }
+.barre-recherche[hidden] { display: none; }
+.ligne-recherche {
+  display: flex; align-items: center; gap: 5px; min-width: 0;
+}
+.ligne-recherche input {
+  flex: 1 1 auto; min-width: 0; height: 40px; padding: 4px 10px;
+  border-radius: 12px; font-size: 1rem;
+}
+.ligne-recherche .bouton-icone { flex: none; }
+.ligne-recherche > button:not(.bouton-icone) {
+  flex: none; min-height: 40px; padding: 4px 10px; border-radius: 12px;
+  font-size: .86rem; white-space: nowrap;
+}
+#recherche-compteur { flex: none; font-size: .82rem; min-width: 3.2em; text-align: center; }
 .barre-vues {
   flex: 1 1 auto; min-width: 0; display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px;

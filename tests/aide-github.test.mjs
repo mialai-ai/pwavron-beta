@@ -16,6 +16,7 @@ import { afficherAide, ajouterLiensGithub } from "../packages/core/menu.js";
 const APPLICATIONS = [
   "calculatrice", "compagnon-musique", "gestionnaire-fichiers", "editeur",
   "convertisseur", "lecteur-multimedia", "editeur-media", "documents",
+  "horloge", "caracteres",
 ];
 
 test("chaque application a une aide pas à pas, crédits séparés", async () => {
@@ -28,8 +29,8 @@ test("chaque application a une aide pas à pas, crédits séparés", async () =>
     assert.match(code, /afficherAide\("Aide — /, `${app} : aide pas à pas`);
     // Des gestes concrets numérotés, pas un pavé : au moins deux sections
     // et des étapes qui disent quoi toucher.
-    assert.ok((code.match(/"titre":/g) ?? []).length >= 2, `${app} : sections`);
-    assert.ok((code.match(/"etapes":/g) ?? []).length >= 2, `${app} : étapes`);
+    assert.ok((code.match(/"?titre"?:/g) ?? []).length >= 2, `${app} : sections`);
+    assert.ok((code.match(/"?etapes"?:/g) ?? []).length >= 2, `${app} : étapes`);
     assert.match(code, /Touche|Ouvre|Choisis|Glisse|Appui long/,
       `${app} : gestes concrets`);
     // L'ancien pavé de l'Éditeur photo ne doit pas revenir.

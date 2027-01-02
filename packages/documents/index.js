@@ -2506,3 +2506,41 @@ export function texteDepuisFragmentsPdf(fragments) {
   }
   return texte.replace(/[ \t]+\n/g, "\n").trim();
 }
+
+// Texte d'une page PDF depuis les items de getTextContent() de PDF.js,
+// pour « Copier tout le texte » : extraction seule, sans rendre la page
+// en canvas ni construire sa couche texte. L'ordre est celui des items
+// (ordre du document), hasEOL donne les fins de ligne, et l'écart
+// horizontal entre deux items d'une même ligne décide de l'espace, comme
+// pour la copie depuis la couche texte. Retour de Miai du 2027-01-02 :
+// « tout sélectionner » ne prenait que les pages déjà affichées.
+export function texteDepuisItemsPdf(items) {
+  let texte = "";
+  let precedent = null;
+  for (const item of items ?? []) {
+    if (!item || typeof item.str !== "string") continue;
+    if (precedent && item.str) {
+      const yPrecedent = precedent.transform?.[5] ?? 0;
+      const y = item.transform?.[5] ?? 0;
+      const hauteur = Math.max(
+        Math.abs(precedent.transform?.[3] ?? 0),
+        Math.abs(item.transform?.[3] ?? 0), 1);
+      const memeLigne = Math.abs(y - yPrecedent) < hauteur * 0.6;
+      if (!memeLigne) {
+        if (texte && !texte.endsWith("\n")) texte += "\n";
+      } else {
+        const droitePrecedente = (precedent.transform?.[4] ?? 0)
+          + (precedent.width ?? 0);
+        const ecart = (item.transform?.[4] ?? 0) - droitePrecedente;
+        if (ecart > hauteur * 0.15 && texte && !/\s$/.test(texte)
+          && !/^\s/.test(item.str)) {
+          texte += " ";
+        }
+      }
+    }
+    texte += item.str;
+    if (item.hasEOL && !texte.endsWith("\n")) texte += "\n";
+    if (item.str) precedent = item;
+  }
+  return texte.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}

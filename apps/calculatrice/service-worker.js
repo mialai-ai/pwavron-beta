@@ -2,20 +2,20 @@
 // formel hors connexion, précachés par défaut (moins de 10 Mo).
 // Code original, aucune dépendance.
 
-const CACHE = "pwavron-beta-calculatrice-v40";
+const CACHE = "pwavron-beta-calculatrice-v41";
 const PREFIXE_CACHE = "pwavron-beta-calculatrice-";
 const COQUILLE = [
   ".",
   "index.html",
-  "styles.css?v=0.13.11-beta.1",
-  "app.js?v=0.13.11-beta.1",
+  "styles.css?v=0.13.12-beta.1",
+  "app.js?v=0.13.12-beta.1",
   "manifest.webmanifest",
   "assets/logo-calculatrice.png",
   "assets/logo-calculatrice.svg",
   "assets/icon-192.png",
   "assets/icon-512.png",
   "../../packages/core/index.js",
-  "../../packages/core/design.css?v=0.13.11-beta.1",
+  "../../packages/core/design.css?v=0.13.12-beta.1",
   "../../packages/core/menu.js",
   "../../packages/core/service-worker.js",
   "../../packages/storage/index.js",

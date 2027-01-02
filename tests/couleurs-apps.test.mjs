@@ -14,6 +14,7 @@ const APPS = {
   "editeur-media": "#177245",         // vert
   documents: "#315fc4",               // bleu
   horloge: "#5b6470",                 // gris
+  caracteres: "#c2187a",              // rose
 };
 
 function luminance(hex) {

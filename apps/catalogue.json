@@ -96,6 +96,16 @@
       "lien": "apps/horloge/",
       "nom": "Horloge",
       "statut": "disponible"
+    },
+    {
+      "compatibilite": "universelle",
+      "couleur": "#c2187a",
+      "description": "Emojis et symboles Unicode cherchables en français et en anglais, copie en un toucher, récents, favoris et texte stylisé copiable.",
+      "icone": "apps/caracteres/assets/logo-caracteres.png",
+      "id": "caracteres",
+      "lien": "apps/caracteres/",
+      "nom": "Caractères et texte stylisé",
+      "statut": "disponible"
     }
   ]
 }

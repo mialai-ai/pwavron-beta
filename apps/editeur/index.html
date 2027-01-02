@@ -8,8 +8,8 @@
   <title>Éditeur de code — Pwavron Bêta</title>
   <link rel="icon" type="image/png" href="assets/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=0.13.11-beta.1">
-  <link rel="stylesheet" href="../../packages/core/design.css?v=0.13.11-beta.1">
+  <link rel="stylesheet" href="styles.css?v=0.13.12-beta.1">
+  <link rel="stylesheet" href="../../packages/core/design.css?v=0.13.12-beta.1">
   <script>addEventListener("beforeinstallprompt",(e)=>{e.preventDefault();window.__pwavronInviteInstallation=e;});</script>
 <!-- seo:debut, généré par tools/promouvoir.mjs, ne pas éditer à la main -->
   <meta name="robots" content="noindex, follow">
@@ -52,6 +52,37 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><span>Arrêter</span>
         </button>
       </div>
+      <div class="barre-outils barre-edition" role="toolbar" aria-label="Édition">
+        <button type="button" class="bouton-icone" id="rechercher-barre" aria-label="Rechercher" title="Rechercher dans le fichier">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+        </button>
+        <button type="button" class="bouton-icone" id="tout-selectionner-barre" aria-label="Tout sélectionner" title="Tout sélectionner, tout le fichier">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="4 3"/><path d="M8 9h8M8 12.5h8M8 16h5"/></svg>
+        </button>
+        <button type="button" class="bouton-icone" id="copier-tout-barre" aria-label="Copier tout" title="Copier tout le fichier">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        </button>
+      </div>
+      <div class="barre-recherche" id="barre-recherche" hidden>
+        <div class="ligne-recherche">
+          <input type="search" id="recherche-champ" placeholder="Rechercher" aria-label="Texte à rechercher" autocomplete="off">
+          <span id="recherche-compteur" aria-live="polite"></span>
+          <button type="button" class="bouton-icone" id="recherche-precedente" aria-label="Occurrence précédente" title="Occurrence précédente">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14.5 6-6 6 6"/></svg>
+          </button>
+          <button type="button" class="bouton-icone" id="recherche-suivante" aria-label="Occurrence suivante" title="Occurrence suivante">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg>
+          </button>
+          <button type="button" class="bouton-icone" id="recherche-fermer" aria-label="Fermer la recherche" title="Fermer la recherche">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <div class="ligne-recherche">
+          <input type="text" id="remplacement-champ" placeholder="Remplacer par" aria-label="Texte de remplacement" autocomplete="off">
+          <button type="button" id="remplacer">Remplacer</button>
+          <button type="button" id="tout-remplacer">Tout remplacer</button>
+        </div>
+      </div>
       <div class="ligne-onglets">
         <nav class="onglets" id="onglets" aria-label="Fichiers ouverts"></nav>
         <p class="statut" id="statut" role="status"></p>
@@ -79,6 +110,12 @@
         <p class="menu-groupe">Édition</p>
         <button type="button" role="menuitem" id="rechercher">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><span>Rechercher</span>
+        </button>
+        <button type="button" role="menuitem" id="tout-selectionner">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="4 3"/><path d="M8 9h8M8 12.5h8M8 16h5"/></svg><span>Tout sélectionner</span>
+        </button>
+        <button type="button" role="menuitem" id="copier-tout">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copier tout</span>
         </button>
         <p class="menu-groupe" id="groupe-apercu" hidden>Aperçu et présentation</p>
         <div class="choix-mode-marp" id="choix-mode-marp" role="group" aria-label="Mode d'aperçu Marp" hidden>
@@ -176,10 +213,10 @@
 <p>Éditeur de texte et de code gratuit dans le navigateur : coloration syntaxique, aperçu Markdown, présentations Marp, LaTeX, site HTML local, exécution JavaScript et Python avec matplotlib en local. Hors connexion, sans compte.</p>
 <ul><li>Onglets, recherche et remplacement, thèmes</li><li>Aperçu Markdown, Marp et LaTeX</li><li>Exécution JavaScript isolée et Python local</li><li>Ouvre et enregistre dans vos dossiers</li><li>Hors connexion, sans compte</li></ul>
 <p>Gratuit, open source, sans compte, sans publicité, sans serveur : vos fichiers restent sur votre appareil et l'application fonctionne hors connexion après la première visite.</p>
-<nav aria-label="Autres applications Pwavron"><ul><li><a href="../.././">Pwavron</a></li><li><a href="../../apps/calculatrice/">Calculatrice Pwavron</a></li><li><a href="../../apps/compagnon-musique/">Accordeur et métronome Pwavron</a></li><li><a href="../../apps/gestionnaire-fichiers/">Gestionnaire de fichiers Pwavron</a></li><li><a href="../../apps/convertisseur/">Convertisseur Pwavron</a></li><li><a href="../../apps/lecteur-multimedia/">Lecteur multimédia Pwavron</a></li><li><a href="../../apps/editeur-media/">Éditeur photo et vidéo Pwavron</a></li><li><a href="../../apps/documents/">Documents Pwavron</a></li><li><a href="../../apps/horloge/">Horloge Pwavron</a></li></ul></nav>
+<nav aria-label="Autres applications Pwavron"><ul><li><a href="../.././">Pwavron</a></li><li><a href="../../apps/calculatrice/">Calculatrice Pwavron</a></li><li><a href="../../apps/compagnon-musique/">Accordeur et métronome Pwavron</a></li><li><a href="../../apps/gestionnaire-fichiers/">Gestionnaire de fichiers Pwavron</a></li><li><a href="../../apps/convertisseur/">Convertisseur Pwavron</a></li><li><a href="../../apps/lecteur-multimedia/">Lecteur multimédia Pwavron</a></li><li><a href="../../apps/editeur-media/">Éditeur photo et vidéo Pwavron</a></li><li><a href="../../apps/documents/">Documents Pwavron</a></li><li><a href="../../apps/horloge/">Horloge Pwavron</a></li><li><a href="../../apps/caracteres/">Caractères et texte stylisé Pwavron</a></li></ul></nav>
 </section>
 <script>document.getElementById("descriptif-statique")?.remove();</script>
 <!-- descriptif:fin -->
-  <script type="module" src="app.js?v=0.13.11-beta.1"></script>
+  <script type="module" src="app.js?v=0.13.12-beta.1"></script>
 </body>
 </html>

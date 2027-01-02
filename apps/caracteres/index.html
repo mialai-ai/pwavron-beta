@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#c2187a">
+  <meta name="description" content="Caractères Pwavron bêta : recherche d'emojis et de symboles Unicode en français et en anglais, copie en un toucher et texte stylisé copiable, hors connexion, sans compte.">
+  <title>Caractères — Pwavron Bêta</title>
+  <link rel="icon" type="image/png" href="assets/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css?v=0.13.12-beta.1">
+  <link rel="stylesheet" href="../../packages/core/design.css?v=0.13.12-beta.1">
+  <script>addEventListener("beforeinstallprompt",(e)=>{e.preventDefault();window.__pwavronInviteInstallation=e;});</script>
+<!-- seo:debut, généré par tools/promouvoir.mjs, ne pas éditer à la main -->
+  <meta name="robots" content="noindex, follow">
+  <link rel="canonical" href="https://mialai-ai.github.io/pwavron/apps/caracteres/">
+  <!-- seo:fin -->
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="ligne-titre">
+        <a class="retour" href="../../index.html" aria-label="Retour au portail" title="Retour au portail">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m0 0 6-6m-6 6 6 6"/></svg>
+        </a>
+        <img class="logo-app" src="assets/logo-caracteres.png" alt="Logo Caractères, poivron rose reconnaissable, oméga blanc, tige verte et orbite cyan-violet">
+        <div class="titre">
+          <h1>Caractères et texte stylisé <span class="badge">Bêta</span></h1>
+          <p class="version" id="version"></p>
+        </div>
+        <button type="button" class="menu-plus-bouton" id="menu-plus-bouton" data-menu-plus="menu-plus-caracteres" aria-haspopup="menu" aria-expanded="false" aria-label="Plus d'options" title="Plus d'options">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.7" fill="currentColor" stroke="none"/></svg>
+        </button>
+      </div>
+      <nav class="onglets" role="tablist" aria-label="Caractères ou texte stylisé">
+        <button type="button" role="tab" id="onglet-caracteres" aria-selected="true" aria-controls="panneau-caracteres">Caractères</button>
+        <button type="button" role="tab" id="onglet-styles" aria-selected="false" aria-controls="panneau-styles">Texte stylisé</button>
+      </nav>
+      <p class="statut" id="statut" role="status"></p>
+    </header>
+
+    <div class="menu-plus" id="menu-plus-caracteres" role="menu" aria-label="Plus d'options" hidden>
+      <p class="menu-groupe">Affichage</p>
+      <label><span>Thème</span><select id="reglage-theme" aria-label="Thème clair, sombre ou système">
+        <option value="systeme">Système</option><option value="clair">Clair</option><option value="sombre">Sombre</option>
+      </select></label>
+      <p class="menu-groupe">Données locales</p>
+      <button type="button" id="effacer-recents" data-description="Efface la liste des caractères récemment copiés sur cet appareil.">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg><span>Effacer les récents</span>
+      </button>
+      <p class="menu-groupe">Application</p>
+      <button type="button" id="aide-bouton"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5A2.5 2.5 0 1 1 12 12v1M12 17h.01"/></svg><span>Aide</span></button>
+      <button type="button" id="credits-bouton"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>Crédits et licences</span></button>
+    </div>
+
+    <main>
+      <section id="panneau-caracteres" role="tabpanel" aria-labelledby="onglet-caracteres">
+        <div class="recherche">
+          <label class="sr" for="recherche">Rechercher un emoji ou un symbole, en français ou en anglais</label>
+          <input type="search" id="recherche" placeholder="Rechercher : chat, cœur, heart, flèche…" autocomplete="off">
+          <button type="button" id="recherche-effacer" aria-label="Effacer la recherche" title="Effacer la recherche" data-description="Efface le texte recherché et montre tous les caractères.">×</button>
+        </div>
+        <div class="categories" id="categories" aria-label="Catégories de caractères"></div>
+        <article class="detail" aria-label="Caractère choisi">
+          <p class="detail-caractere" id="detail-caractere">🫑</p>
+          <div class="detail-infos">
+            <p class="detail-nom" id="detail-nom">poivron</p>
+            <p class="detail-sous" id="detail-sous">bell pepper · U+1FAD1</p>
+          </div>
+          <div class="detail-actions">
+            <button type="button" class="principal" id="detail-copier" data-description="Copie le caractère choisi, prêt à coller ailleurs.">Copier</button>
+            <button type="button" id="detail-code" data-description="Copie le code Unicode du caractère, par exemple U+2764.">Code U+</button>
+            <button type="button" id="detail-favori" aria-pressed="false" data-description="Ajoute ou retire ce caractère de tes favoris, gardés sur cet appareil.">☆ Favori</button>
+          </div>
+        </article>
+        <p class="compte" id="compte"></p>
+        <div class="grille" id="grille" aria-label="Emojis et symboles, toucher pour copier"></div>
+      </section>
+
+      <section id="panneau-styles" role="tabpanel" aria-labelledby="onglet-styles" hidden>
+        <label class="sr" for="texte-stylise">Texte à styliser</label>
+        <textarea id="texte-stylise" rows="2" placeholder="Écris ton texte ici…">Poivron</textarea>
+        <p class="note">Touche un style pour copier le résultat. Les accents sont ramenés à la lettre de base dans les styles qui n'existent qu'en alphabet latin simple.</p>
+        <div class="styles" id="styles" aria-label="Styles de texte, toucher pour copier"></div>
+      </section>
+    </main>
+
+    <section class="panneau" id="panneau-credits" hidden aria-label="Crédits et licences">
+      <h2>Crédits et licences</h2>
+      <p id="credits-texte"></p>
+      <button type="button" id="credits-fermer">Fermer</button>
+    </section>
+
+    <footer><p>Attention : Code généré par IA · sans pub, sans compte, sans serveur</p></footer>
+  </div>
+  <!-- descriptif:debut, généré par tools/promouvoir.mjs -->
+<section class="seo-descriptif" id="descriptif-statique" aria-label="Présentation">
+<h2>Caractères et texte stylisé Pwavron</h2>
+<p>Cherchez des emojis et des symboles Unicode par nom en français ou en anglais, copiez-les en un toucher, gardez récents et favoris, et transformez votre texte en styles Unicode copiables : gras, script, gothique, bulles, retourné. Gratuit, hors connexion, sans compte.</p>
+<ul><li>Recherche d'emojis et de symboles en français et en anglais</li><li>Copie en un toucher, code U+ et grand aperçu</li><li>Récents et favoris gardés sur l'appareil</li><li>Texte stylisé : gras, script, gothique, bulles, carrés, retourné</li><li>Hors connexion, sans compte ni publicité</li></ul>
+<p>Gratuit, open source, sans compte, sans publicité, sans serveur : vos fichiers restent sur votre appareil et l'application fonctionne hors connexion après la première visite.</p>
+<nav aria-label="Autres applications Pwavron"><ul><li><a href="../.././">Pwavron</a></li><li><a href="../../apps/calculatrice/">Calculatrice Pwavron</a></li><li><a href="../../apps/compagnon-musique/">Accordeur et métronome Pwavron</a></li><li><a href="../../apps/gestionnaire-fichiers/">Gestionnaire de fichiers Pwavron</a></li><li><a href="../../apps/editeur/">Éditeur de code Pwavron</a></li><li><a href="../../apps/convertisseur/">Convertisseur Pwavron</a></li><li><a href="../../apps/lecteur-multimedia/">Lecteur multimédia Pwavron</a></li><li><a href="../../apps/editeur-media/">Éditeur photo et vidéo Pwavron</a></li><li><a href="../../apps/documents/">Documents Pwavron</a></li><li><a href="../../apps/horloge/">Horloge Pwavron</a></li></ul></nav>
+</section>
+<script>document.getElementById("descriptif-statique")?.remove();</script>
+<!-- descriptif:fin -->
+  <script type="module" src="app.js?v=0.13.12-beta.1"></script>
+</body>
+</html>

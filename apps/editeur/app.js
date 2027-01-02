@@ -2,7 +2,11 @@ import {
   declarerTravailNonEnregistre, enregistrerServiceWorker,
 } from "../../packages/core/service-worker.js";
 import { afficherAide, initialiserInfobullesBoutons, initialiserInstallationPwa, initialiserMenusPlus } from "../../packages/core/menu.js";
-import { VERSION, libelleCanal } from "../../packages/core/index.js";
+import {
+  VERSION, compterLignes, copierTextePressePapiers,
+  doitEtendreSelectionSysteme,
+  libelleCanal,
+} from "../../packages/core/index.js";
 import { creerStockage } from "../../packages/storage/index.js";
 import {
   capacitesFichiers, choisirDossier, choisirFichiers, demanderAutorisation,
@@ -290,6 +294,229 @@ function synchroniserDepuisEditeur() {
   else doc.contenu = $("editeur-texte").value;
 }
 
+// « Tout sélectionner » sur un fichier de beaucoup de lignes (retour de
+// Miai du 2027-01-02) : CodeMirror ne met que les lignes rendues dans le
+// DOM, le geste système ne prenait donc que la partie visible. Quand la
+// sélection couvre d'un seul saut exactement la zone rendue alors que le
+// document continue, on l'étend à tout le fichier ; le critère strict
+// (packages/core) épargne les sélections partielles volontaires. Les
+// actions explicites du menu ⋯ font la même chose sans ambiguïté.
+let extensionSelectionEnCours = false;
+function toutSelectionner() {
+  const doc = docActif();
+  if (!doc) return;
+  changerVue("edition");
+  if (cm) {
+    cm.view.dispatch({
+      selection: { anchor: 0, head: cm.view.state.doc.length },
+    });
+    cm.view.focus();
+  } else {
+    const zone = $("editeur-texte");
+    zone.focus();
+    zone.select?.();
+    zone.setSelectionRange?.(0, zone.value.length);
+  }
+  synchroniserDepuisEditeur();
+  statut(`Tout le fichier sélectionné : ${compterLignes(doc.contenu)} ligne(s).`);
+}
+async function copierTout() {
+  synchroniserDepuisEditeur();
+  const doc = docActif();
+  if (!doc) return;
+  const lignes = compterLignes(doc.contenu);
+  const ok = await copierTextePressePapiers(doc.contenu);
+  statut(ok
+    ? `Tout le fichier copié : ${lignes} ligne(s), de la première à la dernière.`
+    : "Copie refusée par le navigateur : utilise « Tout sélectionner » puis Copier.",
+  !ok);
+}
+function surveillerSelectionSysteme(maj) {
+  if (!maj.selectionSet || maj.docChanged || extensionSelectionEnCours) return;
+  const precedente = maj.startState.selection.main;
+  const actuelle = maj.state.selection.main;
+  const rendu = maj.view.viewport;
+  if (!doitEtendreSelectionSysteme({
+    precedente: { debut: precedente.from, fin: precedente.to },
+    actuelle: { debut: actuelle.from, fin: actuelle.to },
+    rendu: { debut: rendu.from, fin: rendu.to },
+    longueur: maj.state.doc.length,
+  })) return;
+  extensionSelectionEnCours = true;
+  // Hors du cycle de mise à jour CodeMirror, qui interdit de dispatcher
+  // pendant un updateListener.
+  setTimeout(() => {
+    extensionSelectionEnCours = false;
+    if (!cm) return;
+    cm.view.dispatch({
+      selection: { anchor: 0, head: cm.view.state.doc.length },
+    });
+    const docCm = cm.view.state.doc;
+    const lignes = docCm.lines
+      - (docCm.length && docCm.line(docCm.lines).length === 0 ? 1 : 0);
+    statut(`Tout le fichier sélectionné : ${lignes} ligne(s).`);
+  }, 0);
+}
+
+// Recherche et remplacement maison (loupe demandée le 2027-01-02) :
+// barre française au doigt, même comportement en CodeMirror et en
+// repli textarea, occurrences comptées dans tout le fichier.
+let occurrencesRecherche = [];
+let occurrenceCourante = -1;
+
+function selectionActuelle() {
+  if (cm) {
+    const sel = cm.view.state.selection.main;
+    return { debut: sel.from, fin: sel.to };
+  }
+  const zone = $("editeur-texte");
+  return { debut: zone.selectionStart ?? 0, fin: zone.selectionEnd ?? 0 };
+}
+
+function selectionnerPlage(debut, fin) {
+  if (cm) {
+    cm.view.dispatch({
+      selection: { anchor: debut, head: fin },
+      effects: cm.module.EditorView.scrollIntoView(debut, { y: "center" }),
+    });
+  } else {
+    const zone = $("editeur-texte");
+    zone.setSelectionRange?.(debut, fin);
+  }
+}
+
+function calculerOccurrences() {
+  synchroniserDepuisEditeur();
+  const terme = $("recherche-champ").value;
+  occurrencesRecherche = [];
+  occurrenceCourante = -1;
+  if (terme) {
+    const contenu = (docActif()?.contenu ?? "").toLocaleLowerCase("fr");
+    const aiguille = terme.toLocaleLowerCase("fr");
+    let index = contenu.indexOf(aiguille);
+    while (index !== -1) {
+      occurrencesRecherche.push(index);
+      index = contenu.indexOf(aiguille, index + Math.max(1, aiguille.length));
+    }
+  }
+  majCompteurRecherche();
+  return terme;
+}
+
+function majCompteurRecherche() {
+  const compteur = $("recherche-compteur");
+  if (!$("recherche-champ").value) compteur.textContent = "";
+  else if (!occurrencesRecherche.length) compteur.textContent = "Aucune";
+  else compteur.textContent = occurrenceCourante >= 0
+    ? `${occurrenceCourante + 1} / ${occurrencesRecherche.length}`
+    : `${occurrencesRecherche.length} trouvée(s)`;
+}
+
+function allerOccurrence(sens) {
+  const terme = calculerOccurrences();
+  if (!terme || !occurrencesRecherche.length) {
+    if (terme) statut(`« ${terme} » introuvable.`);
+    return;
+  }
+  const { debut, fin } = selectionActuelle();
+  let cible;
+  if (sens > 0) {
+    cible = occurrencesRecherche.findIndex((index) => index >= fin);
+    if (cible === -1) cible = 0;
+  } else {
+    cible = occurrencesRecherche.findLastIndex((index) => index < debut);
+    if (cible === -1) cible = occurrencesRecherche.length - 1;
+  }
+  occurrenceCourante = cible;
+  const index = occurrencesRecherche[cible];
+  selectionnerPlage(index, index + terme.length);
+  majCompteurRecherche();
+  const ligne = (docActif()?.contenu ?? "").slice(0, index).split("\n").length;
+  statut(`« ${terme} » : occurrence ${cible + 1} sur `
+    + `${occurrencesRecherche.length}, ligne ${ligne}.`);
+}
+
+function appliquerRemplacement(debut, fin, texte) {
+  if (cm) {
+    cm.view.dispatch({
+      changes: { from: debut, to: fin, insert: texte },
+      selection: { anchor: debut + texte.length },
+    });
+  } else {
+    const zone = $("editeur-texte");
+    zone.value = zone.value.slice(0, debut) + texte + zone.value.slice(fin);
+    zone.setSelectionRange?.(debut + texte.length, debut + texte.length);
+    zone.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  synchroniserDepuisEditeur();
+}
+
+function remplacerOccurrence() {
+  const terme = calculerOccurrences();
+  if (!terme || !occurrencesRecherche.length) {
+    if (terme) statut(`« ${terme} » introuvable.`);
+    return;
+  }
+  const { debut, fin } = selectionActuelle();
+  const contenu = docActif()?.contenu ?? "";
+  const surOccurrence = fin - debut === terme.length
+    && contenu.slice(debut, fin).toLocaleLowerCase("fr")
+      === terme.toLocaleLowerCase("fr");
+  if (!surOccurrence) { allerOccurrence(1); return; }
+  appliquerRemplacement(debut, fin, $("remplacement-champ").value);
+  statut("Occurrence remplacée.");
+  allerOccurrence(1);
+}
+
+function toutRemplacer() {
+  const terme = calculerOccurrences();
+  if (!terme || !occurrencesRecherche.length) {
+    if (terme) statut(`« ${terme} » introuvable.`);
+    return;
+  }
+  const remplacement = $("remplacement-champ").value;
+  const nombre = occurrencesRecherche.length;
+  if (cm) {
+    cm.view.dispatch({
+      changes: occurrencesRecherche.map((index) => ({
+        from: index, to: index + terme.length, insert: remplacement,
+      })),
+    });
+  } else {
+    const zone = $("editeur-texte");
+    let valeur = zone.value;
+    for (const index of [...occurrencesRecherche].reverse()) {
+      valeur = valeur.slice(0, index) + remplacement
+        + valeur.slice(index + terme.length);
+    }
+    zone.value = valeur;
+    zone.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  synchroniserDepuisEditeur();
+  calculerOccurrences();
+  statut(`${nombre} occurrence(s) remplacée(s).`);
+}
+
+function ouvrirRecherche() {
+  changerVue("edition");
+  synchroniserDepuisEditeur();
+  const { debut, fin } = selectionActuelle();
+  const selection = (docActif()?.contenu ?? "").slice(debut, fin);
+  if (selection && !selection.includes("\n") && selection.length <= 100) {
+    $("recherche-champ").value = selection;
+  }
+  $("barre-recherche").hidden = false;
+  calculerOccurrences();
+  $("recherche-champ").focus();
+  $("recherche-champ").select?.();
+}
+
+function fermerRecherche() {
+  $("barre-recherche").hidden = true;
+  if (cm) cm.view.focus();
+  else $("editeur-texte").focus();
+}
+
 function langagePour(module, type) {
   switch (type) {
     case "markdown": case "marp": return module.markdown();
@@ -307,6 +534,16 @@ function extensionsEditeur(module) {
   const c = cm.compartiments;
   return [
     module.basicSetup,
+    module.EditorState.phrases.of({
+      Find: "Rechercher", Replace: "Remplacer par", next: "suivant",
+      previous: "précédent", all: "tout", "match case": "respecter la casse",
+      regexp: "expression régulière", "by word": "mot entier",
+      replace: "remplacer", "replace all": "tout remplacer",
+      close: "fermer", "current match": "occurrence courante",
+      "replaced $ matches": "$ occurrences remplacées",
+      "replaced match on line $": "occurrence remplacée ligne $",
+      "on line": "ligne", "Go to line": "Aller à la ligne", go: "aller",
+    }),
     c.langage.of(langagePour(module, docActif()?.type ?? "texte")),
     c.theme.of(reglages.themeSombre ? module.oneDark : []),
     c.retour.of(reglages.retour ? module.EditorView.lineWrapping : []),
@@ -315,6 +552,7 @@ function extensionsEditeur(module) {
       ".cm-gutters": reglages.numeros ? {} : { display: "none" },
     })),
     module.EditorView.updateListener.of((maj) => {
+      surveillerSelectionSysteme(maj);
       if (maj.docChanged) {
         const doc = docActif();
         if (doc) doc.contenu = maj.state.doc.toString();
@@ -882,6 +1120,22 @@ $("aide-bouton").addEventListener("click", () => {
         ]
       },
       {
+        "titre": "Rechercher et remplacer",
+        "etapes": [
+          "Touche le bouton loupe dans la seconde barre d'outils, sous Nouveau / Ouvrir / Enregistrer : la barre de recherche s'ouvre, curseur dans le champ.",
+          "Écris le texte cherché : le compteur dit combien d'occurrences dans tout le fichier. Les flèches bas et haut vont à l'occurrence suivante ou précédente, même très loin dans un long fichier.",
+          "Écris le remplacement dans « Remplacer par », puis « Remplacer » pour l'occurrence courante ou « Tout remplacer » pour toutes. La croix referme la recherche et revient à l'édition."
+        ]
+      },
+      {
+        "titre": "Copier tout un long fichier",
+        "etapes": [
+          "Dans la seconde barre d'outils, à côté de la loupe : le bouton rectangle pointillé sélectionne tout le fichier, le bouton deux pages le copie entier dans le presse-papiers, de la première à la dernière ligne, même les lignes jamais affichées.",
+          "Les mêmes actions sont dans le menu trois points, groupe « Édition » : « Tout sélectionner » puis Copier dans le menu système, ou « Copier tout » directement.",
+          "L'appui long puis « Tout sélectionner » du menu système marche aussi : si la sélection ne prend que la partie affichée, elle est étendue à tout le fichier."
+        ]
+      },
+      {
         "titre": "Voir le résultat",
         "etapes": [
           "« Aperçu » montre le rendu : Markdown, diapositives Marp, LaTeX, page HTML avec ses fichiers voisins. Pour un fichier Markdown, active « Table des matières » dans les Réglages : touche un titre pour y aller.",
@@ -912,21 +1166,35 @@ initialiserInfobullesBoutons();
     consoleEcrire("Exécution arrêtée par l'utilisateur.", true);
     finExecution("Exécution arrêtée.");
   });
-  $("rechercher").addEventListener("click", async () => {
-    fermerMenuActions();
-    changerVue("edition");
-    if (cm) { cm.module.openSearchPanel(cm.view); cm.view.focus(); return; }
-    const terme = await dialogue({
-      titre: "Rechercher", champ: { nom: "Texte à rechercher", valeur: "" }, ok: "Rechercher",
-    });
-    if (!terme) return;
-    const zone = $("editeur-texte");
-    const index = zone.value.toLocaleLowerCase("fr").indexOf(terme.toLocaleLowerCase("fr"));
-    if (index === -1) { statut(`« ${terme} » introuvable.`); return; }
-    zone.focus();
-    zone.setSelectionRange?.(index, index + terme.length);
-    statut(`« ${terme} » trouvé à la position ${index}.`);
+  $("tout-selectionner").addEventListener("click", () => {
+    fermerMenuActions(); toutSelectionner();
   });
+  $("copier-tout").addEventListener("click", () => {
+    fermerMenuActions(); copierTout();
+  });
+  $("rechercher-barre").addEventListener("click", ouvrirRecherche);
+  $("tout-selectionner-barre").addEventListener("click", toutSelectionner);
+  $("copier-tout-barre").addEventListener("click", copierTout);
+  $("rechercher").addEventListener("click", () => {
+    fermerMenuActions(); ouvrirRecherche();
+  });
+  $("recherche-champ").addEventListener("input", calculerOccurrences);
+  $("recherche-champ").addEventListener("keydown", (evenement) => {
+    if (evenement.key === "Enter") {
+      evenement.preventDefault();
+      allerOccurrence(evenement.shiftKey ? -1 : 1);
+    } else if (evenement.key === "Escape") fermerRecherche();
+  });
+  $("remplacement-champ").addEventListener("keydown", (evenement) => {
+    if (evenement.key === "Enter") {
+      evenement.preventDefault(); remplacerOccurrence();
+    } else if (evenement.key === "Escape") fermerRecherche();
+  });
+  $("recherche-suivante").addEventListener("click", () => allerOccurrence(1));
+  $("recherche-precedente").addEventListener("click", () => allerOccurrence(-1));
+  $("remplacer").addEventListener("click", remplacerOccurrence);
+  $("tout-remplacer").addEventListener("click", toutRemplacer);
+  $("recherche-fermer").addEventListener("click", fermerRecherche);
   for (const [id, mode] of [["mode-marp-une", "une"], ["mode-marp-toutes", "toutes"]]) {
     $(id).addEventListener("click", () => {
       fermerMenuActions();

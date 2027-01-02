@@ -723,6 +723,17 @@ test("menu d'actions : chaque bouton fonctionne, fichier, dossier, sélection", 
   assert.equal($("apercu").hidden, false);
   assert.match($("apercu-texte").textContent, /contenu de note/);
   assert.equal($("apercu-ouvrir-app").textContent, "Éditer");
+  // « Copier tout » de l'aperçu (bug du 2027-01-02) : le fichier
+  // entier, pas seulement l'aperçu affiché.
+  assert.equal($("apercu-copier-tout").hidden, false);
+  let copieApercu = null;
+  globalThis.navigator.clipboard = {
+    writeText: async (texte) => { copieApercu = texte; },
+  };
+  $("apercu-copier-tout").click();
+  await attendreLong();
+  assert.match(copieApercu ?? "", /contenu de note/);
+  assert.match($("apercu-compteur").textContent, /ligne\(s\) copiées/);
   $("apercu-fermer").click();
   ligne("photo.png").querySelector(".infos").click();
   await attendreLong();

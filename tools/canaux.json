@@ -11,10 +11,10 @@
     {
       "categorie": "UtilitiesApplication",
       "chemin": "",
-      "description": "Suite d'applications gratuites et open source qui fonctionnent dans le navigateur, hors connexion, sans compte, sans publicité et sans envoi de vos fichiers : calculatrice, convertisseur, lecteur multimédia, documents PDF et Office, éditeur de code, retouche photo et vidéo, gestionnaire de fichiers, accordeur et métronome, horloge mondiale.",
+      "description": "Suite d'applications gratuites et open source qui fonctionnent dans le navigateur, hors connexion, sans compte, sans publicité et sans envoi de vos fichiers : calculatrice, convertisseur, lecteur multimédia, documents PDF et Office, éditeur de code, retouche photo et vidéo, gestionnaire de fichiers, accordeur et métronome, horloge mondiale, caractères et texte stylisé.",
       "fichier": "index.html",
       "fonctions": [
-        "Neuf applications installables une par une",
+        "Dix applications installables une par une",
         "Fonctionne hors connexion après la première visite",
         "Aucun compte, aucune publicité, aucun serveur",
         "Données locales, aucun fichier envoyé",
@@ -169,6 +169,22 @@
       "image": "apps/horloge/assets/icon-512.png",
       "nom": "Horloge Pwavron",
       "titre": "Horloge mondiale, alarmes, chronomètre et minuteur gratuits — Pwavron"
+    },
+    {
+      "categorie": "UtilitiesApplication",
+      "chemin": "apps/caracteres/",
+      "description": "Cherchez des emojis et des symboles Unicode par nom en français ou en anglais, copiez-les en un toucher, gardez récents et favoris, et transformez votre texte en styles Unicode copiables : gras, script, gothique, bulles, retourné. Gratuit, hors connexion, sans compte.",
+      "fichier": "apps/caracteres/index.html",
+      "fonctions": [
+        "Recherche d'emojis et de symboles en français et en anglais",
+        "Copie en un toucher, code U+ et grand aperçu",
+        "Récents et favoris gardés sur l'appareil",
+        "Texte stylisé : gras, script, gothique, bulles, carrés, retourné",
+        "Hors connexion, sans compte ni publicité"
+      ],
+      "image": "apps/caracteres/assets/icon-512.png",
+      "nom": "Caractères et texte stylisé Pwavron",
+      "titre": "Emojis, symboles Unicode et texte stylisé gratuits — Pwavron"
     }
   ],
   "production": {

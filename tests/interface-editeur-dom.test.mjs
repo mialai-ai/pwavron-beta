@@ -88,6 +88,7 @@ class ElementSimule {
   }
   querySelector() { return null; }
   click() { if (!this.disabled) this.emettre("click"); }
+  dispatchEvent(evenement) { this.emettre(evenement.type, evenement); return true; }
   change() { this.emettre("change"); }
   input() { this.emettre("input"); }
   append(...enfants) { this.children.push(...enfants); }
@@ -96,7 +97,10 @@ class ElementSimule {
   getAttribute(nom) { return this.attributs[nom]; }
   focus() {}
   select() {}
-  setSelectionRange(debut, fin) { this.selection = [debut, fin]; }
+  setSelectionRange(debut, fin) {
+    this.selection = [debut, fin];
+    this.selectionStart = debut; this.selectionEnd = fin;
+  }
   showModal() { this.open = true; }
   close() {
     if (!this.open) return;
@@ -251,7 +255,7 @@ test("éditeur de code : ouverture depuis le Gestionnaire, chaque bouton fonctio
   assert.equal($("retour-fichiers").hidden, false);
   // Refonte épurée : socle partagé lié, menu trois points groupé,
   // actions secondaires déplacées, barre principale icônes + vues.
-  assert.match(html, /packages\/core\/design\.css\?v=0\.13\.11-beta\.1/);
+  assert.match(html, /packages\/core\/design\.css\?v=0\.13\.12-beta\.1/);
   const debutMenu = html.indexOf('id="panneau-actions"');
   const finMenu = html.indexOf("</header>");
   assert.ok(debutMenu > 0 && debutMenu < finMenu);
@@ -356,16 +360,21 @@ test("éditeur de code : ouverture depuis le Gestionnaire, chaque bouton fonctio
   await attendre();
   assert.equal($("toc-md").hidden, true, "TOC masquée après désactivation");
 
-  // Rechercher dans le repli texte, via le menu trois points.
+  // Rechercher dans le repli texte, via le menu trois points : il ouvre
+  // la même barre de recherche que la loupe (2027-01-02).
   $("menu-actions").click();
   assert.equal($("panneau-actions").hidden, false);
   $("rechercher").click();
   assert.equal($("panneau-actions").hidden, true);
   await attendre();
-  $("dialogue-champ").value = "modifiée";
-  $("dialogue-ok").click();
+  assert.equal($("barre-recherche").hidden, false);
+  $("recherche-champ").value = "modifiée";
+  $("recherche-champ").input();
+  $("recherche-suivante").click();
   await attendre();
-  assert.match($("statut").textContent, /trouvé/);
+  assert.match($("statut").textContent, /occurrence 1 sur 1/);
+  $("recherche-fermer").click();
+  assert.equal($("barre-recherche").hidden, true);
 
   // Nouveau Python : Exécuter visible, téléchargement proposé puis refusé.
   $("nouveau").click();
@@ -565,6 +574,73 @@ test("éditeur de code : ouverture depuis le Gestionnaire, chaque bouton fonctio
   $("menu-actions").click();
   $("reglages-bouton").click();
   assert.equal($("panneau-reglages").hidden, true);
+
+  // « Tout sélectionner » / « Copier tout » sur un fichier de beaucoup
+  // de lignes (bug du 2027-01-02) : repli textarea ici, le critère
+  // CodeMirror est couvert par tests/selection-tout.test.mjs.
+  const longTexte = Array.from({ length: 5000 },
+    (_, i) => `Ligne ${i + 1}`).join("\n") + "\n";
+  $("editeur-texte").value = longTexte;
+  $("editeur-texte").input();
+  let copieTout = null;
+  globalThis.navigator.clipboard = {
+    writeText: async (texte) => { copieTout = texte; },
+  };
+  $("menu-actions").click();
+  $("tout-selectionner").click();
+  await attendre();
+  assert.deepEqual($("editeur-texte").selection, [0, longTexte.length],
+    "tout le fichier sélectionné, pas seulement la partie visible");
+  assert.match($("statut").textContent, /5000 ligne/);
+  $("menu-actions").click();
+  $("copier-tout").click();
+  await attendre();
+  assert.equal(copieTout, longTexte);
+  assert.ok(copieTout.startsWith("Ligne 1\n"));
+  assert.ok(copieTout.endsWith("Ligne 5000\n"));
+
+  // Loupe de la barre d'outils (demande du 2027-01-02) : recherche
+  // d'une occurrence lointaine, suivant/précédent, remplacement,
+  // fermeture et retour à l'édition, sur le même fichier de 5000 lignes.
+  $("editeur-texte").value = longTexte
+    .replace("Ligne 10\n", "Ligne 10 cible\n")
+    .replace("Ligne 4999\n", "Ligne 4999 cible\n");
+  $("editeur-texte").input();
+  $("editeur-texte").setSelectionRange(0, 0);
+  let focusRecherche = false;
+  $("recherche-champ").focus = () => { focusRecherche = true; };
+  assert.equal($("barre-recherche").hidden, true);
+  $("rechercher-barre").click();
+  await attendre();
+  assert.equal($("barre-recherche").hidden, false, "barre de recherche ouverte");
+  assert.equal(focusRecherche, true, "curseur dans le champ de recherche");
+  $("recherche-champ").value = "cible";
+  $("recherche-champ").input();
+  assert.match($("recherche-compteur").textContent, /2 trouvée/);
+  $("recherche-suivante").click();
+  await attendre();
+  assert.match($("statut").textContent, /occurrence 1 sur 2, ligne 10/);
+  $("recherche-suivante").click();
+  await attendre();
+  assert.match($("statut").textContent, /occurrence 2 sur 2, ligne 4999/);
+  const [debutCible, finCible] = $("editeur-texte").selection;
+  assert.equal($("editeur-texte").value.slice(debutCible, finCible), "cible");
+  $("recherche-precedente").click();
+  await attendre();
+  assert.match($("statut").textContent, /occurrence 1 sur 2, ligne 10/);
+  $("remplacement-champ").value = "trouvée";
+  $("remplacer").click();
+  await attendre();
+  assert.ok($("editeur-texte").value.includes("Ligne 10 trouvée"));
+  assert.ok($("editeur-texte").value.includes("Ligne 4999 cible"));
+  $("tout-remplacer").click();
+  await attendre();
+  assert.ok($("editeur-texte").value.includes("Ligne 4999 trouvée"));
+  assert.ok(!$("editeur-texte").value.includes("cible"));
+  assert.match($("recherche-compteur").textContent, /Aucune/);
+  $("recherche-fermer").click();
+  await attendre();
+  assert.equal($("barre-recherche").hidden, true, "recherche refermée");
 
   // Fermer un onglet modifié : confirmation demandée puis acceptée.
   const ongletsAvant = $("onglets").children.length;

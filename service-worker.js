@@ -19,13 +19,13 @@ self.PwavronPartageSW.brancherFiletPartagePortail({
   "lecteur-multimedia": ["png", "jpg", "jpeg", "gif", "webp", "avif", "svg", "bmp", "ico", "heic", "heif", "tiff", "tif", "mp3", "ogg", "opus", "wav", "flac", "m4a", "aac", "weba", "mid", "midi", "mp4", "m4v", "webm", "mkv", "mov"],
 });
 
-const CACHE = "pwavron-beta-portail-v41";
+const CACHE = "pwavron-beta-portail-v42";
 const PREFIXE_CACHE = "pwavron-beta-portail-";
 const COQUILLE = [
   ".",
   "index.html",
-  "styles.css?v=0.13.11-beta.1",
-  "app.js?v=0.13.11-beta.1",
+  "styles.css?v=0.13.12-beta.1",
+  "app.js?v=0.13.12-beta.1",
   "manifest.webmanifest",
   "apps/catalogue.json",
   "assets/logo-pwavron.png",
@@ -36,7 +36,7 @@ const COQUILLE = [
   "apps/gestionnaire-fichiers/assets/logo-gestionnaire-fichiers.png",
   "apps/editeur/assets/logo-editeur.png",
   "packages/core/index.js",
-  "packages/core/design.css?v=0.13.11-beta.1",
+  "packages/core/design.css?v=0.13.12-beta.1",
   "packages/core/menu.js",
   "packages/core/service-worker.js",
   "packages/files/index.js",

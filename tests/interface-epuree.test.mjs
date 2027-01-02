@@ -104,13 +104,14 @@ test("documents PDF : pincé livré à l'application, barre icônes sans troncat
   assert.match(css, /\.pdf-pages \{[^}]*touch-action: pan-x pan-y/s);
   assert.match(css, /\.barre-pdf \.libelle \{ display: none/s);
   assert.match(css, /@media \(min-width: 560px\) \{ \.barre-pdf \.libelle \{ display: inline; \} \}/);
-  // 7 icônes 40 px + compteur 44 px + gaps : tient ou défile, jamais tronqué.
+  // 8 icônes 40 px (dont « Tout copier », bug tout sélectionner du
+  // 2027-01-02) + compteur 44 px + gaps : tient ou défile, jamais tronqué.
   for (const largeur of [320, 360, 390, 430]) {
-    const contenu = 7 * 40 + 44 + 7 * 6;
+    const contenu = 8 * 40 + 44 + 8 * 6;
     assert.ok(contenu <= 430, `${largeur}px : barre ${contenu}px, défilement interne si besoin`);
   }
   assert.match(html, /class="barre-outils barre-pdf"/);
-  assert.equal((html.match(/class="libelle"/g) ?? []).length, 5);
+  assert.equal((html.match(/class="libelle"/g) ?? []).length, 6);
   assert.match(js, /devicePixelRatio/);
   assert.match(js, /viewportRendu/);
 });
