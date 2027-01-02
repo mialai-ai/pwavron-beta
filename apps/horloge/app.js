@@ -6,8 +6,8 @@ import {
   declarerTravailNonEnregistre, enregistrerServiceWorker,
 } from "../../packages/core/service-worker.js";
 import {
-  afficherAide, initialiserInfobullesBoutons, initialiserInstallationPwa,
-  initialiserMenusPlus,
+  afficherAide, contexteOuverture, initialiserInfobullesBoutons,
+  initialiserInstallationPwa, initialiserMenusPlus, urlIntentionChrome,
 } from "../../packages/core/menu.js";
 import { creerStockage } from "../../packages/storage/index.js";
 import {
@@ -154,16 +154,64 @@ function sonner(dureeMs = 2400) {
   navigator.vibrate?.([300, 150, 300, 150, 300]);
 }
 function notifier(titre, corps) {
-  try {
-    if (window.Notification?.permission === "granted") new Notification(titre, { body: corps });
-  } catch { /* notification refusée */ }
+  // Sur Android, le constructeur Notification lève une erreur : passer
+  // par le service worker, seule voie qui affiche vraiment.
+  if (window.Notification?.permission !== "granted") return;
+  navigator.serviceWorker?.ready
+    .then((enregistrement) => enregistrement.showNotification(titre, { body: corps }))
+    .catch(() => { /* notification refusée : le son et le statut restent */ });
 }
+
+// Lien d'échappement vers Chrome complet, créé au premier besoin :
+// dans l'onglet rattaché au portail, l'autorisation peut ne jamais
+// être proposée, et un simple « refusées » serait mensonger.
+function montrerEchappementChrome() {
+  const contexte = contexteOuverture();
+  if (!contexte.android || contexte.installee) return;
+  let lien = document.getElementById("notifications-chrome");
+  if (!lien) {
+    lien = document.createElement("a");
+    lien.id = "notifications-chrome";
+    lien.className = "bouton-lien";
+    lien.textContent = "Ouvrir dans Chrome pour autoriser";
+    lien.href = urlIntentionChrome(window.location.href) ?? window.location.href;
+    lien.dataset.description =
+      "Ouvre Horloge dans Chrome complet, où les notifications peuvent être autorisées.";
+    lien.title = "Ouvrir dans Chrome — pour autoriser les notifications.";
+    $("notifications-bouton").after(lien);
+  }
+  lien.hidden = false;
+}
+
 $("notifications-bouton").addEventListener("click", async () => {
-  if (!window.Notification) { statut("Notifications non prises en charge ici."); return; }
+  const contexte = contexteOuverture();
+  if (!window.Notification) {
+    statut(contexte.ios && !contexte.installee
+      ? "Notifications impossibles dans Safari : installe d'abord Horloge "
+        + "(Partager, « Sur l'écran d'accueil »), puis ouvre l'application installée."
+      : "Notifications non prises en charge ici.");
+    return;
+  }
+  if (Notification.permission === "granted") {
+    statut("Notifications déjà autorisées pour les alarmes.");
+    return;
+  }
   const reponse = await Notification.requestPermission().catch(() => "denied");
-  statut(reponse === "granted"
-    ? "Notifications autorisées pour les alarmes."
-    : "Notifications refusées : les alarmes sonneront seulement application ouverte.");
+  if (reponse === "granted") {
+    statut("Notifications autorisées pour les alarmes.");
+    const lien = document.getElementById("notifications-chrome");
+    if (lien) lien.hidden = true;
+  } else if (contexte.android && !contexte.installee) {
+    statut("Autorisation non proposée ou refusée dans cet onglet : "
+      + "si Horloge est ouverte depuis le portail installé, Android rattache "
+      + "cet onglet au portail. Ouvre Horloge dans Chrome complet avec le "
+      + "bouton ci-dessous, ou installe-la, puis autorise les notifications.");
+    montrerEchappementChrome();
+  } else {
+    statut("Notifications refusées : les alarmes sonneront seulement application ouverte. "
+      + "Pour changer d'avis, autorise les notifications dans les réglages "
+      + "du navigateur ou de l'application installée.");
+  }
 });
 
 // Alarmes locales persistées.
@@ -377,6 +425,7 @@ $("aide-bouton").addEventListener("click", () => afficherAide("Aide — Horloge"
     "Onglet Alarmes : choisis l'heure, un nom si tu veux, puis les jours.",
     "Aucun jour coché = alarme une seule fois, au prochain passage de l'heure.",
     "Touche Ajouter l'alarme, puis Autoriser les notifications si tu veux être prévenu.",
+    "Si l'autorisation n'est pas proposée, Horloge est sans doute ouverte depuis le portail installé : touche « Ouvrir dans Chrome pour autoriser », ou installe Horloge, puis autorise les notifications.",
     "La case à côté d'une alarme l'active ou la coupe, Supprimer l'efface."],
     note: "Limite honnête : application fermée, le navigateur ne garantit pas le réveil. Garde l'alarme du téléphone pour l'important." },
   { titre: "Chronomètre, minuteur, compte à rebours", etapes: [

@@ -8,8 +8,8 @@
   <title>Caractères — Pwavron Bêta</title>
   <link rel="icon" type="image/png" href="assets/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=0.13.13-beta.1">
-  <link rel="stylesheet" href="../../packages/core/design.css?v=0.13.13-beta.1">
+  <link rel="stylesheet" href="styles.css?v=0.13.14-beta.1">
+  <link rel="stylesheet" href="../../packages/core/design.css?v=0.13.14-beta.1">
   <script>addEventListener("beforeinstallprompt",(e)=>{e.preventDefault();window.__pwavronInviteInstallation=e;});</script>
 <!-- seo:debut, généré par tools/promouvoir.mjs, ne pas éditer à la main -->
   <meta name="robots" content="noindex, follow">
@@ -25,7 +25,7 @@
         </a>
         <img class="logo-app" src="assets/logo-caracteres.png" alt="Logo Caractères, poivron rose reconnaissable, oméga blanc, tige verte et orbite cyan-violet">
         <div class="titre">
-          <h1>Caractères et texte stylisé <span class="badge">Bêta</span></h1>
+          <h1><span class="titre-texte">Caractères et texte stylisé</span> <span class="badge">Bêta</span></h1>
           <p class="version" id="version"></p>
         </div>
         <button type="button" class="menu-plus-bouton" id="menu-plus-bouton" data-menu-plus="menu-plus-caracteres" aria-haspopup="menu" aria-expanded="false" aria-label="Plus d'options" title="Plus d'options">
@@ -36,6 +36,15 @@
         <button type="button" role="tab" id="onglet-caracteres" aria-selected="true" aria-controls="panneau-caracteres">Caractères</button>
         <button type="button" role="tab" id="onglet-styles" aria-selected="false" aria-controls="panneau-styles">Texte stylisé</button>
       </nav>
+      <div class="ligne-police">
+        <label for="reglage-police">Police d'aperçu</label>
+        <select id="reglage-police" aria-label="Police de prévisualisation des caractères et des styles">
+          <option value="couverture">Couverture maximale (Noto)</option>
+          <option value="systeme">Police du système</option>
+          <option value="lecture">Lecture (Noto Serif)</option>
+          <option value="chasse-fixe">Chasse fixe (DejaVu Mono)</option>
+        </select>
+      </div>
       <p class="statut" id="statut" role="status"></p>
     </header>
 
@@ -103,6 +112,6 @@
 </section>
 <script>document.getElementById("descriptif-statique")?.remove();</script>
 <!-- descriptif:fin -->
-  <script type="module" src="app.js?v=0.13.13-beta.1"></script>
+  <script type="module" src="app.js?v=0.13.14-beta.1"></script>
 </body>
 </html>

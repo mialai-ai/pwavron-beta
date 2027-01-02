@@ -75,3 +75,4 @@ html:root{--pw-accent:#5b6470;--pw-accent-2:#c7ccd4;--sur-accent:#ffffff}
   #cadran{max-height:30dvh}
   .heure-digitale{font-size:1.7rem}
 }
+.bouton-lien{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin:8px 0;padding:8px 16px;border:1px solid currentColor;border-radius:999px;color:inherit;font-weight:600;text-decoration:none}

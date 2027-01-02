@@ -71,3 +71,45 @@ html:root{--pw-accent:#c2187a;--pw-accent-2:#f3a8cd;--sur-accent:#ffffff}
   .grille button{font-size:1.45rem}
   .styles .style-nom{width:6.4rem}
 }
+
+/* Rangées fixes protégées (bug 2027-01-02, boutons coupés en liseré) :
+   dans la colonne flex à hauteur contrainte, recherche, catégories,
+   fiche détail, compteur, texte et note gardent leur hauteur naturelle
+   entière ; seule la grille, ou la liste des styles, absorbe le reste
+   et défile. Sans cela, flex rétrécissait les rangées sous leur contenu. */
+main>section>*{flex:none}
+main>section>.grille,main>section>.styles{flex:1 1 auto;min-height:0}
+.categories{flex:none;overflow-x:auto;overflow-y:hidden}
+.categories button{min-height:38px}
+.detail{flex:none}
+@media (max-height:640px){
+  .detail-caractere{font-size:2.2rem;min-width:2.5rem}
+  .detail{padding:6px 8px}
+  .detail-actions button{padding:5px 7px;font-size:.8rem}
+}
+@media (max-height:640px) and (min-width:380px){
+  .detail-actions{grid-auto-flow:column}
+}
+
+/* Polices de prévisualisation embarquées en sous-ensembles locaux,
+   chargées à la demande au premier usage puis gardées en cache hors
+   connexion par le service worker. Noto sous SIL OFL 1.1, DejaVu sous
+   licence libre DejaVu ; licences dans polices/LICENCE-*.txt. */
+@font-face{font-family:"Pwavron Noto Sans";src:url("polices/noto-sans.woff2?v=0.13.14-beta.1") format("woff2");font-display:swap}
+@font-face{font-family:"Pwavron Noto Math";src:url("polices/noto-math.woff2?v=0.13.14-beta.1") format("woff2");font-display:swap}
+@font-face{font-family:"Pwavron Noto Symboles";src:url("polices/noto-symboles.woff2?v=0.13.14-beta.1") format("woff2");font-display:swap}
+@font-face{font-family:"Pwavron Noto Serif";src:url("polices/noto-serif.woff2?v=0.13.14-beta.1") format("woff2");font-display:swap}
+@font-face{font-family:"Pwavron DejaVu";src:url("polices/dejavu-sans.woff2?v=0.13.14-beta.1") format("woff2");font-display:swap}
+@font-face{font-family:"Pwavron DejaVu Mono";src:url("polices/dejavu-mono.woff2?v=0.13.14-beta.1") format("woff2");font-display:swap}
+:root{--police-apercu:"Pwavron Noto Sans","Pwavron Noto Math","Pwavron Noto Symboles","Pwavron DejaVu",system-ui,"Noto Color Emoji",sans-serif}
+html[data-police="systeme"]{--police-apercu:system-ui,-apple-system,"Segoe UI","Noto Color Emoji",sans-serif}
+html[data-police="lecture"]{--police-apercu:"Pwavron Noto Serif","Pwavron Noto Sans","Pwavron Noto Math","Pwavron Noto Symboles","Pwavron DejaVu",Georgia,serif}
+html[data-police="chasse-fixe"]{--police-apercu:"Pwavron DejaVu Mono","Pwavron Noto Sans","Pwavron Noto Math","Pwavron Noto Symboles",ui-monospace,monospace}
+.grille button,.detail-caractere,.styles .style-resultat{font-family:var(--police-apercu)}
+.ligne-police{display:flex;align-items:center;gap:8px;margin-top:6px;min-width:0}
+.ligne-police label{flex:none;font-size:.85rem;color:var(--doux);font-weight:650}
+.ligne-police select{flex:1 1 auto;min-width:0;min-height:40px;padding:6px 10px}
+/* Badge Bêta entier : le titre se tronque, jamais le badge. */
+h1{display:flex;align-items:center;gap:8px}
+.titre-texte{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{flex:none;white-space:nowrap}

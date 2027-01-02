@@ -38,7 +38,7 @@ test("chaque application a une aide pas à pas, crédits séparés", async () =>
       `${app} : ancien pavé absent`);
   }
   const portail = await readFile(new URL("../app.js", import.meta.url), "utf8");
-  assert.match(portail, /Comment ça marche : touche une application/);
+  assert.match(portail, /Comment ça marche, en étapes/);
 });
 
 class ElementSimule {

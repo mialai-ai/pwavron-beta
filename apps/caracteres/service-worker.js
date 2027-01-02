@@ -1,19 +1,19 @@
 // Service worker Caractères bêta : coquille hors connexion.
 // Code original, aucune dépendance.
 
-const CACHE = "pwavron-beta-caracteres-v2";
+const CACHE = "pwavron-beta-caracteres-v4";
 const PREFIXE_CACHE = "pwavron-beta-caracteres-";
 const COQUILLE = [
   ".",
   "index.html",
-  "styles.css?v=0.13.13-beta.1",
-  "app.js?v=0.13.13-beta.1",
+  "styles.css?v=0.13.14-beta.1",
+  "app.js?v=0.13.14-beta.1",
   "manifest.webmanifest",
   "assets/logo-caracteres.png",
   "assets/icon-192.png",
   "assets/icon-512.png",
   "../../packages/core/index.js",
-  "../../packages/core/design.css?v=0.13.13-beta.1",
+  "../../packages/core/design.css?v=0.13.14-beta.1",
   "../../packages/core/menu.js",
   "../../packages/core/service-worker.js",
   "../../packages/storage/index.js",

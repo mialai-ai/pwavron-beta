@@ -21,7 +21,7 @@ const statut = (texte) => { $("statut").textContent = texte; };
 
 let recents = stockage.lire("recents", []) ?? [];
 let favoris = stockage.lire("favoris", []) ?? [];
-const reglages = { theme: "systeme", ...(stockage.lire("reglages", {}) ?? {}) };
+const reglages = { theme: "systeme", police: "couverture", ...(stockage.lire("reglages", {}) ?? {}) };
 let categorie = "Tous";
 let choisi = parCaractere("🫑");
 
@@ -212,6 +212,21 @@ function appliquerTheme() {
   if (reglages.theme === "systeme") delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = reglages.theme;
 }
+// Police de prévisualisation : choix conservé localement, appliqué à
+// la grille, à la fiche et à l'aperçu des styles, pas à l'interface.
+function appliquerPolice() {
+  const choix = ["couverture", "systeme", "lecture", "chasse-fixe"].includes(reglages.police)
+    ? reglages.police : "couverture";
+  reglages.police = choix;
+  $("reglage-police").value = choix;
+  document.documentElement.dataset.police = choix;
+}
+$("reglage-police").addEventListener("change", (evenement) => {
+  reglages.police = evenement.target.value;
+  sauver();
+  appliquerPolice();
+  statut(`Police d'aperçu : ${evenement.target.selectedOptions[0].textContent}.`);
+});
 $("reglage-theme").addEventListener("change", (evenement) => {
   reglages.theme = evenement.target.value;
   sauver();
@@ -234,14 +249,19 @@ $("aide-bouton").addEventListener("click", () => afficherAide("Aide — Caractè
   { "titre": "Texte stylisé", "etapes": [
     "Touche l'onglet Texte stylisé et écris ton texte en haut.",
     "Chaque style se met à jour pendant que tu écris : gras, script, gothique, bulles, retourné…",
-    "Touche un style pour copier le résultat, puis colle-le où tu veux."],
-    "note": "Limite honnête : certains styles n'existent qu'en alphabet latin simple, les accents sont alors ramenés à la lettre de base (é devient e stylisé). Tous les caractères ne s'affichent pas partout selon les polices de l'appareil qui reçoit le texte." },
+    "Touche un style pour copier le résultat, puis colle-le où tu veux.",
+    "Le sélecteur Police d'aperçu, sous les onglets, change la police de la grille, de la fiche et des styles : Couverture maximale évite les rectangles vides, Police du système montre le rendu de ton téléphone."],
+    "note": "Limites honnêtes : certains styles n'existent qu'en alphabet latin simple, les accents sont alors ramenés à la lettre de base (é devient e stylisé). L'aperçu utilise la police choisie ici, mais le texte collé dans une autre application dépendra de la police de l'appareil qui le reçoit : Entouré d'un cercle, Indice et Retourné peuvent y devenir des rectangles. Pleine largeur dépend de la police asiatique du système." },
 ]));
 $("credits-bouton").addEventListener("click", () => {
   $("credits-texte").textContent =
     "Caractères et texte stylisé Pwavron, code et catalogue originaux sous "
-    + "licence AGPL-3.0-or-later. Emojis et symboles Unicode affichés par "
-    + "les polices de ton appareil. Aucune dépendance tierce, aucun "
+    + "licence AGPL-3.0-or-later. Aperçu en polices embarquées en "
+    + "sous-ensembles locaux : Noto Sans, Noto Sans Math, Noto Sans "
+    + "Symbols et Noto Serif sous licence SIL OFL 1.1, DejaVu Sans et "
+    + "DejaVu Sans Mono sous licence DejaVu libre, environ 280 Ko au "
+    + "total, chargées à la demande puis gardées hors connexion. "
+    + "Emojis affichés par les polices de ton appareil. Aucun "
     + `serveur, aucune donnée envoyée. Canal ${CANAL}, version ${VERSION}. `
     + "Attention : Code généré par IA.";
   $("panneau-credits").hidden = false;
@@ -249,6 +269,7 @@ $("credits-bouton").addEventListener("click", () => {
 $("credits-fermer").addEventListener("click", () => { $("panneau-credits").hidden = true; });
 
 appliquerTheme();
+appliquerPolice();
 majCategories();
 majDetail();
 majGrille();

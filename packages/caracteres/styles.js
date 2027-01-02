@@ -52,9 +52,9 @@ const combinant = (marque) => (texte) => [...String(texte ?? "")]
   .join("");
 
 const RETOURNE = depuisChaines(
-  "∀ᙠƆᗡƎℲ⅁HIᒋꓘ⅃WNOԀΌᴚS⊥∩ΛMX⅄Z",
+  "∀BƆᗡƎℲ⅁HIᒋꓘ⅃WNOԀΌᴚS⊥∩ΛMX⅄Z",
   "ɐqɔpǝɟƃɥᴉɾʞlɯuodbɹsʇnʌʍxʎz",
-  "0ƖᄅƐㄣϛ9ㄥ86",
+  "0Ɩ2Ɛ4ϛ97686",
 );
 
 export const STYLES = [
@@ -125,8 +125,8 @@ export const STYLES = [
       "⁰¹²³⁴⁵⁶⁷⁸⁹")) },
   { id: "indice", nom: "Indice",
     transformer: appliquer(depuisChaines(
-      "ₐ₈꜀𝒹ₑ𝒻₉ₕᵢⱼₖₗₘₙₒₚ૧ᵣₛₜᵤᵥ𝓌ₓᵧ𝓏",
-      "ₐ♭꜀𝒹ₑ𝒻₉ₕᵢⱼₖₗₘₙₒₚ૧ᵣₛₜᵤᵥ𝓌ₓᵧ𝓏",
+      "ₐ₈꜀𝒹ₑ𝒻₉ₕᵢⱼₖₗₘₙₒₚqᵣₛₜᵤᵥ𝓌ₓᵧ𝓏",
+      "ₐ♭꜀𝒹ₑ𝒻₉ₕᵢⱼₖₗₘₙₒₚqᵣₛₜᵤᵥ𝓌ₓᵧ𝓏",
       "₀₁₂₃₄₅₆₇₈₉")) },
   { id: "retourne", nom: "Retourné",
     transformer: (texte) => [...appliquer(RETOURNE)(texte)].reverse().join("") },
@@ -135,7 +135,11 @@ export const STYLES = [
   { id: "barre", nom: "Barré", transformer: combinant("\u0336") },
   { id: "souligne", nom: "Souligné", transformer: combinant("\u0332") },
   { id: "double-souligne", nom: "Double souligné", transformer: combinant("\u0333") },
-  { id: "entoure", nom: "Entouré de points", transformer: combinant("\u20d9") },
+  // Cercle combinant U+20DD : l'ancien U+20D9 « entouré de points »
+  // rendait en rectangles vides sur le téléphone de Miai (2027-01-02),
+  // absent des polices Android courantes ; U+20DD est couvert par
+  // Noto Sans Symbols, embarquée en sous-ensemble pour l'aperçu.
+  { id: "entoure", nom: "Entouré d'un cercle", transformer: combinant("\u20dd") },
   { id: "majuscules", nom: "MAJUSCULES",
     transformer: (texte) => String(texte ?? "").toLocaleUpperCase("fr") },
   { id: "minuscules", nom: "minuscules",

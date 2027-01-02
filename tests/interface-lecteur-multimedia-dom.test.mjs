@@ -255,7 +255,7 @@ test("lecteur multimédia : chaque bouton fonctionne, photo audio vidéo réels"
     new URL("../apps/lecteur-multimedia/styles.css", import.meta.url), "utf8");
   const cssDesign = await readFile(
     new URL("../packages/core/design.css", import.meta.url), "utf8");
-  assert.ok(html.indexOf("styles.css?v=") < html.indexOf("design.css?v=0.13.13-beta.1"),
+  assert.ok(html.indexOf("styles.css?v=") < html.indexOf("design.css?v=0.13.14-beta.1"),
     "design.css chargé après styles.css");
   assert.match(html, /id="menu-plus-bouton" data-menu-plus="menu-plus-lecteur"[^>]*aria-label="Plus d’options"/);
   const panneauMenu = html.slice(html.indexOf('id="menu-plus-lecteur"'),
@@ -288,7 +288,7 @@ test("lecteur multimédia : chaque bouton fonctionne, photo audio vidéo réels"
 
   await import(new URL("../apps/lecteur-multimedia/app.js?dom-simule=1", import.meta.url));
   await attendre();
-  assert.match($("version").textContent, /0\.13\.13-beta\.1/);
+  assert.match($("version").textContent, /0\.13\.14-beta\.1/);
   // Demande du Gestionnaire : bibliothèque chargée, photo ouverte, retour visible.
   assert.equal($("retour-gestionnaire").hidden, false);
   assert.equal($("visionneuse-photo").hidden, false);

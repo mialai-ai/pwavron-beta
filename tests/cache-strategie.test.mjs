@@ -132,7 +132,7 @@ test("réseau lent au-delà du délai : cache servi, mise à jour en arrière-pl
 
 test("asset immuable versionné : cache d'abord, réseau non sollicité", async () => {
   let appelsReseau = 0;
-  const url = `${BASE}apps/calculatrice/app.js?v=0.13.13-beta.1`;
+  const url = `${BASE}apps/calculatrice/app.js?v=0.13.14-beta.1`;
   const { gestionnaires } = await chargerServiceWorker("apps/calculatrice/service-worker.js", {
     cacheInitial: { [url]: "code-versionne" },
     reseau: async () => { appelsReseau += 1; return new Response("reseau"); },

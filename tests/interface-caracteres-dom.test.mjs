@@ -105,7 +105,7 @@ test("caractères : recherche, copie, favori, récents et styles cliqués", asyn
 
   await import(`../apps/caracteres/app.js?test=${Date.now()}`);
   const $ = (id) => parId.get(id);
-  assert.match($("version").textContent, /0\.13\.13-beta\.1/);
+  assert.match($("version").textContent, /0\.13\.14-beta\.1/);
   assert.ok($("grille").children.length > 500, "catalogue complet affiché");
   assert.equal($("detail-caractere").textContent, "🫑");
   assert.match($("detail-sous").textContent, /U\+1FAD1/);

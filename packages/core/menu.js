@@ -411,30 +411,121 @@ export function initialiserInfobullesBoutons(racine = globalThis.document, optio
   return compte;
 }
 
-// Installation PWA depuis le menu trois points seulement, aucune bannière.
-// L'événement beforeinstallprompt est capturé tôt par un petit script en
-// tête de page (window.__pwavronInviteInstallation) puis ici ; sans invite
-// native, le bouton affiche des instructions courtes et honnêtes.
-export function initialiserInstallationPwa(racine = globalThis.document, fenetre = globalThis) {
-  if (!racine?.querySelectorAll || !fenetre?.addEventListener) return 0;
-  let invite = fenetre.__pwavronInviteInstallation ?? null;
+// Contexte d'ouverture : portail ou application installée (standalone),
+// onglet de navigateur, Android ou iOS. Depuis une PWA installée, un lien
+// hors de sa portée s'ouvre dans un onglet Chrome personnalisé rattaché à
+// cette application : ni invite d'installation pour l'application sœur,
+// ni autorisation de notifications fiable. Le web ne permet pas de forcer
+// l'installation d'une sœur depuis le portail ; les gestes honnêtes sont
+// l'ouverture dans Chrome complet (URL d'intention Android, avec repli)
+// ou le menu « Ouvrir dans Chrome » de l'onglet personnalisé.
+export function contexteOuverture(fenetre = globalThis) {
+  const agent = fenetre?.navigator?.userAgent ?? "";
   let installee = false;
   try {
     installee = Boolean(
-      fenetre.matchMedia?.("(display-mode: standalone)")?.matches
-      || fenetre.navigator?.standalone,
+      fenetre?.matchMedia?.("(display-mode: standalone)")?.matches
+      || fenetre?.navigator?.standalone,
     );
   } catch { installee = false; }
+  return {
+    installee,
+    android: /android/i.test(agent),
+    ios: /iphone|ipad|ipod/i.test(agent)
+      || (/macintosh/i.test(agent) && (fenetre?.navigator?.maxTouchPoints ?? 0) > 1),
+  };
+}
+
+// URL d'intention Android demandant l'ouverture dans Chrome complet,
+// avec l'URL HTTPS en repli si Chrome est absent. À ne déclencher que
+// sur un toucher explicite : sans geste, Android l'ignore.
+export function urlIntentionChrome(urlAbsolue) {
+  let url;
+  try { url = new URL(urlAbsolue); } catch { return null; }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+  const chemin = `${url.host}${url.pathname}${url.search}`;
+  return `intent://${chemin}#Intent;scheme=${url.protocol.slice(0, -1)}`
+    + ";action=android.intent.action.VIEW;package=com.android.chrome"
+    + `;S.browser_fallback_url=${encodeURIComponent(url.href)};end`;
+}
+
+// Marque locale « cette application a déjà tourné installée ici » :
+// même origine, donc le portail peut la lire pour ses cartes. Ce n'est
+// pas une preuve système (une désinstallation ne l'efface pas), juste
+// une indication. getInstalledRelatedApps ne peut pas détecter les
+// sœurs ici : il exige un assetlinks.json à la racine du domaine et ne
+// lit que les trois premières entrées related_applications.
+export function cleInstallation(chemin) {
+  const propre = String(chemin ?? "").replace(/index\.html$/, "").replace(/\/?$/, "/");
+  return `pwavron-installee:${propre}`;
+}
+
+export function marquerInstallee(fenetre = globalThis) {
+  try {
+    fenetre?.localStorage?.setItem(cleInstallation(fenetre.location?.pathname), "1");
+  } catch { /* stockage refusé : indication simplement absente */ }
+}
+
+export function estMarqueeInstallee(chemin, fenetre = globalThis) {
+  try {
+    return fenetre?.localStorage?.getItem(cleInstallation(chemin)) === "1";
+  } catch { return false; }
+}
+
+// Applications liées détectées installées par le navigateur, quand il
+// sait le dire. Renvoie un ensemble d'URL de manifestes et d'identifiants.
+export async function detecterInstallees(fenetre = globalThis) {
+  const trouvees = new Set();
+  try {
+    const liste = await fenetre?.navigator?.getInstalledRelatedApps?.();
+    for (const application of liste ?? []) {
+      if (application?.url) trouvees.add(application.url);
+      if (application?.id) trouvees.add(application.id);
+    }
+  } catch { /* API absente ou refusée : aucune détection */ }
+  return trouvees;
+}
+
+export function instructionsInstallation(contexte) {
+  if (contexte.ios) {
+    return "Sur iPhone ou iPad : 1. Ouvrez cette page dans Safari "
+      + "(copiez le lien si vous êtes dans l'application portail). "
+      + "2. Touchez Partager. 3. Touchez « Sur l'écran d'accueil ».";
+  }
+  if (contexte.android) {
+    return "Android ne propose pas l'installation depuis l'onglet rattaché "
+      + "au portail Pwavron. 1. Touchez « Ouvrir dans Chrome » ci-dessous, "
+      + "ou le menu trois points en haut de cet onglet, puis « Ouvrir dans Chrome ». "
+      + "2. Dans Chrome, menu trois points, puis « Installer l'application ». "
+      + "Si vous êtes déjà dans Chrome complet, ce même menu suffit.";
+  }
+  return "Ce navigateur ne propose pas l'installation directe ici : "
+    + "ouvrez son menu, puis « Installer l'application » ou "
+    + "« Ajouter à l'écran d'accueil ».";
+}
+
+// Installation PWA depuis le menu trois points seulement, aucune bannière.
+// L'événement beforeinstallprompt est capturé tôt par un petit script en
+// tête de page (window.__pwavronInviteInstallation) puis ici ; sans invite
+// native, le bouton affiche le vrai geste selon le contexte, avec un
+// bouton « Ouvrir dans Chrome » sur Android.
+export function initialiserInstallationPwa(racine = globalThis.document, fenetre = globalThis) {
+  if (!racine?.querySelectorAll || !fenetre?.addEventListener) return 0;
+  let invite = fenetre.__pwavronInviteInstallation ?? null;
+  const contexte = contexteOuverture(fenetre);
+  let installee = contexte.installee;
+  if (installee) marquerInstallee(fenetre);
 
   const boutons = [];
   const maj = () => {
-    for (const { bouton, instructions } of boutons) {
+    for (const { bouton, instructions, ouvrirChrome } of boutons) {
       if (installee) {
         bouton.textContent = "Application installée";
         bouton.disabled = true;
         bouton.setAttribute?.("aria-label", "Application installée");
         bouton.setAttribute?.("title", "Application installée — déjà sur cet appareil.");
         if (instructions) instructions.hidden = true;
+        if (ouvrirChrome) ouvrirChrome.hidden = true;
       } else {
         bouton.textContent = "Installer l'application";
         bouton.disabled = false;
@@ -445,12 +536,12 @@ export function initialiserInstallationPwa(racine = globalThis.document, fenetre
     }
   };
 
-  const instructionsTexte = () => {
-    const agent = fenetre.navigator?.userAgent ?? "";
-    if (/iphone|ipad|ipod/i.test(agent)) {
-      return "Sur iPhone ou iPad : touchez Partager dans Safari, puis « Sur l'écran d'accueil ».";
+  const montrerInstructions = (entree) => {
+    if (entree.instructions) {
+      entree.instructions.textContent = instructionsInstallation(contexte);
+      entree.instructions.hidden = false;
     }
-    return "Ce navigateur ne propose pas l'installation directe ici : ouvrez son menu, puis « Installer l'application » ou « Ajouter à l'écran d'accueil ».";
+    if (entree.ouvrirChrome) entree.ouvrirChrome.hidden = false;
   };
 
   let panneaux = [];
@@ -459,9 +550,11 @@ export function initialiserInstallationPwa(racine = globalThis.document, fenetre
     if (!panneau || panneau.querySelector?.("[data-installer-pwa]")) continue;
     let bouton = null;
     let instructions = null;
+    let ouvrirChrome = null;
     try {
       bouton = racine.createElement?.("button");
       instructions = racine.createElement?.("p");
+      if (contexte.android && !installee) ouvrirChrome = racine.createElement?.("a");
     } catch { bouton = null; }
     if (!bouton) continue;
     bouton.type = "button";
@@ -474,15 +567,30 @@ export function initialiserInstallationPwa(racine = globalThis.document, fenetre
     if (instructions) {
       instructions.className = "menu-texte installer-instructions";
       instructions.hidden = true;
-      instructions.textContent = instructionsTexte();
+      instructions.textContent = instructionsInstallation(contexte);
     }
+    if (ouvrirChrome) {
+      const intention = urlIntentionChrome(fenetre.location?.href ?? "");
+      if (intention) {
+        ouvrirChrome.className = "ouvrir-chrome";
+        ouvrirChrome.href = intention;
+        ouvrirChrome.textContent = "Ouvrir dans Chrome";
+        ouvrirChrome.hidden = true;
+        ouvrirChrome.dataset.garderOuvert = "1";
+        ouvrirChrome.dataset.description =
+          "Ouvre cette page dans Chrome complet, où l'installation et les notifications sont possibles.";
+        ouvrirChrome.setAttribute?.("aria-label", "Ouvrir dans Chrome");
+        ouvrirChrome.setAttribute?.("title",
+          "Ouvrir dans Chrome — pour installer l'application ou autoriser les notifications.");
+      } else {
+        ouvrirChrome = null;
+      }
+    }
+    const entree = { bouton, instructions, ouvrirChrome };
     bouton.addEventListener?.("click", async () => {
       if (installee) return;
       if (!invite) {
-        if (instructions) {
-          instructions.textContent = instructionsTexte();
-          instructions.hidden = false;
-        }
+        montrerInstructions(entree);
         return;
       }
       const inviteCourante = invite;
@@ -493,24 +601,37 @@ export function initialiserInstallationPwa(racine = globalThis.document, fenetre
         const choix = await inviteCourante.userChoice;
         if (choix?.outcome === "accepted") {
           installee = true;
+          marquerInstallee(fenetre);
           maj();
-        } else if (instructions) {
-          instructions.textContent = instructionsTexte();
-          instructions.hidden = false;
+        } else {
+          montrerInstructions(entree);
         }
       } catch {
-        if (instructions) {
-          instructions.textContent = instructionsTexte();
-          instructions.hidden = false;
-        }
+        montrerInstructions(entree);
       }
     });
     try {
-      if (panneau.prepend) panneau.prepend(bouton, instructions);
-      else { panneau.append?.(bouton); if (instructions) panneau.append?.(instructions); }
+      if (panneau.prepend) {
+        panneau.prepend(...[bouton, instructions, ouvrirChrome].filter(Boolean));
+      }
+      else {
+        panneau.append?.(bouton);
+        if (instructions) panneau.append?.(instructions);
+        if (ouvrirChrome) panneau.append?.(ouvrirChrome);
+      }
     } catch { continue; }
-    boutons.push({ bouton, instructions });
+    boutons.push(entree);
   }
+
+  // Arrivée depuis la carte « Installer » du portail : ouvrir le menu
+  // trois points sur les instructions, pour que le geste soit visible.
+  try {
+    const parametres = new URLSearchParams(fenetre.location?.search ?? "");
+    if (!installee && parametres.get("installer") === "1" && panneaux.length) {
+      panneaux[0].hidden = false;
+      if (boutons[0] && !invite) montrerInstructions(boutons[0]);
+    }
+  } catch { /* adresse illisible : rien de spécial */ }
 
   fenetre.addEventListener("beforeinstallprompt", (evenement) => {
     evenement.preventDefault?.();
@@ -522,6 +643,7 @@ export function initialiserInstallationPwa(racine = globalThis.document, fenetre
     installee = true;
     invite = null;
     fenetre.__pwavronInviteInstallation = null;
+    marquerInstallee(fenetre);
     maj();
   });
   maj();
