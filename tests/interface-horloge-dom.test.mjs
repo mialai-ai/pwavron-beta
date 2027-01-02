@@ -114,7 +114,7 @@ test("horloge : mondiale, alarmes, chrono, minuteur, rebours cliqués", async ()
 
   await import(`../apps/horloge/app.js?test=${Date.now()}`);
   const $ = (id) => parId.get(id);
-  assert.match($("version").textContent, /0\.13\.12-beta\.1/);
+  assert.match($("version").textContent, /0\.13\.13-beta\.1/);
   assert.match($("heure-locale").textContent, /\d{2}:\d{2}:\d{2}/);
   assert.equal($("liste-mondiale").children.length, 3, "trois fuseaux par défaut");
   assert.ok(menu.descendants().some((e) => e.dataset.installerPwa), "Installer dans le menu");

@@ -11,12 +11,33 @@ export const TYPES = {
   html: { libelle: "HTML", apercu: true, execution: null },
   css: { libelle: "CSS", apercu: false, execution: null },
   json: { libelle: "JSON", apercu: false, execution: null },
+  typescript: { libelle: "TypeScript", apercu: false, execution: null },
+  java: { libelle: "Java", apercu: false, execution: null },
+  c: { libelle: "C", apercu: false, execution: null },
+  cpp: { libelle: "C++", apercu: false, execution: null },
+  csharp: { libelle: "C#", apercu: false, execution: null },
+  rust: { libelle: "Rust", apercu: false, execution: null },
+  go: { libelle: "Go", apercu: false, execution: null },
+  kotlin: { libelle: "Kotlin", apercu: false, execution: null },
+  swift: { libelle: "Swift", apercu: false, execution: null },
+  php: { libelle: "PHP", apercu: false, execution: null },
+  shell: { libelle: "Shell", apercu: false, execution: null },
+  xml: { libelle: "XML", apercu: false, execution: null },
+  svg: { libelle: "SVG", apercu: true, execution: null },
+  yaml: { libelle: "YAML", apercu: false, execution: null },
+  toml: { libelle: "TOML", apercu: false, execution: null },
+  ini: { libelle: "INI", apercu: false, execution: null },
+  sql: { libelle: "SQL", apercu: false, execution: null },
+  ruby: { libelle: "Ruby", apercu: false, execution: null },
+  lua: { libelle: "Lua", apercu: false, execution: null },
+  perl: { libelle: "Perl", apercu: false, execution: null },
+  r: { libelle: "R", apercu: false, execution: null },
   code: { libelle: "Code", apercu: false, execution: null },
 };
 
 const PAR_EXTENSION = {
-  txt: "texte", text: "texte", log: "texte", ini: "texte", cfg: "texte",
-  conf: "texte", env: "texte", gitignore: "texte",
+  txt: "texte", text: "texte", log: "texte", gitignore: "texte",
+  ini: "ini", cfg: "ini", conf: "ini", env: "ini",
   md: "markdown", markdown: "markdown", mdown: "markdown",
   tex: "latex", latex: "latex", sty: "latex", cls: "latex", bib: "latex",
   py: "python", pyw: "python",
@@ -24,12 +45,14 @@ const PAR_EXTENSION = {
   html: "html", htm: "html", xhtml: "html",
   css: "css", scss: "css", less: "css",
   json: "json", jsonc: "json",
-  ts: "code", tsx: "code", jsx: "code", java: "code", kt: "code",
-  kts: "code", c: "code", h: "code", cpp: "code", cxx: "code", hpp: "code",
-  cs: "code", rs: "code", go: "code", sh: "code", bash: "code", zsh: "code",
-  xml: "code", yml: "code", yaml: "code", toml: "code", sql: "code",
-  php: "code", rb: "code", pl: "code", lua: "code", r: "code",
-  swift: "code", svg: "code", csv: "texte", tsv: "texte",
+  ts: "typescript", tsx: "typescript", jsx: "typescript",
+  java: "java", kt: "kotlin", kts: "kotlin",
+  c: "c", h: "c", cpp: "cpp", cxx: "cpp", hpp: "cpp", cc: "cpp",
+  cs: "csharp", rs: "rust", go: "go",
+  sh: "shell", bash: "shell", zsh: "shell",
+  xml: "xml", yml: "yaml", yaml: "yaml", toml: "toml", sql: "sql",
+  php: "php", rb: "ruby", pl: "perl", lua: "lua", r: "r",
+  swift: "swift", svg: "svg", csv: "texte", tsv: "texte",
 };
 
 export const EXTENSIONS_TEXTE = Object.keys(PAR_EXTENSION);
@@ -51,7 +74,38 @@ export function estMarp(contenu) {
 export function typeDeFichier(nom, contenu = "") {
   const type = PAR_EXTENSION[extensionDe(nom)] ?? null;
   if (type === "markdown" && estMarp(contenu)) return "marp";
-  return type;
+  if (type) return type;
+  return typeDepuisContenu(contenu);
+}
+
+// Nom absent ou extension inconnue : on ne devine que ce qui est sûr.
+// JSON seulement si le contenu entier se parse, XML/HTML seulement sur
+// marqueurs explicites, scripts seulement sur shebang. Un texte
+// quelconque qui commence par { sans être du JSON reste du texte.
+export function typeDepuisContenu(contenu = "") {
+  const texte = String(contenu ?? "");
+  const debut = texte.trimStart();
+  if (!debut) return null;
+  if (debut.startsWith("#!")) {
+    if (/python/.test(debut.slice(0, 80))) return "python";
+    if (/(bash|sh|zsh)/.test(debut.slice(0, 80))) return "shell";
+    if (/node/.test(debut.slice(0, 80))) return "javascript";
+    return null;
+  }
+  if ((debut.startsWith("{") || debut.startsWith("["))
+      && texte.length <= 5_000_000) {
+    try {
+      const valeur = JSON.parse(texte);
+      if (valeur !== null && typeof valeur === "object") return "json";
+    } catch { /* pas du JSON : on ne colore pas au hasard */ }
+    return null;
+  }
+  if (/^<\?xml[\s>]/.test(debut)) return "xml";
+  if (/^<!doctype html/i.test(debut) || /^<html[\s>]/i.test(debut)) {
+    return "html";
+  }
+  if (/^<svg[\s>]/.test(debut)) return "svg";
+  return null;
 }
 
 export function estTexte(nom) {
@@ -81,6 +135,14 @@ export function nomParDefaut(type) {
   return {
     texte: "sans-titre.txt", markdown: "sans-titre.md", marp: "presentation.md",
     latex: "document.tex", python: "script.py", javascript: "script.js",
-    html: "page.html", css: "style.css", json: "donnees.json", code: "sans-titre.txt",
+    html: "page.html", css: "style.css", json: "donnees.json",
+    typescript: "script.ts", java: "Main.java", c: "main.c",
+    cpp: "main.cpp", csharp: "Program.cs", rust: "main.rs",
+    go: "main.go", kotlin: "Main.kt", swift: "main.swift",
+    php: "index.php", shell: "script.sh", xml: "donnees.xml",
+    svg: "image.svg", yaml: "reglages.yml", toml: "reglages.toml",
+    ini: "reglages.ini", sql: "requete.sql", ruby: "script.rb",
+    lua: "script.lua", perl: "script.pl", r: "script.r",
+    code: "sans-titre.txt",
   }[type] ?? "sans-titre.txt";
 }

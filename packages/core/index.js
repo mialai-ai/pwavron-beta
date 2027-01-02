@@ -2,7 +2,7 @@
 // Code original, aucune dépendance.
 
 export const CANAL = "beta";
-export const VERSION = "0.13.12-beta.1";
+export const VERSION = "0.13.13-beta.1";
 export const NOM = "Pwavron";
 
 // Dépôt GitHub du canal courant : la promotion ne change que CANAL,

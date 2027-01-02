@@ -15,6 +15,7 @@ import {
   validerNom,
 } from "../../packages/files/index.js";
 import { TYPES, estTexte, exemplePour, nomParDefaut, typeDeFichier } from "../../packages/editeur/types.js";
+import { MODES } from "../../packages/editeur/langages.js";
 import {
   documentErreur, documentLatex, documentMarkdown, documentMarp,
   echapperHtml, preparerSvgInline,
@@ -517,6 +518,7 @@ function fermerRecherche() {
   else $("editeur-texte").focus();
 }
 
+const langagesLegers = new Map();
 function langagePour(module, type) {
   switch (type) {
     case "markdown": case "marp": return module.markdown();
@@ -526,8 +528,19 @@ function langagePour(module, type) {
     case "css": return module.css();
     case "json": return module.json();
     case "latex": return module.StreamLanguage.define(module.stex);
-    default: return [];
+    case "svg": type = "xml"; break;
+    case "ini": type = "toml"; break;
+    default: break;
   }
+  // Langages sans analyseur dans le bundle : modes légers originaux
+  // (packages/editeur/langages.js), coloration mots-clés, chaînes,
+  // nombres et commentaires, en clair comme en sombre.
+  const fabrique = MODES[type];
+  if (!fabrique) return [];
+  if (!langagesLegers.has(type)) {
+    langagesLegers.set(type, module.StreamLanguage.define(fabrique()));
+  }
+  return langagesLegers.get(type);
 }
 
 function extensionsEditeur(module) {
@@ -1117,6 +1130,14 @@ $("aide-bouton").addEventListener("click", () => {
           "« Nouveau » en haut crée un fichier, « Ouvrir » en choisit un dans un dossier ou en import.",
           "Chaque fichier ouvert a son onglet. Un point sur l'onglet veut dire : pas encore enregistré.",
           "« Enregistrer » écrit dans le fichier d'origine quand c'est autorisé ; sinon on te propose un autre endroit, jamais d'écrasement en silence."
+        ]
+      },
+      {
+        "titre": "Coloration syntaxique",
+        "etapes": [
+          "Les fichiers reconnus sont colorés : JSON, Python, JavaScript, TypeScript, HTML, CSS, Markdown, LaTeX, Java, C, C++, C#, Rust, Go, Kotlin, Swift, PHP, shell, XML, SVG, YAML, TOML, INI, SQL, Ruby, Lua, Perl et R, en thème clair comme en thème sombre (Réglages).",
+          "Un fichier sans extension dont le contenu est du JSON valide est reconnu et coloré comme du JSON.",
+          "Le texte brut (.txt, .csv) reste sans coloration, c'est voulu."
         ]
       },
       {
