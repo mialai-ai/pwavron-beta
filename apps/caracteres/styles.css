@@ -95,12 +95,12 @@ main>section>.grille,main>section>.styles{flex:1 1 auto;min-height:0}
    chargées à la demande au premier usage puis gardées en cache hors
    connexion par le service worker. Noto sous SIL OFL 1.1, DejaVu sous
    licence libre DejaVu ; licences dans polices/LICENCE-*.txt. */
-@font-face{font-family:"Pwavron Noto Sans";src:url("polices/noto-sans.woff2?v=0.13.14-beta.1") format("woff2");font-display:swap}
-@font-face{font-family:"Pwavron Noto Math";src:url("polices/noto-math.woff2?v=0.13.14-beta.1") format("woff2");font-display:swap}
-@font-face{font-family:"Pwavron Noto Symboles";src:url("polices/noto-symboles.woff2?v=0.13.14-beta.1") format("woff2");font-display:swap}
-@font-face{font-family:"Pwavron Noto Serif";src:url("polices/noto-serif.woff2?v=0.13.14-beta.1") format("woff2");font-display:swap}
-@font-face{font-family:"Pwavron DejaVu";src:url("polices/dejavu-sans.woff2?v=0.13.14-beta.1") format("woff2");font-display:swap}
-@font-face{font-family:"Pwavron DejaVu Mono";src:url("polices/dejavu-mono.woff2?v=0.13.14-beta.1") format("woff2");font-display:swap}
+@font-face{font-family:"Pwavron Noto Sans";src:url("polices/noto-sans.woff2?v=0.13.15-beta.1") format("woff2");font-display:swap}
+@font-face{font-family:"Pwavron Noto Math";src:url("polices/noto-math.woff2?v=0.13.15-beta.1") format("woff2");font-display:swap}
+@font-face{font-family:"Pwavron Noto Symboles";src:url("polices/noto-symboles.woff2?v=0.13.15-beta.1") format("woff2");font-display:swap}
+@font-face{font-family:"Pwavron Noto Serif";src:url("polices/noto-serif.woff2?v=0.13.15-beta.1") format("woff2");font-display:swap}
+@font-face{font-family:"Pwavron DejaVu";src:url("polices/dejavu-sans.woff2?v=0.13.15-beta.1") format("woff2");font-display:swap}
+@font-face{font-family:"Pwavron DejaVu Mono";src:url("polices/dejavu-mono.woff2?v=0.13.15-beta.1") format("woff2");font-display:swap}
 :root{--police-apercu:"Pwavron Noto Sans","Pwavron Noto Math","Pwavron Noto Symboles","Pwavron DejaVu",system-ui,"Noto Color Emoji",sans-serif}
 html[data-police="systeme"]{--police-apercu:system-ui,-apple-system,"Segoe UI","Noto Color Emoji",sans-serif}
 html[data-police="lecture"]{--police-apercu:"Pwavron Noto Serif","Pwavron Noto Sans","Pwavron Noto Math","Pwavron Noto Symboles","Pwavron DejaVu",Georgia,serif}

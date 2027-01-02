@@ -7,7 +7,7 @@
 importScripts("../../packages/integrations/partage-sw.js");
 self.PwavronPartageSW.brancherPartageSysteme("convertisseur", ["png", "jpg", "jpeg", "webp", "avif", "gif", "bmp", "tiff", "tif", "ico", "svg", "heic", "heif", "mp3", "opus", "ogg", "wav", "flac", "m4a", "aac", "weba", "mp4", "m4v", "webm", "mkv", "mov", "docx", "odt", "rtf", "epub", "xlsx", "ods", "pptx", "odp", "pdf", "json", "csv", "tsv", "xml", "yaml", "yml", "ndjson", "zip", "7z", "rar", "tar", "gz", "tgz", "txt", "md", "markdown", "html", "htm", "tex"]);
 
-const CACHE = "pwavron-beta-convertisseur-v29";
+const CACHE = "pwavron-beta-convertisseur-v30";
 const PREFIXE_CACHE = "pwavron-beta-convertisseur-";
 const CACHE_MODULES = "pwavron-beta-convertisseur-modules-v3";
 const CACHE_ARCHIVES = "pwavron-beta-archives-zip2.31.0-7z1.2.0";
@@ -33,14 +33,14 @@ const ARCHIVES_DEFAUT = [
 const COQUILLE = [
   ".",
   "index.html",
-  "styles.css?v=0.13.14-beta.1",
-  "app.js?v=0.13.14-beta.1",
+  "styles.css?v=0.13.15-beta.1",
+  "app.js?v=0.13.15-beta.1",
   "manifest.webmanifest",
   "assets/logo-convertisseur.png",
   "assets/icon-192.png",
   "assets/icon-512.png",
   "../../packages/core/index.js",
-  "../../packages/core/design.css?v=0.13.14-beta.1",
+  "../../packages/core/design.css?v=0.13.15-beta.1",
   "../../packages/core/menu.js",
   "../../packages/core/service-worker.js",
   "../../packages/storage/index.js",
@@ -51,6 +51,8 @@ const COQUILLE = [
   "../../packages/archives/index.js",
   "../../packages/convertisseur/catalogue.js",
   "../../packages/convertisseur/conversions.js",
+  "../../packages/convertisseur/media-conversion.js",
+  "../../packages/convertisseur/media-worker.js",
 ];
 
 // Stratégie de cache Pwavron, règle commune à toutes les applications

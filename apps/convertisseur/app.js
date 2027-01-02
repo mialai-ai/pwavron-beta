@@ -16,6 +16,8 @@ import { brancherOuvertureSysteme } from "../../packages/integrations/ouverture-
 import { FORMATS, MODULES, MIME, extensionDe, formatDe, moduleParDefaut, nomSortie, sortiesPour }
   from "../../packages/convertisseur/catalogue.js";
 import * as C from "../../packages/convertisseur/conversions.js";
+import { convertirMedia as convertirMediaPartage }
+  from "../../packages/convertisseur/media-conversion.js";
 
 const $ = (id) => document.getElementById(id);
 const stockage = creerStockage("convertisseur");
@@ -38,7 +40,12 @@ $("credits-texte").textContent =
 
 const file = []; // { fichier, sortie, etat, resultat, element... }
 let annulation = false;
-let conversionMediaEnCours = null;
+let conversionMediaEnCours = null; // { annuler } de la conversion média en cours
+let workerMedia = null;
+let workerMediaIndisponible = false;
+let compteurWorker = 0;
+let verrouEcran = null;
+let conversionEnCours = false;
 const moteurs = {};
 let contexteDemande = null;
 let sourceChargee = null; // { racine, pile, source, entrees }
@@ -179,6 +186,15 @@ $("aide-bouton").addEventListener("click", () => {
         ]
       },
       {
+        "titre": "Longues conversions, arrière-plan",
+        "etapes": [
+          "Touche « Convertir » : la conversion tourne dans un fil séparé, l'écran reste libre et la barre montre le temps écoulé et le temps restant estimé.",
+          "Pendant la conversion, l'écran est gardé allumé si ton navigateur l'autorise. Laisse l'application ouverte, écran allumé, pour les longues conversions.",
+          "Tu peux passer à une autre application : la conversion continue tant qu'Android ne gèle pas Pwavron. Si le système la gèle ou la tue, elle repartira de zéro au retour, aucun résultat partiel n'est gardé.",
+          "Touche « Annuler » pour arrêter tout de suite. Si les notifications sont déjà autorisées, une notification prévient quand c'est terminé, application en arrière-plan."
+        ]
+      },
+      {
         "titre": "Bon à savoir",
         "etapes": [],
         "note": "Aucun fichier n'est envoyé : tout se convertit sur ton appareil. La mise en page Office compliquée n'est pas reproduite à l'identique, et certains sons ou vidéos dépendent de ce que ton navigateur sait lire."
@@ -253,6 +269,7 @@ function afficherFile() {
     const etat = document.createElement("div");
     etat.className = `etat${element.etat.startsWith("Terminé") ? " ok" : element.etat.startsWith("Erreur") ? " erreur" : ""}`;
     etat.textContent = element.etat;
+    element._etatEl = etat;
     gauche.append(nom, infos, etat);
     const droite = document.createElement("div");
     droite.className = "actions";
@@ -315,9 +332,12 @@ function afficherFile() {
     retirer.addEventListener("click", () => { file.splice(index, 1); afficherFile(); });
     droite.append(retirer);
     li.append(gauche, droite);
+    element._barreEl = null;
     if (element.progression != null && element.progression < 1) {
       const barre = document.createElement("progress");
       barre.max = 1; barre.value = element.progression;
+      barre.setAttribute("aria-label", `Progression de ${element.fichier.name}`);
+      element._barreEl = barre;
       li.append(barre);
     }
     zone.append(li);
@@ -343,8 +363,8 @@ zoneDepot.addEventListener("drop", (e) => ajouterFichiers([...e.dataTransfer.fil
 $("vider").addEventListener("click", () => { file.length = 0; afficherFile(); statut("File vidée."); });
 $("annuler").addEventListener("click", async () => {
   annulation = true;
-  try { await conversionMediaEnCours?.cancel(); } catch { /* déjà finie */ }
   statut("Annulation demandée…");
+  try { await conversionMediaEnCours?.annuler(); } catch { /* déjà finie */ }
 });
 
 const qualite = $("qualite");
@@ -364,7 +384,26 @@ async function convertir(element) {
   const ext = extensionDe(fichier.name);
   const famille = element.format.famille;
   const definition = element.sorties.find((s) => s.ext === sortie);
-  const progres = (p) => { element.progression = p; afficherFile(); };
+  const debutConversion = Date.now();
+  let dernierAffichage = 0;
+  const progres = (p) => {
+    element.progression = p;
+    const maintenant = Date.now();
+    if (p < 1 && maintenant - dernierAffichage < 200) return;
+    dernierAffichage = maintenant;
+    // Mise à jour en place, jamais de reconstruction de la liste :
+    // la progression arrive à chaque paquet audio, reconstruire le
+    // DOM à chaque fois était le vrai frein de la conversion.
+    if (!element._barreEl && p < 1) afficherFile();
+    if (element._barreEl) element._barreEl.value = p;
+    if (element._etatEl) {
+      const ecoule = (maintenant - debutConversion) / 1000;
+      const restant = p > 0.02 ? ecoule * (1 - p) / p : null;
+      element._etatEl.textContent = `Conversion en cours… ${Math.round(p * 100)} %`
+        + ` · ${formaterSecondes(ecoule)} écoulées`
+        + (restant != null && p < 1 ? ` · environ ${formaterSecondes(restant)} restantes` : "");
+    }
+  };
 
   if (famille === "Images" && definition.module === "base") {
     return convertirImageCanvas(fichier, sortie);
@@ -570,47 +609,107 @@ async function convertirImageMagick(fichier, sortie) {
   return new Blob([resultat], { type: MIME[sortie] });
 }
 
-// Audio et vidéo via Mediabunny.
+// Audio et vidéo via Mediabunny, dans un Web Worker quand c'est
+// possible : l'interface reste libre, la conversion continue page
+// masquée tant qu'Android ne gèle pas l'application. Repli fil
+// principal, même code partagé, si le worker ne démarre pas.
+function formaterSecondes(secondes) {
+  const total = Math.max(0, Math.round(secondes));
+  if (total < 60) return `${total} s`;
+  const minutes = Math.floor(total / 60);
+  const reste = total % 60;
+  if (minutes < 60) return reste ? `${minutes} min ${reste} s` : `${minutes} min`;
+  return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")} min`;
+}
+
 async function convertirMedia(fichier, sortie, progres) {
+  const bitrate = Number($("debit").value);
+  if (sortie === "gif") {
+    const media = await moteur("media");
+    media.registerMp3Encoder();
+    media.registerFlacEncoder();
+    media.registerAacEncoder();
+    return videoVersGif(media, fichier, progres);
+  }
+  if (!workerMediaIndisponible && typeof Worker !== "undefined") {
+    try {
+      return await convertirMediaWorker(fichier, sortie, bitrate, progres);
+    } catch (erreur) {
+      if (erreur.code !== "worker-indisponible") throw erreur;
+      workerMediaIndisponible = true;
+      statut("Fil séparé indisponible ici : conversion sur le fil principal, laisse l'écran allumé.");
+    }
+  }
   const media = await moteur("media");
   media.registerMp3Encoder();
   media.registerFlacEncoder();
   media.registerAacEncoder();
-  if (sortie === "gif") return videoVersGif(media, fichier, progres);
-  const formats = {
-    mp3: () => new media.Mp3OutputFormat(),
-    opus: () => new media.OggOutputFormat(),
-    ogg: () => new media.OggOutputFormat(),
-    wav: () => new media.WavOutputFormat(),
-    flac: () => new media.FlacOutputFormat(),
-    m4a: () => new media.Mp4OutputFormat(),
-    webm: () => new media.WebMOutputFormat(),
-    mp4: () => new media.Mp4OutputFormat(),
-    mkv: () => new media.MkvOutputFormat(),
-    mov: () => new media.MovOutputFormat(),
-  };
-  const codecsAudio = { mp3: "mp3", opus: "opus", ogg: "vorbis", wav: "pcm-s16",
-    flac: "flac", m4a: "aac", webm: "opus", mp4: "aac", mkv: "opus", mov: "aac" };
-  const audioSeul = ["mp3", "opus", "ogg", "wav", "flac", "m4a"].includes(sortie);
-  const input = new media.Input({ source: new media.BlobSource(fichier), formats: media.ALL_FORMATS });
-  const target = new media.BufferTarget();
-  const output = new media.Output({ format: formats[sortie](), target });
-  const conversion = await media.Conversion.init({
-    input, output,
-    video: audioSeul ? { discard: true } : {},
-    audio: { codec: codecsAudio[sortie], bitrate: Number($("debit").value) },
-  });
-  if (!conversion.isValid) {
-    throw new Error("Conversion impossible pour ce fichier dans ce navigateur (codec source non décodable ou sortie incompatible).");
-  }
-  conversion.onProgress = progres;
-  conversionMediaEnCours = conversion;
+  const controle = {};
+  conversionMediaEnCours = controle;
   try {
-    await conversion.execute();
+    const buffer = await convertirMediaPartage(media, fichier, sortie, {
+      bitrate, controle, onProgress: progres,
+    });
+    return new Blob([buffer], { type: MIME[sortie] });
   } finally {
-    conversionMediaEnCours = null;
+    if (conversionMediaEnCours === controle) conversionMediaEnCours = null;
   }
-  return new Blob([target.buffer], { type: MIME[sortie] });
+}
+
+function convertirMediaWorker(fichier, sortie, bitrate, progres) {
+  return new Promise((resoudre, rejeter) => {
+    let worker;
+    try {
+      workerMedia ??= new Worker(
+        new URL("../../packages/convertisseur/media-worker.js", import.meta.url),
+        { type: "module" });
+      worker = workerMedia;
+    } catch (erreur) {
+      const echec = new Error(`Worker indisponible : ${erreur.message}`);
+      echec.code = "worker-indisponible";
+      rejeter(echec);
+      return;
+    }
+    const id = ++compteurWorker;
+    let demarre = false;
+    const controle = {
+      annuler: async () => { worker.postMessage({ type: "annuler", id }); },
+    };
+    conversionMediaEnCours = controle;
+    const nettoyer = () => {
+      worker.removeEventListener("message", surMessage);
+      worker.removeEventListener("error", surErreur);
+      if (conversionMediaEnCours === controle) conversionMediaEnCours = null;
+    };
+    const surErreur = (evenement) => {
+      nettoyer();
+      const echec = new Error(evenement.message || "Le fil de conversion a échoué.");
+      // Échec avant démarrage : repli possible. Après, on le dit.
+      echec.code = demarre ? "conversion" : "worker-indisponible";
+      if (!demarre) { try { worker.terminate(); } catch { /* rien */ } workerMedia = null; }
+      rejeter(echec);
+    };
+    const surMessage = (evenement) => {
+      const message = evenement.data ?? {};
+      if (message.id !== id) return;
+      if (message.type === "demarre") demarre = true;
+      else if (message.type === "progression") progres(message.progression, message.secondes);
+      else if (message.type === "termine") {
+        nettoyer();
+        resoudre(new Blob([message.buffer], { type: MIME[sortie] }));
+      } else if (message.type === "erreur") {
+        nettoyer();
+        const echec = new Error(message.message);
+        echec.code = message.code;
+        rejeter(echec);
+      }
+    };
+    worker.addEventListener("message", surMessage);
+    worker.addEventListener("error", surErreur);
+    // Le File est transmis par référence, sans copie de ses octets ;
+    // le résultat revient en tampon transféré, sans copie non plus.
+    worker.postMessage({ type: "convertir", id, fichier, sortie, bitrate });
+  });
 }
 
 async function videoVersGif(media, fichier, progres) {
@@ -989,8 +1088,46 @@ async function convertirArchive(fichier, sortie) {
 
 // ---------- Lancement ----------
 
+async function demanderVerrouEcran() {
+  try {
+    if (navigator.wakeLock && !verrouEcran) {
+      verrouEcran = await navigator.wakeLock.request("screen");
+      verrouEcran.addEventListener?.("release", () => { verrouEcran = null; });
+    }
+  } catch { verrouEcran = null; /* refusé ou page masquée : on continue sans */ }
+}
+async function relacherVerrouEcran() {
+  try { await verrouEcran?.release(); } catch { /* déjà relâché */ }
+  verrouEcran = null;
+}
+document.addEventListener("visibilitychange", () => {
+  if (!conversionEnCours) return;
+  if (document.hidden) {
+    statut("Conversion en arrière-plan : elle continue tant qu'Android ne gèle pas l'application. Écran allumé et application ouverte, c'est le plus sûr pour les longues conversions.");
+  } else {
+    void demanderVerrouEcran();
+    statut("Conversion en cours…");
+  }
+});
+async function notifierFin(reussis, echoues) {
+  // Seulement si l'autorisation est déjà accordée, jamais demandée
+  // en surprise, et seulement application en arrière-plan.
+  try {
+    if (!document.hidden || typeof Notification === "undefined"
+        || Notification.permission !== "granted") return;
+    const registration = await navigator.serviceWorker?.getRegistration();
+    const corps = annulation ? "Conversion annulée."
+      : `Terminé : ${reussis} réussi(s)${echoues ? `, ${echoues} échec(s)` : ""}.`;
+    if (registration?.showNotification) {
+      await registration.showNotification("Convertisseur Pwavron", { body: corps });
+    }
+  } catch { /* notification impossible : le statut suffit */ }
+}
+
 $("convertir").addEventListener("click", async () => {
   annulation = false;
+  conversionEnCours = true;
+  void demanderVerrouEcran();
   $("convertir").disabled = true;
   $("annuler").hidden = false;
   let reussis = 0, echoues = 0;
@@ -1016,6 +1153,9 @@ $("convertir").addEventListener("click", async () => {
   }
   $("annuler").hidden = true;
   $("convertir").disabled = false;
+  conversionEnCours = false;
+  void relacherVerrouEcran();
+  void notifierFin(reussis, echoues);
   $("mdp-entree").value = "";
   $("mdp-sortie").value = "";
   statut(annulation ? "Conversion annulée."

@@ -279,7 +279,7 @@ test("caractères : sélecteur de police, choix conservé, badge entier", async 
   assert.match(css, /font-display:swap/);
   for (const police of ["noto-sans", "noto-math", "noto-symboles",
     "noto-serif", "dejavu-sans", "dejavu-mono"]) {
-    assert.match(css, new RegExp(`polices/${police}\\.woff2\\?v=0\\.13\\.14-beta\\.1`));
+    assert.match(css, new RegExp(`polices/${police}\\.woff2\\?v=0\\.13\\.15-beta\\.1`));
   }
   // Chargement à la demande : les polices ne sont pas dans le précache.
   const sw = await lire("apps/caracteres/service-worker.js");
